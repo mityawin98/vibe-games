@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>BIO-LAB DOOM: Gas Escape — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #080a0f;
+    color: #e2e8f0;
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  #topbar {
+    background: #121622;
+    border-bottom: 2px solid #ff2a5f;
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 30;
+  }
+  .back-btn {
+    background: #ff2a5f;
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 14px;
+  }
+  .back-btn:hover { background: #ff527d; }
+  #viewport {
+    position: relative;
+    flex: 1;
+    background: #000;
+    overflow: hidden;
+  }
+  canvas#screen {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+  #visor {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+  #minimap {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    border: 2px solid #00f0ff;
+    background: rgba(5, 10, 18, 0.85);
+    border-radius: 4px;
+    z-index: 10;
+  }
+  #alert-box {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10, 12, 20, 0.9);
+    border: 2px solid #00f0ff;
+    color: #00f0ff;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 15px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 12;
+    text-align: center;
+  }
+  #hud {
+    height: 82px;
+    background: linear-gradient(180deg, #1b202c 0%, #0d1017 100%);
+    border-top: 3px solid #334155;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 16px;
+    z-index: 15;
+  }
+  .stat {
+    background: #07090e;
+    border: 2px solid #283044;
+    border-radius: 6px;
+    padding: 6px 14px;
+    min-width: 125px;
+    text-align: center;
+  }
+  .stat-title { font-size: 11px; color: #94a3b8; text-transform: uppercase; }
+  .stat-val { font-size: 21px; font-weight: bold; margin-top: 2px; }
+  #menu-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 8, 14, 0.94);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 25;
+  }
+  #menu-overlay h1 {
+    font-size: 36px;
+    color: #ff2a5f;
+    text-shadow: 0 0 18px rgba(255, 42, 95, 0.7);
+    margin-bottom: 14px;
+  }
+  #menu-overlay p {
+    max-width: 580px;
+    line-height: 1.55;
+    color: #cbd5e1;
+    margin-bottom: 22px;
+    font-size: 15px;
+  }
+  #play-btn {
+    background: #00f0ff;
+    color: #05070c;
+    border: none;
+    padding: 14px 34px;
+    font-size: 20px;
+    font-weight: bold;
+    font-family: inherit;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.5);
+  }
+  #play-btn:hover { background: #67f7ff; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div><b>BIO-LAB DOOM</b> | Этаж: <span id="lbl-stage">1 / 3</span></div>
+  <div style="font-size:13px;color:#94a3b8;">WASD — ход | ←→ / Мышь — поворот | Пробел / ЛКМ — выстрел</div>
+</div>
+
+<div id="viewport">
+  <canvas id="screen" width="640" height="360"></canvas>
+  <div id="visor"></div>
+  <canvas id="minimap" width="144" height="144"></canvas>
+  <div id="alert-box"></div>
+
+  <div id="menu-overlay">
+    <h1 id="ov-head">BIO-LAB DOOM: GAS ESCAPE</h1>
+    <p id="ov-text">
+      Авария в секретной лаборатории! Отсеки заполняются смертельным газом.<br>
+      Пройди <b>3 случайных этажа</b> и добеги до <b>ЗЕЛЕНОГО ЛИФТА (EXIT)</b>!<br><br>
+      🧪 Собирай зеленые противогазы — но будь готов: среди них есть <b>ГНИЛЫЕ</b>!<br>
+      🔫 Отстреливай мутантов из двустволки (кликни по экрану, чтобы крутить обзор мышкой).
+    </p>
+    <button id="play-btn">НАЧАТЬ ПОБЕГ</button>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="stat">
+    <div class="stat-title">Здоровье</div>
+    <div class="stat-val" id="val-hp" style="color:#ff2a5f;">100%</div>
+  </div>
+  <div class="stat">
+    <div class="stat-title">Уровень газа</div>
+    <div class="stat-val" id="val-gas" style="color:#a3e635;">0%</div>
+  </div>
+  <div class="stat">
+    <div class="stat-title">Противогаз</div>
+    <div class="stat-val" id="val-mask" style="color:#94a3b8;">НЕТ</div>
+  </div>
+  <div class="stat">
+    <div class="stat-title">Время</div>
+    <div class="stat-val" id="val-time" style="color:#00f0ff;">0.0с</div>
+  </div>
+</div>
+
+<script>
+const cvs = document.getElementById('screen');
+const ctx = cvs.getContext('2d');
+const mcvs = document.getElementById('minimap');
+const mctx = mcvs.getContext('2d');
+
+const W = cvs.width;
+const H = cvs.height;
+
+let actx = null;
+function beep(freq, wave, time, gainVal) {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = wave;
+    o.frequency.setValueAtTime(freq, actx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(28, actx.currentTime + time);
+    g.gain.setValueAtTime(gainVal, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + time);
+    o.connect(g);
+    g.connect(actx.destination);
+    o.start();
+    o.stop(actx.currentTime + time);
+  } catch (err) {}
+}
+
+let stage = 1;
+const TOTAL_STAGES = 3;
+let gridSize = 15;
+let world = [];
+let hero = { x: 1.5, y: 1.5, angle: 0, hp: 100 };
+let gas = 0;
+let maskSec = 0;
+let maskState = 'none';
+let elapsed = 0;
+let active = false;
+let fireFrame = 0;
+let hitTint = 0;
+let items = [];
+const pressed = {};
+
+function notify(msg, col) {
+  const box = document.getElementById('alert-box');
+  box.textContent = msg;
+  box.style.borderColor = col;
+  box.style.color = col;
+  box.style.opacity = '1';
+  clearTimeout(box._timer);
+  box._timer = setTimeout(function() { box.style.opacity = '0'; }, 2500);
+}
+
+function buildLab(lvl) {
+  gridSize = 13 + lvl * 2;
+  if (gridSize % 2 === 0) gridSize += 1;
+
+  world = [];
+  for (let y = 0; y < gridSize; y++) {
+    let row = [];
+    for (let x = 0; x < gridSize; x++) {
+      row.push(1);
+    }
+    world.push(row);
+  }
+
+  function dig(cx, cy) {
+    const steps = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+    for (let i = steps.length - 1; i > 0; i--) {
+      let j = Math.floor(Math.random() * (i + 1));
+      let tmp = steps[i];
+      steps[i] = steps[j];
+      steps[j] = tmp;
+    }
+    for (let k = 0; k < steps.length; k++) {
+      let dx = steps[k][0];
+      let dy = steps[k][1];
+      let nx = cx + dx;
+      let ny = cy + dy;
+      if (nx > 0 && ny > 0 && nx < gridSize - 1 && ny < gridSize - 1 && world[ny][nx] === 1) {
+        world[cy + dy / 2][cx + dx / 2] = 0;
+        world[ny][nx] = 0;
+        dig(nx, ny);
+      }
+    }
+  }
+
+  world[1][1] = 0;
+  dig(1, 1);
+
+  for (let i = 0; i < lvl * 6; i++) {
+    let rx = 2 + Math.floor(Math.random() * (gridSize - 4));
+    let ry = 2 + Math.floor(Math.random() * (gridSize - 4));
+    world[ry][rx] = 0;
+  }
+
+  hero.x = 1.5;
+  hero.y = 1.5;
+  hero.angle = 0;
+  gas = 0;
+  maskSec = 0;
+  maskState = 'none';
+  items = [];
+
+  let spots = [];
+  for (let y = 1; y < gridSize - 1; y++) {
+    for (let x = 1; x < gridSize - 1; x++) {
+      if (world[y][x] === 0 && (x > 2 || y > 2)) {
+        spots.push({ x: x + 0.5, y: y + 0.5, d: Math.hypot(x - 1, y - 1) });
+      }
+    }
+  }
+  spots.sort(function(a, b) { return b.d - a.d; });
+
+  if (spots.length > 0) {
+    let ex = spots.shift();
+    items.push({ x: ex.x, y: ex.y, kind: 'exit', ok: true });
+  }
+
+  for (let i = spots.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    let tmp = spots[i];
+    spots[i] = spots[j];
+    spots[j] = tmp;
+  }
+
+  let mTotal = 3 + lvl * 2;
+  for (let i = 0; i < mTotal && spots.length > 0; i++) {
+    let p = spots.pop();
+    items.push({ x: p.x, y: p.y, kind: 'enemy', hp: 2 + Math.floor(lvl / 2), flash: 0, ok: true });
+  }
+
+  let gTotal = 3 + lvl;
+  for (let i = 0; i < gTotal && spots.length > 0; i++) {
+    let p = spots.pop();
+    items.push({ x: p.x, y: p.y, kind: 'mask', rotten: Math.random() < 0.45, ok: true });
+  }
+
+  document.getElementById('lbl-stage').textContent = lvl + ' / ' + TOTAL_STAGES;
+  notify('ЭТАЖ ' + lvl + ': НАЙДИ ЗЕЛЕНЫЙ ЛИФТ ЭВАКУАЦИИ!', '#00f0ff');
+}
+
+function fireShotgun() {
+  if (!active || fireFrame > 0) return;
+  fireFrame = 10;
+  beep(150, 'sawtooth', 0.24, 0.22);
+
+  let target = null;
+  let minDist = 999;
+
+  for (let i = 0; i < items.length; i++) {
+    let it = items[i];
+    if (!it.ok || it.kind !== 'enemy') continue;
+    let dx = it.x - hero.x;
+    let dy = it.y - hero.y;
+    let dist = Math.hypot(dx, dy);
+    let ang = Math.atan2(dy, dx) - hero.angle;
+    while (ang > Math.PI) ang -= Math.PI * 2;
+    while (ang < -Math.PI) ang += Math.PI * 2;
+
+    if (Math.abs(ang) < 0.24 && dist < 8.5 && dist < minDist) {
+      let wallHit = false;
+      for (let step = 0.2; step < dist; step += 0.2) {
+        let cx = Math.floor(hero.x + Math.cos(hero.angle + ang) * step);
+        let cy = Math.floor(hero.y + Math.sin(hero.angle + ang) * step);
+        if (world[cy] && world[cy][cx] === 1) {
+          wallHit = true;
+          break;
+        }
+      }
+      if (!wallHit) {
+        minDist = dist;
+        target = it;
+      }
+    }
+  }
+
+  if (target) {
+    target.hp -= 1;
+    target.flash = 6;
+    beep(85, 'square', 0.14, 0.16);
+    if (target.hp <= 0) {
+      target.ok = false;
+      notify('МУТАНТ УНИЧТОЖЕН!', '#facc15');
+    }
+  }
+}
+
+window.addEventListener('keydown', function(e) {
+  pressed[e.code] = true;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    fireShotgun();
+  }
+});
+window.addEventListener('keyup', function(e) {
+  pressed[e.code] = false;
+});
+
+cvs.addEventListener('mousedown', function() {
+  if (active) {
+    if (document.pointerLockElement !== cvs && cvs.requestPointerLock) {
+      cvs.requestPointerLock();
+    }
+    fireShotgun();
+  }
+});
+window.addEventListener('mousemove', function(e) {
+  if (active && document.pointerLockElement === cvs) {
+    hero.angle += e.movementX * 0.0032;
+  }
+});
+
+function tick(dt) {
+  if (!active) return;
+  elapsed += dt;
+
+  if (pressed['ArrowLeft'] || pressed['KeyQ']) hero.angle -= 2.5 * dt;
+  if (pressed['ArrowRight'] || pressed['KeyE']) hero.angle += 2.5 * dt;
+
+  let fwd = 0;
+  let side = 0;
+  const spd = 3.5 * dt;
+  if (pressed['KeyW'] || pressed['ArrowUp']) fwd += spd;
+  if (pressed['KeyS'] || pressed['ArrowDown']) fwd -= spd;
+  if (pressed['KeyA']) side -= spd;
+  if (pressed['KeyD']) side += spd;
+
+  let nx = hero.x + Math.cos(hero.angle) * fwd - Math.sin(hero.angle) * side;
+  let ny = hero.y + Math.sin(hero.angle) * fwd + Math.cos(hero.angle) * side;
+
+  if (world[Math.floor(hero.y)] && world[Math.floor(hero.y)][Math.floor(nx)] === 0) hero.x = nx;
+  if (world[Math.floor(ny)] && world[Math.floor(ny)][Math.floor(hero.x)] === 0) hero.y = ny;
+
+  gas = Math.min(100, gas + (2.2 + stage * 0.5) * dt);
+
+  if (maskSec > 0) {
+    maskSec -= dt;
+    if (maskState === 'rotten' && gas > 20) {
+      hero.hp -= 3.5 * dt;
+    }
+    if (maskSec <= 0) {
+      maskSec = 0;
+      maskState = 'none';
+      notify('ФИЛЬТР ПРОТИВОГАЗА ЗАКОНЧИЛСЯ!', '#ff2a5f');
+    }
+  } else if (gas > 18) {
+    hero.hp -= (gas * 0.095) * dt;
+    hitTint = 0.25;
+  }
+
+  for (let i = 0; i < items.length; i++) {
+    let it = items[i];
+    if (!it.ok) continue;
+    let d = Math.hypot(it.x - hero.x, it.y - hero.y);
+
+    if (it.kind === 'mask' && d < 0.65) {
+      it.ok = false;
+      if (it.rotten) {
+        maskState = 'rotten';
+        maskSec = 7;
+        hero.hp -= 8;
+        hitTint = 0.5;
+        beep(70, 'sawtooth', 0.35, 0.2);
+        notify('🤢 ПРОТИВОГАЗ ГНИЛОЙ! СЛАБАЯ ЗАЩИТА!', '#a3e635');
+      } else {
+        maskState = 'good';
+        maskSec = 22;
+        beep(540, 'sine', 0.25, 0.16);
+        notify('🛡️ НАЙДЕН НОРМАЛЬНЫЙ ПРОТИВОГАЗ (+22с)', '#00f0ff');
+      }
+    } else if (it.kind === 'exit' && d < 0.75) {
+      beep(680, 'triangle', 0.4, 0.22);
+      if (stage < TOTAL_STAGES) {
+        stage += 1;
+        hero.hp = Math.min(100, hero.hp + 25);
+        buildLab(stage);
+        return;
+      } else {
+        finishRun(true);
+        return;
+      }
+    } else if (it.kind === 'enemy') {
+      if (it.flash > 0) it.flash -= 1;
+      if (d < 6.8 && d > 0.6) {
+        let a = Math.atan2(hero.y - it.y, hero.x - it.x);
+        let mx = it.x + Math.cos(a) * (1.35 + stage * 0.2) * dt;
+        let my = it.y + Math.sin(a) * (1.35 + stage * 0.2) * dt;
+        if (world[Math.floor(it.y)] && world[Math.floor(it.y)][Math.floor(mx)] === 0) it.x = mx;
+        if (world[Math.floor(my)] && world[Math.floor(my)][Math.floor(it.x)] === 0) it.y = my;
+      }
+      if (d <= 0.7) {
+        hero.hp -= 24 * dt;
+        hitTint = 0.4;
+      }
+    }
+  }
+
+  if (fireFrame > 0) fireFrame -= 1;
+  if (hitTint > 0) hitTint = Math.max(0, hitTint - dt);
+
+  if (hero.hp <= 0) {
+    hero.hp = 0;
+    finishRun(false);
+  }
+
+  refreshHUD();
+}
+
+function refreshHUD() {
+  document.getElementById('val-hp').textContent = Math.ceil(hero.hp) + '%';
+  document.getElementById('val-gas').textContent = Math.floor(gas) + '%';
+  document.getElementById('val-time').textContent = elapsed.toFixed(1) + 'с';
+
+  const mEl = document.getElementById('val-mask');
+  const visor = document.getElementById('visor');
+
+  if (maskState === 'good') {
+    mEl.textContent = 'ЦЕЛЫЙ (' + Math.ceil(maskSec) + 'с)';
+    mEl.style.color = '#00f0ff';
+    visor.style.boxShadow = 'inset 0 0 60px rgba(0, 240, 255, 0.35)';
+    visor.style.background = 'rgba(0, 240, 255, 0.06)';
+  } else if (maskState === 'rotten') {
+    mEl.textContent = 'ГНИЛОЙ (' + Math.ceil(maskSec) + 'с)';
+    mEl.style.color = '#a3e635';
+    visor.style.boxShadow = 'inset 0 0 75px rgba(163, 230, 53, 0.55)';
+    visor.style.background = 'rgba(132, 204, 22, 0.16)';
+  } else {
+    mEl.textContent = 'НЕТ';
+    mEl.style.color = '#94a3b8';
+    let alpha = Math.min(0.45, (gas / 100) * 0.45);
+    visor.style.boxShadow = 'inset 0 0 85px rgba(132, 204, 22, ' + alpha + ')';
+    visor.style.background = 'rgba(101, 163, 13, ' + (alpha * 0.6) + ')';
+  }
+  if (hitTint > 0) {
+    visor.style.background = 'rgba(255, 30, 60, ' + (hitTint * 0.55) + ')';
+  }
+}
+
+function drawScene() {
+  ctx.fillStyle = '#0f131a';
+  ctx.fillRect(0, 0, W, H / 2);
+  ctx.fillStyle = '#1c222e';
+  ctx.fillRect(0, H / 2, W, H / 2);
+
+  if (world.length === 0) return;
+
+  const FOV = Math.PI / 3;
+  const RAYS = 160;
+  const colW = W / RAYS;
+  const depthBuf = new Array(RAYS);
+
+  for (let i = 0; i < RAYS; i++) {
+    let rAng = (hero.angle - FOV / 2) + (i / RAYS) * FOV;
+    let rx = Math.cos(rAng);
+    let ry = Math.sin(rAng);
+
+    let dist = 0;
+    let hit = false;
+    let side = 0;
+
+    while (!hit && dist < 18) {
+      dist += 0.04;
+      let tx = Math.floor(hero.x + rx * dist);
+      let ty = Math.floor(hero.y + ry * dist);
+      if (tx < 0 || ty < 0 || tx >= gridSize || ty >= gridSize) {
+        hit = true;
+      } else if (world[ty][tx] === 1) {
+        hit = true;
+        let bx = (hero.x + rx * dist) - tx;
+        let by = (hero.y + ry * dist) - ty;
+        side = (Math.min(bx, 1 - bx) < Math.min(by, 1 - by)) ? 1 : 0;
+      }
+    }
+
+    let fixDist = dist * Math.cos(rAng - hero.angle);
+    depthBuf[i] = fixDist;
+
+    let wallH = Math.min(H * 1.5, H / Math.max(0.1, fixDist));
+    let lum = Math.max(25, 215 - fixDist * 15 - side * 35);
+
+    if (stage === 1) ctx.fillStyle = 'rgb(' + Math.floor(lum*0.35) + ',' + Math.floor(lum*0.75) + ',' + Math.floor(lum) + ')';
+    else if (stage === 2) ctx.fillStyle = 'rgb(' + Math.floor(lum*0.8) + ',' + Math.floor(lum*0.45) + ',' + Math.floor(lum*0.95) + ')';
+    else ctx.fillStyle = 'rgb(' + Math.floor(lum) + ',' + Math.floor(lum*0.35) + ',' + Math.floor(lum*0.35) + ')';
+
+    ctx.fillRect(i * colW, (H - wallH) / 2, colW + 1, wallH);
+  }
+
+  let vis = [];
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].ok) {
+      vis.push({ item: items[i], dist: Math.hypot(items[i].x - hero.x, items[i].y - hero.y) });
+    }
+  }
+  vis.sort(function(a, b) { return b.dist - a.dist; });
+
+  for (let i = 0; i < vis.length; i++) {
+    let it = vis[i].item;
+    let dist = vis[i].dist;
+    let dx = it.x - hero.x;
+    let dy = it.y - hero.y;
+    let ang = Math.atan2(dy, dx) - hero.angle;
+    while (ang > Math.PI) ang -= Math.PI * 2;
+    while (ang < -Math.PI) ang += Math.PI * 2;
+
+    if (Math.abs(ang) < FOV * 0.7 && dist > 0.2) {
+      let sx = (0.5 + ang / FOV) * W;
+      let sz = Math.min(H, (H / dist) * 0.75);
+      let rIdx = Math.floor(sx / colW);
+
+      if (rIdx >= 0 && rIdx < RAYS && depthBuf[rIdx] > dist) {
+        let top = (H - sz) / 2 + sz * 0.15;
+        if (it.kind === 'exit') {
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(sx - sz * 0.35, (H - sz) / 2, sz * 0.7, sz);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold ' + Math.max(11, Math.floor(sz * 0.18)) + 'px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('EXIT', sx, H / 2);
+        } else if (it.kind === 'mask') {
+          let ms = sz * 0.45;
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(sx, H / 2 + sz * 0.25, ms / 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(sx - ms * 0.25, H / 2 + sz * 0.2, ms * 0.5, ms * 0.18);
+        } else if (it.kind === 'enemy') {
+          ctx.fillStyle = it.flash > 0 ? '#ffffff' : '#e11d48';
+          ctx.fillRect(sx - sz * 0.28, top, sz * 0.56, sz * 0.8);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(sx - sz * 0.15, top + sz * 0.18, sz * 0.1, sz * 0.08);
+          ctx.fillRect(sx + sz * 0.05, top + sz * 0.18, sz * 0.1, sz * 0.08);
+        }
+      }
+    }
+  }
+
+  let moving = (pressed['KeyW'] || pressed['KeyS'] || pressed['ArrowUp'] || pressed['ArrowDown']);
+  let bx = Math.cos(elapsed * 8) * (moving ? 8 : 1);
+  let by = Math.abs(Math.sin(elapsed * 8)) * (moving ? 8 : 1) + fireFrame * 2;
+  let gx = W / 2 + bx;
+  let gy = H - 70 + by;
+
+  if (fireFrame > 6) {
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(gx, gy - 14, 34, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(gx - 22, gy, 18, 75);
+  ctx.fillRect(gx + 4, gy, 18, 75);
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(gx - 18, gy - 4, 10, 8);
+  ctx.fillRect(gx + 8, gy - 4, 10, 8);
+
+  ctx.strokeStyle = '#00f0ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 8, H / 2);
+  ctx.lineTo(W / 2 + 8, H / 2);
+  ctx.moveTo(W / 2, H / 2 - 8);
+  ctx.lineTo(W / 2, H / 2 + 8);
+  ctx.stroke();
+
+  drawMap();
+}
+
+function drawMap() {
+  mctx.clearRect(0, 0, mcvs.width, mcvs.height);
+  if (world.length === 0) return;
+  const c = mcvs.width / gridSize;
+  for (let y = 0; y < gridSize; y++) {
+    for (let x = 0; x < gridSize; x++) {
+      if (world[y][x] === 1) {
+        mctx.fillStyle = '#334155';
+        mctx.fillRect(x * c, y * c, c, c);
+      }
+    }
+  }
+  for (let i = 0; i < items.length; i++) {
+    let it = items[i];
+    if (!it.ok) continue;
+    if (it.kind === 'exit') mctx.fillStyle = '#10b981';
+    else if (it.kind === 'mask') mctx.fillStyle = '#38bdf8';
+    else mctx.fillStyle = '#f43f5e';
+    mctx.fillRect(it.x * c - 2, it.y * c - 2, 4, 4);
+  }
+  mctx.fillStyle = '#facc15';
+  mctx.beginPath();
+  mctx.arc(hero.x * c, hero.y * c, 3, 0, Math.PI * 2);
+  mctx.fill();
+}
+
+function finishRun(victory) {
+  active = false;
+  if (document.pointerLockElement && document.exitPointerLock) {
+    document.exitPointerLock();
+  }
+  const ov = document.getElementById('menu-overlay');
+  const head = document.getElementById('ov-head');
+  const txt = document.getElementById('ov-text');
+  const btn = document.getElementById('play-btn');
+
+  ov.style.display = 'flex';
+  if (victory) {
+    head.textContent = '🎉 ЭВАКУАЦИЯ ЗАВЕРШЕНА!';
+    head.style.color = '#10b981';
+    txt.innerHTML = 'Ты прошел все 3 этажа зараженной лаборатории!<br>Итоговое время побега: <b>' + elapsed.toFixed(1) + ' сек.</b>';
+  } else {
+    head.textContent = '☠️ ТЫ ПОГИБ В ЛАБОРАТОРИИ';
+    head.style.color = '#ff2a5f';
+    txt.innerHTML = 'Газ или мутанты оказались быстрее на <b>' + stage + '-м этаже</b>.<br>Попробуй еще раз — лаборатория сгенерируется заново!';
+  }
+  btn.textContent = 'ИГРАТЬ ЗАНОВО';
+}
+
+document.getElementById('play-btn').addEventListener('click', function() {
+  document.getElementById('menu-overlay').style.display = 'none';
+  stage = 1;
+  hero.hp = 100;
+  elapsed = 0;
+  buildLab(1);
+  active = true;
+});
+
+let prev = performance.now();
+function frame(now) {
+  let dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+  tick(dt);
+  drawScene();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
