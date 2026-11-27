@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>CS 1.6: de_dust2 (T-Side) — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #0b0d12;
+    color: #f1f5f9;
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  #topbar {
+    background: #141821;
+    border-bottom: 2px solid #f59e0b;
+    padding: 7px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+  }
+  .back-btn {
+    background: #f59e0b;
+    color: #0b0d12;
+    text-decoration: none;
+    padding: 5px 11px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 13px;
+  }
+  .back-btn:hover { background: #fbbf24; }
+  #game-wrap {
+    position: relative;
+    flex: 1;
+    background: #000;
+    overflow: hidden;
+  }
+  canvas#view {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+  #radar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    border: 3px solid #22c55e;
+    background: rgba(6, 20, 12, 0.86);
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.35);
+    z-index: 10;
+  }
+  #zone-indicator {
+    position: absolute;
+    top: 192px;
+    left: 12px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 2px solid #64748b;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: bold;
+    z-index: 10;
+  }
+  #bomb-hud {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 10, 10, 0.88);
+    border: 2px solid #ef4444;
+    color: #fca5a5;
+    padding: 7px 18px;
+    border-radius: 6px;
+    font-size: 18px;
+    font-weight: bold;
+    display: none;
+    z-index: 12;
+    text-align: center;
+  }
+  #plant-bar-wrap {
+    position: absolute;
+    top: 56%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 280px;
+    background: rgba(0, 0, 0, 0.85);
+    border: 2px solid #f59e0b;
+    padding: 8px;
+    border-radius: 6px;
+    display: none;
+    text-align: center;
+    z-index: 15;
+  }
+  #plant-bar {
+    height: 14px;
+    width: 0%;
+    background: #ef4444;
+    margin-top: 6px;
+    transition: width 0.05s linear;
+  }
+  #killfeed {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-end;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .kf-item {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #f59e0b;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: #fde68a;
+  }
+  #hud-bottom {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 62px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.6) 0%, rgba(10,14,23,0.95) 100%);
+    border-top: 2px solid #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 24px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #fbbf24;
+    text-shadow: 0 0 8px rgba(251, 191, 36, 0.4);
+    z-index: 10;
+  }
+  .slots {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .slot {
+    padding: 5px 10px;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.8);
+    color: #94a3b8;
+  }
+  .slot.active {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.25);
+    color: #fef3c7;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 11, 18, 0.92);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 30;
+  }
+  #overlay h1 {
+    font-size: 36px;
+    color: #f59e0b;
+    text-shadow: 0 0 18px rgba(245, 158, 11, 0.6);
+    margin-bottom: 12px;
+  }
+  #overlay p {
+    max-width: 640px;
+    line-height: 1.55;
+    color: #cbd5e1;
+    margin-bottom: 20px;
+    font-size: 15px;
+  }
+  .btn-play {
+    background: #f59e0b;
+    color: #0b0d12;
+    border: none;
+    padding: 13px 30px;
+    font-size: 19px;
+    font-weight: bold;
+    font-family: inherit;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.55);
+  }
+  .btn-play:hover { background: #fbbf24; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div><b>CS 1.6: de_dust2</b> | Врагов CT: <span id="ct-count" style="color:#38bdf8;">5</span></div>
+  <div style="font-size:12px;color:#cbd5e1;">WASD — ход | Мышь / ←→ — обзор | 1: AK-47 | 3: Нож | 5: C4 | E — заложить бомбу</div>
+</div>
+
+<div id="game-wrap">
+  <canvas id="view" width="640" height="360"></canvas>
+  <canvas id="radar" width="170" height="170"></canvas>
+  <div id="zone-indicator">Локация: T-Spawn</div>
+  <div id="bomb-hud">💣 C4 ЗАЛОЖЕНА! ВЗРЫВ ЧЕРЕЗ: <span id="bomb-timer">35.0</span>с</div>
+
+  <div id="plant-bar-wrap">
+    <div id="plant-label" style="color:#fbbf24;font-weight:bold;font-size:14px;">ВВОД КОДА C4: 7355608...</div>
+    <div style="background:#1e293b;border-radius:4px;overflow:hidden;"><div id="plant-bar"></div></div>
+  </div>
+
+  <div id="killfeed"></div>
+
+  <div id="hud-bottom">
+    <div>➕ <span id="hud-hp">100</span> &nbsp;|&nbsp; 🛡️ <span id="hud-armor">100</span></div>
+    <div class="slots">
+      <div class="slot active" id="slot-1">[1] AK-47</div>
+      <div class="slot" id="slot-3">[3] НОЖ (Быстрый бег)</div>
+      <div class="slot" id="slot-5">[5] БОМБА C4</div>
+    </div>
+    <div id="hud-ammo">🔫 30 / 90</div>
+  </div>
+
+  <div id="overlay">
+    <h1 id="ov-title">COUNTER-STRIKE 1.6 — de_dust2</h1>
+    <p id="ov-text">
+      Ты играешь за Террористов на реальной схеме карты <b>de_dust2</b>!<br>
+      Пройди через <b>Лонг (Long A)</b>, <b>Мид (Mid)</b> или <b>Тёмку (B Tunnels)</b>.<br><br>
+      🔪 Достань <b>Нож [3]</b> для быстрого бега по карте.<br>
+      🔫 Уничтожь <b>5 ботов Спецназа (CT)</b> из <b>AK-47 [1]</b> или заложи <b>Бомбу C4 [5]</b> в подсвеченной зоне <b>Плента A</b> или <b>Плента B</b> (удерживай <b>E</b> 3 секунды)!
+    </p>
+    <button class="btn-play" id="start-btn">ИГРАТЬ ЗА ТЕРРОРИСТОВ</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('view');
+const ctx = canvas.getContext('2d');
+const radar = document.getElementById('radar');
+const rctx = radar.getContext('2d');
+
+const W = canvas.width;
+const H = canvas.height;
+
+// Звуковой синтезатор CS 1.6
+let actx = null;
+function beep(freq, type='sawtooth', dur=0.12, vol=0.15) {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, actx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(40, actx.currentTime + dur);
+    g.gain.setValueAtTime(vol, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.connect(g);
+    g.connect(actx.destination);
+    o.start();
+    o.stop(actx.currentTime + dur);
+  } catch(e) {}
+}
+
+// Схема реальной карты de_dust2 (24x24):
+// 0 - пол, 1 - песчаная стена, 2 - деревянные двери/ящики, 3 - красная разметка зоны закладки A/B
+// Левый верх = Плент B и Тёмка, Центр = Мид и Ворота, Правый верх = Плент A и Лонг, Низ = T-Spawn
+const MAP = [
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,3,3,3,0,0,1,0,0,0,0,1,0,0,0,0,0,0,3,3,3,3,0,1], // Верх: B-плент (слева), CT-Spawn (центр), A-плент (справа)
+  [1,3,2,3,0,0,2,0,0,2,0,1,0,0,2,0,0,0,3,2,3,3,0,1],
+  [1,3,3,3,0,0,1,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,0,1],
+  [1,0,0,0,0,0,1,0,0,1,1,1,1,0,0,1,1,0,0,0,0,0,0,1],
+  [1,1,2,1,0,0,1,0,0,1,0,0,0,0,0,1,0,0,0,2,0,0,0,1], // Вход на B и Шорт (Short A)
+  [1,0,0,1,0,0,0,0,0,2,0,0,0,0,0,1,0,0,0,0,0,1,0,1],
+  [1,0,0,1,1,1,1,0,0,1,0,0,2,0,0,1,1,1,0,0,0,1,0,1],
+  [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,1], // Верхняя Тёмка и Мид
+  [1,0,2,0,0,1,1,0,0,2,0,0,0,0,2,0,0,1,0,0,0,1,0,1], // Мидл двери
+  [1,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,1],
+  [1,1,0,0,1,1,0,0,0,1,1,0,0,1,1,0,0,1,0,0,2,1,0,1], // Яма и Лонг A
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],
+  [1,0,0,1,1,1,0,0,1,1,2,1,1,0,0,1,1,2,1,0,0,1,0,1], // Двери на Лонг (Long Doors)
+  [1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1],
+  [1,0,0,1,0,0,2,0,0,0,0,0,0,0,2,0,0,0,1,0,0,0,0,1],
+  [1,0,0,1,0,0,0,0,0,1,1,1,1,0,0,0,0,0,1,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1], // T-Spawn (база террористов)
+  [1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+];
+const MAP_H = MAP.length;
+const MAP_W = MAP[0].length;
+
+let player = {
+  x: 11.5, y: 19.5, dir: -Math.PI / 2,
+  hp: 100, armor: 100,
+  weapon: 'ak47', // 'ak47', 'knife', 'c4'
+  ammo: 30, reserve: 90,
+  reloading: 0, attackAnim: 0, recoil: 0
+};
+
+let bots = [];
+let bomb = {
+  planted: false,
+  x: 0, y: 0,
+  site: '',
+  timer: 35.0,
+  plantProgress: 0,
+  defuseProgress: 0,
+  beepTick: 0
+};
+
+let running = false;
+let damageFlash = 0;
+let walkTime = 0;
+const keys = {};
+
+function addKillfeed(msg) {
+  const kf = document.getElementById('killfeed');
+  const el = document.createElement('div');
+  el.className = 'kf-item';
+  el.textContent = msg;
+  kf.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function getZoneName(x, y) {
+  if (x <= 5 && y <= 4) return 'ПЛЕНТ B (Зона закладки!)';
+  if (x >= 17 && y <= 4) return 'ПЛЕНТ A (Зона закладки!)';
+  if (y >= 17) return 'T-Spawn (База Террористов)';
+  if (x <= 5 && y > 4 && y < 14) return 'Тёмка (B Tunnels)';
+  if (x >= 17 && y > 4) return 'Лонг (Long A)';
+  if (y <= 4 && x > 5 && x < 17) return 'CT-Spawn (База Спецназа)';
+  return 'Мид (Центр карты)';
+}
+
+function isInPlantZone(x, y) {
+  const gx = Math.floor(x);
+  const gy = Math.floor(y);
+  if (MAP[gy] && MAP[gy][gx] === 3) {
+    return gx < 10 ? 'B' : 'A';
+  }
+  return null;
+}
+
+function switchWeapon(w) {
+  if (player.reloading > 0) return;
+  if (w === 'c4' && bomb.planted) return;
+  player.weapon = w;
+  document.getElementById('slot-1').classList.toggle('active', w === 'ak47');
+  document.getElementById('slot-3').classList.toggle('active', w === 'knife');
+  document.getElementById('slot-5').classList.toggle('active', w === 'c4');
+  updateHUD();
+}
+
+function initMatch() {
+  player.x = 11.5;
+  player.y = 19.5;
+  player.dir = -Math.PI / 2;
+  player.hp = 100;
+  player.armor = 100;
+  player.ammo = 30;
+  player.reserve = 90;
+  player.reloading = 0;
+  player.recoil = 0;
+  switchWeapon('ak47');
+
+  bomb = { planted: false, x: 0, y: 0, site: '', timer: 35.0, plantProgress: 0, defuseProgress: 0, beepTick: 0 };
+  document.getElementById('bomb-hud').style.display = 'none';
+  document.getElementById('plant-bar-wrap').style.display = 'none';
+
+  // 5 ботов Спецназа на реальных позициях Dust 2 (Плент A, Плент B, Мид, Шорт, CT-Spawn)
+  const spawns = [
+    { x: 2.5, y: 2.5, name: 'CT | Bot_B_Anchor' },
+    { x: 19.5, y: 2.5, name: 'CT | Bot_A_Site' },
+    { x: 11.5, y: 8.5, name: 'CT | Bot_Mid_AWP' },
+    { x: 15.5, y: 4.5, name: 'CT | Bot_Short' },
+    { x: 8.5, y: 2.5, name: 'CT | Bot_CT_Spawn' }
+  ];
+  bots = spawns.map(s => ({
+    x: s.x, y: s.y, name: s.name,
+    hp: 100, alive: true, hurt: 0, shootCd: 1.0 + Math.random()
+  }));
+  updateHUD();
+}
+
+function hasLineOfSight(x1, y1, x2, y2) {
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const steps = Math.ceil(dist * 5);
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const gx = Math.floor(x1 + (x2 - x1) * t);
+    const gy = Math.floor(y1 + (y2 - y1) * t);
+    if (MAP[gy] && (MAP[gy][gx] === 1 || MAP[gy][gx] === 2)) return false;
+  }
+  return true;
+}
+
+function attack() {
+  if (!running || player.attackAnim > 0 || player.reloading > 0) return;
+
+  if (player.weapon === 'knife') {
+    // Удар ножом вблизи
+    player.attackAnim = 0.28;
+    beep(380, 'triangle', 0.09, 0.14);
+    for (let b of bots) {
+      if (!b.alive) continue;
+      const dx = b.x - player.x;
+      const dy = b.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      let ang = Math.atan2(dy, dx) - player.dir;
+      while (ang > Math.PI) ang -= Math.PI * 2;
+      while (ang < -Math.PI) ang += Math.PI * 2;
+      if (dist < 1.55 && Math.abs(ang) < 0.55) {
+        b.hp -= 65;
+        b.hurt = 0.18;
+        beep(130, 'sawtooth', 0.14, 0.22);
+        if (b.hp <= 0) {
+          b.alive = false;
+          addKillfeed(`🔪 Ты зарезал ${b.name}!`);
+        }
+      }
+    }
+    return;
+  }
+
+  if (player.weapon === 'ak47') {
+    if (player.ammo <= 0) {
+      reloadAK();
+      return;
+    }
+    player.ammo--;
+    player.attackAnim = 0.11;
+    beep(150, 'sawtooth', 0.12, 0.22);
+
+    // Разброс растет при зажиме (отдача)
+    const spread = player.recoil * 0.045;
+    player.recoil = Math.min(2.5, player.recoil + 0.45);
+
+    let bestBot = null;
+    let bestDist = 999;
+    for (let b of bots) {
+      if (!b.alive) continue;
+      const dx = b.x - player.x;
+      const dy = b.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      let ang = Math.atan2(dy, dx) - player.dir;
+      while (ang > Math.PI) ang -= Math.PI * 2;
+      while (ang < -Math.PI) ang += Math.PI * 2;
+
+      if (Math.abs(ang) < (0.12 + spread) && dist < bestDist && hasLineOfSight(player.x, player.y, b.x, b.y)) {
+        bestDist = dist;
+        bestBot = b;
+      }
+    }
+
+    if (bestBot) {
+      // Шанс хедшота при точной наводке
+      const isHeadshot = player.recoil < 0.6 && Math.random() < 0.45;
+      bestBot.hp -= isHeadshot ? 100 : 36;
+      bestBot.hurt = 0.15;
+      if (bestBot.hp <= 0) {
+        bestBot.alive = false;
+        addKillfeed(isHeadshot ? `🎯 [AK-47 HEADSHOT] ${bestBot.name}` : `🔫 [AK-47] ${bestBot.name}`);
+      }
+    }
+    updateHUD();
+  }
+}
+
+function reloadAK() {
+  if (player.weapon !== 'ak47' || player.reloading > 0 || player.ammo === 30 || player.reserve <= 0) return;
+  player.reloading = 1.4;
+  beep(260, 'sine', 0.2, 0.1);
+}
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Digit1') switchWeapon('ak47');
+  if (e.code === 'Digit3') switchWeapon('knife');
+  if (e.code === 'Digit5') switchWeapon('c4');
+  if (e.code === 'KeyR') reloadAK();
+  if (e.code === 'Space') attack();
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+canvas.addEventListener('mousedown', () => {
+  if (!running) return;
+  if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
+  attack();
+});
+window.addEventListener('mousemove', e => {
+  if (running && document.pointerLockElement === canvas) {
+    player.dir += e.movementX * 0.0028;
+  }
+});
+
+function update(dt) {
+  if (!running) return;
+
+  if (keys['ArrowLeft']) player.dir -= 2.3 * dt;
+  if (keys['ArrowRight']) player.dir += 2.3 * dt;
+
+  // Скорость с ножом выше, как в CS 1.6!
+  const speed = (player.weapon === 'knife' ? 4.4 : 3.2) * dt;
+  let fwd = 0, str = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) fwd += speed;
+  if (keys['KeyS'] || keys['ArrowDown']) fwd -= speed;
+  if (keys['KeyA']) str -= speed;
+  if (keys['KeyD']) str += speed;
+
+  if (fwd !== 0 || str !== 0) walkTime += dt * (player.weapon === 'knife' ? 12 : 9);
+
+  // Нельзя бегать во время закладки бомбы
+  if (bomb.plantProgress === 0) {
+    const nx = player.x + Math.cos(player.dir) * fwd - Math.sin(player.dir) * str;
+    const ny = player.y + Math.sin(player.dir) * fwd + Math.cos(player.dir) * str;
+    const gx = Math.floor(nx), gy = Math.floor(ny);
+    if (MAP[Math.floor(player.y)][gx] === 0 || MAP[Math.floor(player.y)][gx] === 3) player.x = nx;
+    if (MAP[gy][Math.floor(player.x)] === 0 || MAP[gy][Math.floor(player.x)] === 3) player.y = ny;
+  }
+
+  // Восстановление отдачи и перезарядка
+  player.recoil = Math.max(0, player.recoil - 2.2 * dt);
+  if (player.attackAnim > 0) player.attackAnim = Math.max(0, player.attackAnim - dt);
+  if (player.reloading > 0) {
+    player.reloading -= dt;
+    if (player.reloading <= 0) {
+      const need = 30 - player.ammo;
+      const take = Math.min(need, player.reserve);
+      player.ammo += take;
+      player.reserve -= take;
+      updateHUD();
+    }
+  }
+
+  // Автострельба зажимом из АК-47
+  if (keys['Space'] && player.weapon === 'ak47' && player.attackAnim === 0) {
+    attack();
+  }
+
+  // Проверка зоны закладки бомбы
+  const site = isInPlantZone(player.x, player.y);
+  const zoneEl = document.getElementById('zone-indicator');
+  zoneEl.textContent = `Локация: ${getZoneName(player.x, player.y)}`;
+  zoneEl.style.borderColor = site ? '#ef4444' : '#64748b';
+  zoneEl.style.color = site ? '#fca5a5' : '#e2e8f0';
+
+  // Закладка C4 на клавишу E
+  const barWrap = document.getElementById('plant-bar-wrap');
+  const bar = document.getElementById('plant-bar');
+  if (!bomb.planted && site && keys['KeyE']) {
+    if (player.weapon !== 'c4') switchWeapon('c4');
+    bomb.plantProgress += dt / 3.0; // 3 секунды закладка
+    barWrap.style.display = 'block';
+    bar.style.width = Math.min(100, bomb.plantProgress * 100) + '%';
+    if (bomb.plantProgress >= 1) {
+      bomb.planted = true;
+      bomb.x = player.x;
+      bomb.y = player.y;
+      bomb.site = site;
+      bomb.plantProgress = 0;
+      barWrap.style.display = 'none';
+      document.getElementById('bomb-hud').style.display = 'block';
+      switchWeapon('ak47');
+      beep(880, 'square', 0.25, 0.25);
+      addKillfeed(`💣 Бомба C4 заложена на Пленте ${site}! Защищай её!`);
+    }
+  } else {
+    bomb.plantProgress = 0;
+    barWrap.style.display = 'none';
+  }
+
+  // Таймер заложенной бомбы C4
+  if (bomb.planted) {
+    bomb.timer -= dt;
+    bomb.beepTick += dt;
+    const interval = Math.max(0.15, bomb.timer / 35);
+    if (bomb.beepTick >= interval) {
+      bomb.beepTick = 0;
+      beep(1200, 'sine', 0.06, 0.14);
+    }
+    document.getElementById('bomb-timer').textContent = Math.max(0, bomb.timer).toFixed(1);
+    if (bomb.timer <= 0) {
+      beep(65, 'sawtooth', 0.8, 0.35);
+      finishRound(true, `💥 ВЗРЫВ НА ПЛЕНТЕ ${bomb.site}! TERRORISTS WIN!`);
+      return;
+    }
+  }
+
+  // ИИ 5 ботов Спецназа (CT)
+  let aliveCT = 0;
+  for (let b of bots) {
+    if (!b.alive) continue;
+    aliveCT++;
+    if (b.hurt > 0) b.hurt = Math.max(0, b.hurt - dt);
+
+    const distToPlayer = Math.hypot(player.x - b.x, player.y - b.y);
+    const seesPlayer = distToPlayer < 11 && hasLineOfSight(b.x, b.y, player.x, player.y);
+
+    if (seesPlayer) {
+      // Перестрелка с игроком
+      if (distToPlayer > 2.2) {
+        const ang = Math.atan2(player.y - b.y, player.x - b.x);
+        const bx = b.x + Math.cos(ang) * 1.6 * dt;
+        const by = b.y + Math.sin(ang) * 1.6 * dt;
+        if (MAP[Math.floor(b.y)][Math.floor(bx)] !== 1) b.x = bx;
+        if (MAP[Math.floor(by)][Math.floor(b.x)] !== 1) b.y = by;
+      }
+      b.shootCd -= dt;
+      if (b.shootCd <= 0) {
+        b.shootCd = 0.75 + Math.random() * 0.5;
+        beep(210, 'square', 0.08, 0.12);
+        if (Math.random() < 0.45) {
+          player.hp -= 12;
+          damageFlash = 0.35;
+          updateHUD();
+          if (player.hp <= 0) {
+            finishRound(false, `☠️ Тебя устранил ${b.name}! COUNTER-TERRORISTS WIN!`);
+            return;
+          }
+        }
+      }
+    } else if (bomb.planted) {
+      // Если бомба заложена, спецназ бежит её разминировать!
+      const distBomb = Math.hypot(bomb.x - b.x, bomb.y - b.y);
+      if (distBomb > 0.8) {
+        const ang = Math.atan2(bomb.y - b.y, bomb.x - b.x);
+        const bx = b.x + Math.cos(ang) * 2.1 * dt;
+        const by = b.y + Math.sin(ang) * 2.1 * dt;
+        if (MAP[Math.floor(b.y)][Math.floor(bx)] !== 1) b.x = bx;
+        if (MAP[Math.floor(by)][Math.floor(b.x)] !== 1) b.y = by;
+      } else {
+        bomb.defuseProgress += dt;
+        if (bomb.defuseProgress >= 5.0) {
+          finishRound(false, `✂️ ${b.name} обезвредил бомбу C4! COUNTER-TERRORISTS WIN!`);
+          return;
+        }
+      }
+    }
+  }
+
+  document.getElementById('ct-count').textContent = aliveCT;
+  if (aliveCT === 0 && !bomb.planted) {
+    finishRound(true, '🏆 ВСЕ 5 БОТОВ СПЕЦНАЗА УНИЧТОЖЕНЫ! TERRORISTS WIN!');
+    return;
+  }
+
+  if (damageFlash > 0) damageFlash = Math.max(0, damageFlash - dt);
+}
+
+function updateHUD() {
+  document.getElementById('hud-hp').textContent = Math.max(0, Math.ceil(player.hp));
+  document.getElementById('hud-armor').textContent = player.armor;
+  const ammoEl = document.getElementById('hud-ammo');
+  if (player.weapon === 'ak47') {
+    ammoEl.textContent = player.reloading > 0 ? 'ПЕРЕЗАРЯДКА...' : `🔫 ${player.ammo} / ${player.reserve}`;
+  } else if (player.weapon === 'knife') {
+    ammoEl.textContent = '🔪 НОЖ (Удар: ЛКМ)';
+  } else {
+    ammoEl.textContent = '💣 C4 (Зажать E на пленте)';
+  }
+}
+
+function render() {
+  // Небо Dust 2 (жаркое пустынное небо и песчаный пол)
+  ctx.fillStyle = '#7dd3fc';
+  ctx.fillRect(0, 0, W, H / 2);
+  ctx.fillStyle = '#d6b88d';
+  ctx.fillRect(0, H / 2, W, H / 2);
+
+  const FOV = Math.PI / 3;
+  const rays = 160;
+  const stripW = W / rays;
+  const zBuf = new Array(rays);
+
+  for (let i = 0; i < rays; i++) {
+    const rayAng = (player.dir - FOV / 2) + (i / rays) * FOV;
+    const rx = Math.cos(rayAng);
+    const ry = Math.sin(rayAng);
+    let dist = 0, hitType = 0, side = 0;
+
+    while (hitType === 0 && dist < 22) {
+      dist += 0.04;
+      const gx = Math.floor(player.x + rx * dist);
+      const gy = Math.floor(player.y + ry * dist);
+      if (gx < 0 || gy < 0 || gx >= MAP_W || gy >= MAP_H) {
+        hitType = 1;
+      } else if (MAP[gy][gx] === 1 || MAP[gy][gx] === 2) {
+        hitType = MAP[gy][gx];
+        const bx = (player.x + rx * dist) - gx;
+        const by = (player.y + ry * dist) - gy;
+        side = Math.min(bx, 1 - bx) < Math.min(by, 1 - by) ? 1 : 0;
+      }
+    }
+
+    const corr = dist * Math.cos(rayAng - player.dir);
+    zBuf[i] = corr;
+    const wallH = Math.min(H * 1.6, H / Math.max(0.1, corr));
+    const shade = Math.max(0.28, 1 - corr / 22 - side * 0.14);
+
+    if (hitType === 2) {
+      // Деревянные ящики / двери Dust 2
+      ctx.fillStyle = `rgb(${Math.floor(165 * shade)}, ${Math.floor(110 * shade)}, ${Math.floor(55 * shade)})`;
+    } else {
+      // Песчаные стены Dust 2
+      ctx.fillStyle = `rgb(${Math.floor(228 * shade)}, ${Math.floor(194 * shade)}, ${Math.floor(136 * shade)})`;
+    }
+    ctx.fillRect(i * stripW, (H - wallH) / 2, stripW + 1, wallH);
+  }
+
+  // Подсветка пола если стоишь в зоне закладки A или B
+  if (isInPlantZone(player.x, player.y)) {
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+    ctx.fillRect(0, H / 2, W, H / 2);
+  }
+
+  // Спрайты: 5 ботов Спецназа + заложенная бомба
+  let entities = bots.filter(b => b.alive).map(b => ({
+    type: 'ct', obj: b, x: b.x, y: b.y, dist: Math.hypot(b.x - player.x, b.y - player.y)
+  }));
+  if (bomb.planted) {
+    entities.push({
+      type: 'c4', obj: bomb, x: bomb.x, y: bomb.y, dist: Math.hypot(bomb.x - player.x, bomb.y - player.y)
+    });
+  }
+  entities.sort((a, b) => b.dist - a.dist);
+
+  for (let ent of entities) {
+    const dx = ent.x - player.x;
+    const dy = ent.y - player.y;
+    let ang = Math.atan2(dy, dx) - player.dir;
+    while (ang > Math.PI) ang -= Math.PI * 2;
+    while (ang < -Math.PI) ang += Math.PI * 2;
+
+    if (Math.abs(ang) < FOV * 0.75 && ent.dist > 0.25) {
+      const sx = (0.5 + ang / FOV) * W;
+      const size = Math.min(H, (H / ent.dist) * 0.8);
+      const rIdx = Math.floor(sx / stripW);
+
+      if (rIdx >= 0 && rIdx < rays && zBuf[rIdx] > ent.dist) {
+        if (ent.type === 'ct') {
+          const top = (H - size) / 2 + size * 0.12;
+          // Синяя форма Спецназа (SAS / GIGN)
+          ctx.fillStyle = ent.obj.hurt > 0 ? '#ffffff' : '#1d4ed8';
+          ctx.fillRect(sx - size * 0.24, top + size * 0.18, size * 0.48, size * 0.68);
+          // Шлем и визор
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(sx, top + size * 0.1, size * 0.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(sx - size * 0.09, top + size * 0.06, size * 0.18, size * 0.06);
+        } else {
+          // Мигающая бомба C4 на полу
+          const bs = size * 0.28;
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(sx - bs / 2, H / 2 + size * 0.35, bs, bs * 0.6);
+          ctx.fillStyle = Math.floor(bomb.timer * 4) % 2 === 0 ? '#ef4444' : '#7f1d1d';
+          ctx.beginPath();
+          ctx.arc(sx, H / 2 + size * 0.35 + bs * 0.3, bs * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  // Отрисовка оружия в руках от 1-го лица (АК-47, Нож или Бомба C4)
+  const bobX = Math.cos(walkTime) * 7;
+  const bobY = Math.abs(Math.sin(walkTime)) * 6;
+  const kick = player.attackAnim * 65;
+
+  if (player.weapon === 'ak47') {
+    const gx = W * 0.64 + bobX;
+    const gy = H - 145 + bobY + kick * 0.4;
+    if (player.attackAnim > 0.06) {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(gx - 18, gy - 12, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Ствол и деревянное цевье АК-47
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(gx - 18, gy - 10, 14, 70);
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(gx - 22, gy + 35, 22, 55);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(gx - 20, gy + 85, 26, 65);
+  } else if (player.weapon === 'knife') {
+    // Тактический нож в правой руке
+    const kx = W * 0.66 + bobX - kick * 1.4;
+    const ky = H - 135 + bobY - kick * 0.8;
+    // Лезвие
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(kx, ky);
+    ctx.lineTo(kx - 28, ky - 55);
+    ctx.lineTo(kx - 10, ky - 62);
+    ctx.lineTo(kx + 12, ky - 5);
+    ctx.closePath();
+    ctx.fill();
+    // Рукоять ножа
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(kx - 4, ky - 4, 18, 55);
+  } else {
+    // Пакет C4 с экраном кода 7355608
+    const cx = W * 0.5 + bobX;
+    const cy = H - 135 + bobY;
+    ctx.fillStyle = '#9a3412';
+    ctx.fillRect(cx - 55, cy, 110, 75);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cx - 35, cy + 12, 70, 26);
+    ctx.fillStyle = '#22c55e';
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('7355608', cx, cy + 29);
+  }
+
+  // Классический зеленый прицел CS 1.6 (расширяется от отдачи!)
+  const gap = 5 + player.recoil * 9;
+  ctx.strokeStyle = '#22c55e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - gap - 8, H / 2); ctx.lineTo(W / 2 - gap, H / 2);
+  ctx.moveTo(W / 2 + gap, H / 2); ctx.lineTo(W / 2 + gap + 8, H / 2);
+  ctx.moveTo(W / 2, H / 2 - gap - 8); ctx.lineTo(W / 2, H / 2 - gap);
+  ctx.moveTo(W / 2, H / 2 + gap); ctx.lineTo(W / 2, H / 2 + gap + 8);
+  ctx.stroke();
+
+  if (damageFlash > 0) {
+    ctx.fillStyle = `rgba(239, 68, 68, ${damageFlash * 0.55})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  renderRadar();
+}
+
+function renderRadar() {
+  rctx.clearRect(0, 0, 170, 170);
+  rctx.save();
+  rctx.beginPath();
+  rctx.arc(85, 85, 82, 0, Math.PI * 2);
+  rctx.clip();
+
+  const scale = 6.8;
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const rx = 85 + (x - player.x) * scale;
+      const ry = 85 + (y - player.y) * scale;
+      if (MAP[y][x] === 1 || MAP[y][x] === 2) {
+        rctx.fillStyle = '#475569';
+        rctx.fillRect(rx, ry, scale, scale);
+      } else if (MAP[y][x] === 3) {
+        // Красные зоны закладки A и B на радаре
+        rctx.fillStyle = 'rgba(239, 68, 68, 0.55)';
+        rctx.fillRect(rx, ry, scale, scale);
+      }
+    }
+  }
+
+  // Подписи A и B на радаре
+  rctx.fillStyle = '#fca5a5';
+  rctx.font = 'bold 11px monospace';
+  rctx.fillText('B', 85 + (2.5 - player.x) * scale, 85 + (2.5 - player.y) * scale);
+  rctx.fillText('A', 85 + (19.5 - player.x) * scale, 85 + (2.5 - player.y) * scale);
+
+  if (bomb.planted) {
+    rctx.fillStyle = '#ef4444';
+    rctx.beginPath();
+    rctx.arc(85 + (bomb.x - player.x) * scale, 85 + (bomb.y - player.y) * scale, 4, 0, Math.PI * 2);
+    rctx.fill();
+  }
+
+  // Игрок в центре радара
+  rctx.fillStyle = '#22c55e';
+  rctx.beginPath();
+  rctx.arc(85, 85, 3.5, 0, Math.PI * 2);
+  rctx.fill();
+  rctx.strokeStyle = '#22c55e';
+  rctx.beginPath();
+  rctx.moveTo(85, 85);
+  rctx.lineTo(85 + Math.cos(player.dir) * 12, 85 + Math.sin(player.dir) * 12);
+  rctx.stroke();
+
+  rctx.restore();
+}
+
+function finishRound(win, text) {
+  running = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  const ov = document.getElementById('overlay');
+  ov.style.display = 'flex';
+  document.getElementById('ov-title').textContent = win ? 'TERRORISTS WIN!' : 'COUNTER-TERRORISTS WIN!';
+  document.getElementById('ov-title').style.color = win ? '#f59e0b' : '#38bdf8';
+  document.getElementById('ov-text').innerHTML = `<b>${text}</b>`;
+  document.getElementById('start-btn').textContent = 'НОВЫЙ РАУНД НА DUST 2';
+}
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  document.getElementById('overlay').style.display = 'none';
+  initMatch();
+  running = true;
+});
+
+let prev = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
