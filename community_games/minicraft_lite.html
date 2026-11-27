@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MiniCraft Lite 2D — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+  body {
+    background: #1a1d24;
+    color: #fff;
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+  #topbar {
+    background: #2b2f3a;
+    border-bottom: 3px solid #4a5162;
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 44px;
+    z-index: 10;
+  }
+  .btn-ui {
+    background: #4a5162;
+    color: #fff;
+    border: 2px solid #757f96;
+    border-bottom-color: #1c1f26;
+    border-right-color: #1c1f26;
+    padding: 4px 10px;
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-ui:active { border-color: #1c1f26; border-bottom-color: #757f96; border-right-color: #757f96; }
+  #game-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background: #78a7ff;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+  /* Хотбар */
+  #hotbar {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 4px;
+    background: rgba(20, 22, 28, 0.85);
+    padding: 4px;
+    border: 2px solid #6b7280;
+    z-index: 5;
+  }
+  .slot {
+    width: 44px;
+    height: 44px;
+    background: #374151;
+    border: 2px solid #1f2937;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+  }
+  .slot.active {
+    border: 3px solid #facc15;
+    background: #4b5563;
+  }
+  .slot-count {
+    position: absolute;
+    bottom: 1px;
+    right: 3px;
+    font-size: 11px;
+    font-weight: bold;
+    text-shadow: 1px 1px 0 #000;
+  }
+  .slot-key {
+    position: absolute;
+    top: 1px;
+    left: 3px;
+    font-size: 9px;
+    color: #d1d5db;
+  }
+  /* Сенсорное управление для телефона */
+  #touch-controls {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 8;
+  }
+  .touch-group {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .t-btn {
+    width: 56px;
+    height: 56px;
+    background: rgba(30, 35, 45, 0.65);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 22px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .t-btn:active, .t-btn.pressed {
+    background: rgba(250, 204, 21, 0.5);
+    border-color: #facc15;
+  }
+  /* Модальные окна Верстака и Печки */
+  .modal {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #c6c6c6;
+    color: #222;
+    border: 4px solid #373737;
+    padding: 14px;
+    width: 310px;
+    max-width: 92vw;
+    z-index: 20;
+    display: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+  }
+  .modal h3 { margin-bottom: 10px; font-size: 16px; border-bottom: 2px solid #8b8b8b; padding-bottom: 4px; }
+  .craft-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #8b8b8b;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    border: 2px solid #555;
+    color: #fff;
+    font-size: 13px;
+  }
+  .craft-btn {
+    background: #4ade80;
+    color: #052e16;
+    border: 2px solid #166534;
+    padding: 4px 8px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .craft-btn:disabled {
+    background: #6b7280;
+    color: #d1d5db;
+    border-color: #374151;
+    cursor: not-allowed;
+  }
+  #toast {
+    position: absolute;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.75);
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 9;
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a href="../index.html" class="btn-ui">← Меню</a>
+  <div style="font-size:13px;font-weight:bold;">MINICRAFT LITE</div>
+  <div style="display:flex;gap:6px;">
+    <button class="btn-ui" id="toggle-touch-btn">📱 Кнопки</button>
+    <button class="btn-ui" id="new-world-btn">🌍 Новый мир</button>
+  </div>
+</div>
+
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+  <div id="hotbar"></div>
+  <div id="toast"></div>
+
+  <div id="touch-controls">
+    <div class="touch-group">
+      <div class="t-btn" id="btn-left">◀</div>
+      <div class="t-btn" id="btn-right">▶</div>
+    </div>
+    <div class="touch-group">
+      <div class="t-btn" id="btn-mode" title="Режим: Ломать / Ставить">⛏️</div>
+      <div class="t-btn" id="btn-jump">▲</div>
+    </div>
+  </div>
+
+  <!-- Окно Верстака -->
+  <div class="modal" id="craft-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3>🔨 Верстак</h3>
+      <button class="btn-ui" onclick="closeModals()">✖</button>
+    </div>
+    <div id="craft-list"></div>
+  </div>
+
+  <!-- Окно Печки -->
+  <div class="modal" id="furnace-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3>🔥 Печка (Плавка стали)</h3>
+      <button class="btn-ui" onclick="closeModals()">✖</button>
+    </div>
+    <p style="font-size:12px;margin-bottom:8px;">Переплавь Камень + Уголь в прочные Стальные блоки!</p>
+    <div id="furnace-list"></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+// Типы блоков (оптимизировано для максимального FPS)
+const B = {
+  AIR: 0,
+  DIRT: 1,
+  GRASS: 2,
+  STONE: 3,
+  WOOD: 4,
+  LEAVES: 5,
+  COAL: 6,
+  CRAFT: 7,
+  FURNACE: 8,
+  STEEL: 9
+};
+
+const ITEMS = [
+  { id: B.DIRT, name: 'Земля', short: 'Земл' },
+  { id: B.STONE, name: 'Камень', short: 'Кам' },
+  { id: B.WOOD, name: 'Дерево', short: 'Дер' },
+  { id: B.COAL, name: 'Уголь', short: 'Угол' },
+  { id: B.CRAFT, name: 'Верстак', short: 'Верс' },
+  { id: B.FURNACE, name: 'Печка', short: 'Печь' },
+  { id: B.STEEL, name: 'Сталь', short: 'Стал' }
+];
+
+// Инвентарь (сразу даем верстак и немного блоков для быстрого старта)
+let inv = {
+  [B.DIRT]: 10,
+  [B.STONE]: 4,
+  [B.WOOD]: 6,
+  [B.COAL]: 2,
+  [B.CRAFT]: 1,
+  [B.FURNACE]: 0,
+  [B.STEEL]: 0
+};
+let selectedSlot = 0;
+
+// Генерация старых пиксельных текстур 16x16 в память (кэш-спрайты для 60 FPS даже на слабом телефоне)
+const TILE = 32;
+const texCache = {};
+
+function makeTexture(id, drawFn) {
+  const c = document.createElement('canvas');
+  c.width = 16;
+  c.height = 16;
+  const g = c.getContext('2d');
+  drawFn(g);
+  texCache[id] = c;
+}
+
+function initTextures() {
+  // Земля (старая текстура)
+  makeTexture(B.DIRT, g => {
+    g.fillStyle = '#79553a'; g.fillRect(0,0,16,16);
+    g.fillStyle = '#5c3f2b';
+    for(let i=0;i<24;i++) g.fillRect((i*7)%15, (i*11)%15, 2, 2);
+    g.fillStyle = '#966c4a';
+    for(let i=0;i<12;i++) g.fillRect((i*5+2)%15, (i*13+3)%15, 1, 1);
+  });
+  // Трава сверху
+  makeTexture(B.GRASS, g => {
+    g.drawImage(texCache[B.DIRT], 0, 0);
+    g.fillStyle = '#489828'; g.fillRect(0,0,16,4);
+    g.fillStyle = '#36751d';
+    for(let x=0;x<16;x+=2) g.fillRect(x, 4, 1, (x%3)+1);
+  });
+  // Камень (классический серый булыжник)
+  makeTexture(B.STONE, g => {
+    g.fillStyle = '#7d7d7d'; g.fillRect(0,0,16,16);
+    g.fillStyle = '#636363';
+    g.fillRect(1,2,6,4); g.fillRect(9,1,6,5); g.fillRect(3,8,7,5); g.fillRect(11,9,4,6);
+    g.fillStyle = '#999999';
+    g.fillRect(2,2,4,1); g.fillRect(10,1,4,1); g.fillRect(4,8,5,1);
+  });
+  // Дерево
+  makeTexture(B.WOOD, g => {
+    g.fillStyle = '#684c2b'; g.fillRect(0,0,16,16);
+    g.fillStyle = '#4b351d';
+    g.fillRect(3,0,2,16); g.fillRect(9,0,2,16); g.fillRect(14,0,1,16);
+  });
+  // Листва
+  makeTexture(B.LEAVES, g => {
+    g.fillStyle = '#2d6e1e'; g.fillRect(0,0,16,16);
+    g.fillStyle = '#3d8f29';
+    for(let i=0;i<20;i++) g.fillRect((i*7)%14, (i*5)%14, 2, 2);
+  });
+  // Угольная руда
+  makeTexture(B.COAL, g => {
+    g.drawImage(texCache[B.STONE], 0, 0);
+    g.fillStyle = '#18181b';
+    g.fillRect(3,3,4,3); g.fillRect(10,5,3,4); g.fillRect(4,10,5,3); g.fillRect(11,12,3,2);
+  });
+  // Верстак
+  makeTexture(B.CRAFT, g => {
+    g.fillStyle = '#9c6f3e'; g.fillRect(0,0,16,16);
+    g.fillStyle = '#5c3c1e'; g.fillRect(0,0,16,4);
+    g.strokeStyle = '#3d2611'; g.strokeRect(0.5,0.5,15,15);
+    g.fillStyle = '#222'; g.fillRect(3,6,2,5); g.fillRect(11,6,2,6);
+  });
+  // Печка
+  makeTexture(B.FURNACE, g => {
+    g.drawImage(texCache[B.STONE], 0, 0);
+    g.fillStyle = '#262626'; g.fillRect(3,3,10,4);
+    g.fillStyle = '#ea580c'; g.fillRect(4,9,8,5);
+    g.fillStyle = '#facc15'; g.fillRect(5,11,6,2);
+  });
+  // Стальной блок (блестящая сталь с заклепками!)
+  makeTexture(B.STEEL, g => {
+    g.fillStyle = '#94a3b8'; g.fillRect(0,0,16,16);
+    g.fillStyle = '#cbd5e1'; g.fillRect(1,1,14,2); g.fillRect(1,1,2,14);
+    g.fillStyle = '#475569'; g.fillRect(1,14,14,2); g.fillRect(14,1,2,14);
+    // Заклепки по углам
+    g.fillStyle = '#334155';
+    g.fillRect(3,3,2,2); g.fillRect(11,3,2,2); g.fillRect(3,11,2,2); g.fillRect(11,11,2,2);
+    // Диагональный блик
+    g.fillStyle = '#e2e8f0';
+    g.fillRect(6,6,2,2); g.fillRect(8,8,2,2);
+  });
+}
+
+// Мир 90x48 (компактный, мгновенная генерация и ноль лагов)
+const WORLD_W = 90;
+const WORLD_H = 48;
+let world = [];
+
+function generateWorld() {
+  world = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(B.AIR));
+  let h = 22;
+  for (let x = 0; x < WORLD_W; x++) {
+    if (Math.random() < 0.45) h += Math.random() < 0.5 ? -1 : 1;
+    h = Math.max(15, Math.min(28, h));
+
+    for (let y = h; y < WORLD_H; y++) {
+      if (y === h) world[y][x] = B.GRASS;
+      else if (y < h + 3) world[y][x] = B.DIRT;
+      else {
+        world[y][x] = Math.random() < 0.14 ? B.COAL : B.STONE;
+      }
+    }
+
+    // Деревья
+    if (x > 3 && x < WORLD_W - 4 && Math.random() < 0.16 && world[h][x] === B.GRASS) {
+      let th = 3 + Math.floor(Math.random() * 2);
+      for (let ty = 1; ty <= th; ty++) {
+        if (h - ty > 1) world[h - ty][x] = B.WOOD;
+      }
+      for (let lx = x - 1; lx <= x + 1; lx++) {
+        for (let ly = h - th - 2; ly <= h - th; ly++) {
+          if (ly > 0 && world[ly][lx] === B.AIR) world[ly][lx] = B.LEAVES;
+        }
+      }
+    }
+  }
+  player.x = (WORLD_W / 2) * TILE;
+  player.y = 10 * TILE;
+  player.vx = 0;
+  player.vy = 0;
+  toast('Новый мир создан!');
+}
+
+const player = {
+  x: 45 * TILE,
+  y: 10 * TILE,
+  w: 20,
+  h: 28,
+  vx: 0,
+  vy: 0,
+  onGround: false,
+  facing: 1
+};
+
+let touchMode = 'mine'; // 'mine' или 'build' на телефоне
+let showTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+function updateTouchVisibility() {
+  document.getElementById('touch-controls').style.display = showTouch ? 'flex' : 'none';
+}
+document.getElementById('toggle-touch-btn').onclick = () => {
+  showTouch = !showTouch;
+  updateTouchVisibility();
+};
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.opacity = 1;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.opacity = 0, 1800);
+}
+
+function renderHotbar() {
+  const hb = document.getElementById('hotbar');
+  hb.innerHTML = '';
+  ITEMS.forEach((item, idx) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot' + (idx === selectedSlot ? ' active' : '');
+    slot.onclick = () => { selectedSlot = idx; renderHotbar(); toast(item.name); };
+
+    const c = document.createElement('canvas');
+    c.width = 24; c.height = 24;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    if (texCache[item.id]) g.drawImage(texCache[item.id], 0, 0, 24, 24);
+
+    const keySpan = document.createElement('span');
+    keySpan.className = 'slot-key';
+    keySpan.textContent = idx + 1;
+
+    const cntSpan = document.createElement('span');
+    cntSpan.className = 'slot-count';
+    cntSpan.textContent = inv[item.id] || 0;
+
+    slot.appendChild(keySpan);
+    slot.appendChild(c);
+    slot.appendChild(cntSpan);
+    hb.appendChild(slot);
+  });
+}
+
+// Крафт и Печка
+function openCraft() {
+  closeModals();
+  const m = document.getElementById('craft-modal');
+  const list = document.getElementById('craft-list');
+  const recipes = [
+    { name: '🔥 Печка (8 Камня)', cost: { [B.STONE]: 8 }, give: B.FURNACE, qty: 1 },
+    { name: '🔨 Верстак (4 Дерева)', cost: { [B.WOOD]: 4 }, give: B.CRAFT, qty: 1 },
+    { name: '🧱 Камень из Земли (4 Земли)', cost: { [B.DIRT]: 4 }, give: B.STONE, qty: 2 }
+  ];
+  list.innerHTML = '';
+  recipes.forEach(r => {
+    const can = Object.entries(r.cost).every(([k, v]) => (inv[k] || 0) >= v);
+    const row = document.createElement('div');
+    row.className = 'craft-row';
+    row.innerHTML = `<span>${r.name}</span>`;
+    const btn = document.createElement('button');
+    btn.className = 'craft-btn';
+    btn.textContent = 'Создать';
+    btn.disabled = !can;
+    btn.onclick = () => {
+      Object.entries(r.cost).forEach(([k, v]) => inv[k] -= v);
+      inv[r.give] = (inv[r.give] || 0) + r.qty;
+      renderHotbar();
+      openCraft();
+      toast('Скрафчено!');
+    };
+    row.appendChild(btn);
+    list.appendChild(row);
+  });
+  m.style.display = 'block';
+}
+
+function openFurnace() {
+  closeModals();
+  const m = document.getElementById('furnace-modal');
+  const list = document.getElementById('furnace-list');
+  const canSteel = (inv[B.STONE] || 0) >= 2 && (inv[B.COAL] || 0) >= 1;
+  list.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'craft-row';
+  row.innerHTML = `<span>⚙️ Сталь (2 Камня + 1 Уголь)</span>`;
+  const btn = document.createElement('button');
+  btn.className = 'craft-btn';
+  btn.textContent = 'Переплавить';
+  btn.disabled = !canSteel;
+  btn.onclick = () => {
+    inv[B.STONE] -= 2;
+    inv[B.COAL] -= 1;
+    inv[B.STEEL] = (inv[B.STEEL] || 0) + 1;
+    renderHotbar();
+    openFurnace();
+    toast('Выплавлен Стальной блок!');
+  };
+  row.appendChild(btn);
+  list.appendChild(row);
+  m.style.display = 'block';
+}
+
+function closeModals() {
+  document.getElementById('craft-modal').style.display = 'none';
+  document.getElementById('furnace-modal').style.display = 'none';
+}
+
+// Управление с клавиатуры и телефона
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.key >= '1' && e.key <= String(ITEMS.length)) {
+    selectedSlot = Number(e.key) - 1;
+    renderHotbar();
+  }
+  if (e.code === 'Escape') closeModals();
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+function bindTouchBtn(id, keyName) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => { e.preventDefault(); keys[keyName] = true; el.classList.add('pressed'); });
+  el.addEventListener('touchend', e => { e.preventDefault(); keys[keyName] = false; el.classList.remove('pressed'); });
+}
+bindTouchBtn('btn-left', 'ArrowLeft');
+bindTouchBtn('btn-right', 'ArrowRight');
+bindTouchBtn('btn-jump', 'Space');
+
+document.getElementById('btn-mode').addEventListener('touchstart', e => {
+  e.preventDefault();
+  touchMode = touchMode === 'mine' ? 'build' : 'mine';
+  e.target.textContent = touchMode === 'mine' ? '⛏️' : '🧱';
+  toast(touchMode === 'mine' ? 'Режим: Ломать / Открыть' : 'Режим: Ставить блок');
+});
+
+// Камера
+let camX = 0, camY = 0;
+
+function interactAt(clientX, clientY, isRightClick) {
+  const rect = canvas.getBoundingClientRect();
+  const wx = Math.floor((clientX - rect.left + camX) / TILE);
+  const wy = Math.floor((clientY - rect.top + camY) / TILE);
+  if (wx < 0 || wy < 0 || wx >= WORLD_W || wy >= WORLD_H) return;
+
+  // Проверка дистанции от игрока (не дальше 5 блоков)
+  const px = (player.x + player.w / 2) / TILE;
+  const py = (player.y + player.h / 2) / TILE;
+  if (Math.hypot(wx + 0.5 - px, wy + 0.5 - py) > 5.5) {
+    toast('Слишком далеко!');
+    return;
+  }
+
+  const target = world[wy][wx];
+
+  // Если нажали на Верстак или Печку — открываем меню!
+  if (!isRightClick && target === B.CRAFT) { openCraft(); return; }
+  if (!isRightClick && target === B.FURNACE) { openFurnace(); return; }
+
+  const wantBuild = isRightClick || (showTouch && touchMode === 'build');
+
+  if (!wantBuild) {
+    // Ломаем блок
+    if (target !== B.AIR) {
+      let drop = target;
+      if (target === B.GRASS) drop = B.DIRT;
+      if (target === B.LEAVES) drop = Math.random() < 0.3 ? B.WOOD : B.AIR;
+      if (drop !== B.AIR) inv[drop] = (inv[drop] || 0) + 1;
+      world[wy][wx] = B.AIR;
+      renderHotbar();
+    }
+  } else {
+    // Ставим блок
+    if (target === B.AIR) {
+      const item = ITEMS[selectedSlot];
+      if ((inv[item.id] || 0) > 0) {
+        // Не ставим блок прямо в игрока
+        const bx = wx * TILE, by = wy * TILE;
+        const overlap = player.x < bx + TILE && player.x + player.w > bx &&
+                        player.y < by + TILE && player.y + player.h > by;
+        if (!overlap) {
+          world[wy][wx] = item.id;
+          inv[item.id]--;
+          renderHotbar();
+        }
+      } else {
+        toast('Нет блоков в слоте!');
+      }
+    } else if (target === B.CRAFT) {
+      openCraft();
+    } else if (target === B.FURNACE) {
+      openFurnace();
+    }
+  }
+}
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 0) interactAt(e.clientX, e.clientY, false);
+  if (e.button === 2) interactAt(e.clientX, e.clientY, true);
+});
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    interactAt(t.clientX, t.clientY, false);
+  }
+});
+
+function solidAt(px, py) {
+  const gx = Math.floor(px / TILE);
+  const gy = Math.floor(py / TILE);
+  if (gx < 0 || gx >= WORLD_W || gy >= WORLD_H) return true;
+  if (gy < 0) return false;
+  return world[gy][gx] !== B.AIR;
+}
+
+function checkCollision(nx, ny) {
+  return solidAt(nx + 2, ny + 2) ||
+         solidAt(nx + player.w - 2, ny + 2) ||
+         solidAt(nx + 2, ny + player.h - 1) ||
+         solidAt(nx + player.w - 2, ny + player.h - 1);
+}
+
+function update() {
+  const moveL = keys['KeyA'] || keys['ArrowLeft'];
+  const moveR = keys['KeyD'] || keys['ArrowRight'];
+  const jump = keys['KeyW'] || keys['ArrowUp'] || keys['Space'];
+
+  if (moveL) { player.vx = -3.6; player.facing = -1; }
+  else if (moveR) { player.vx = 3.6; player.facing = 1; }
+  else player.vx *= 0.7;
+
+  if (jump && player.onGround) {
+    player.vy = -8.2;
+    player.onGround = false;
+  }
+
+  player.vy = Math.min(12, player.vy + 0.45);
+
+  // Движение по X
+  if (!checkCollision(player.x + player.vx, player.y)) {
+    player.x += player.vx;
+  } else {
+    player.vx = 0;
+  }
+
+  // Движение по Y
+  player.onGround = false;
+  if (!checkCollision(player.x, player.y + player.vy)) {
+    player.y += player.vy;
+  } else {
+    if (player.vy > 0) player.onGround = true;
+    player.vy = 0;
+  }
+
+  // Камера
+  camX = Math.max(0, Math.min(WORLD_W * TILE - canvas.width, player.x + player.w / 2 - canvas.width / 2));
+  camY = Math.max(0, Math.min(WORLD_H * TILE - canvas.height, player.y + player.h / 2 - canvas.height / 2));
+}
+
+function draw() {
+  ctx.fillStyle = '#78a7ff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Отрисовка только видимых на экране блоков (максимальная скорость на слабых телефонах!)
+  const startCol = Math.max(0, Math.floor(camX / TILE));
+  const endCol = Math.min(WORLD_W - 1, Math.ceil((camX + canvas.width) / TILE));
+  const startRow = Math.max(0, Math.floor(camY / TILE));
+  const endRow = Math.min(WORLD_H - 1, Math.ceil((camY + canvas.height) / TILE));
+
+  for (let y = startRow; y <= endRow; y++) {
+    for (let x = startCol; x <= endCol; x++) {
+      const id = world[y][x];
+      if (id !== B.AIR && texCache[id]) {
+        ctx.drawImage(texCache[id], Math.floor(x * TILE - camX), Math.floor(y * TILE - camY), TILE, TILE);
+      }
+    }
+  }
+
+  // Игрок (Стив)
+  const px = Math.floor(player.x - camX);
+  const py = Math.floor(player.y - camY);
+  // Ноги
+  ctx.fillStyle = '#1e3a8a';
+  ctx.fillRect(px + 4, py + 18, 12, 10);
+  // Тело
+  ctx.fillStyle = '#06b6d4';
+  ctx.fillRect(px + 3, py + 9, 14, 9);
+  // Голова
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(px + 4, py, 12, 9);
+  // Глаз
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(player.facing === 1 ? px + 12 : px + 5, py + 3, 3, 2);
+}
+
+function resize() {
+  const wrap = document.getElementById('game-wrap');
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  ctx.imageSmoothingEnabled = false;
+}
+window.addEventListener('resize', resize);
+
+document.getElementById('new-world-btn').onclick = generateWorld;
+
+initTextures();
+resize();
+generateWorld();
+renderHotbar();
+updateTouchVisibility();
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
