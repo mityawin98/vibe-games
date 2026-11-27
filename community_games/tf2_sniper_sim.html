@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>TF2 Sniper Range Simulator — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #1c1917;
+    color: #f5f5f4;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  #topbar {
+    background: #292524;
+    border-bottom: 3px solid #d97706;
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+  }
+  .back-btn {
+    background: #d97706;
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 5px;
+    font-weight: bold;
+    font-size: 14px;
+  }
+  .back-btn:hover { background: #f59e0b; }
+  #range-wrap {
+    position: relative;
+    flex: 1;
+    cursor: crosshair;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #hud-bottom {
+    position: absolute;
+    bottom: 14px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .tf-box {
+    background: rgba(28, 25, 23, 0.88);
+    border: 2px solid #78716c;
+    border-radius: 8px;
+    padding: 10px 18px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .tf-title { font-size: 11px; color: #a8a29e; text-transform: uppercase; letter-spacing: 1px; }
+  .tf-num { font-size: 26px; font-weight: 900; color: #fbbf24; }
+  #killfeed {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .kf-item {
+    background: rgba(28, 25, 23, 0.9);
+    border-left: 4px solid #ef4444;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    animation: fadeOut 2.8s forwards;
+  }
+  @keyframes fadeOut {
+    0% { opacity: 1; transform: translateX(0); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(20px); }
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div style="font-weight:900;color:#fbbf24;letter-spacing:1px;">🎯 TF2 SNIPER RANGE SIMULATOR</div>
+  <div style="font-size:13px;color:#d6d3d1;">ПКМ / Shift — прицел (заряд урона) | ЛКМ — выстрел | R — сброс счёта</div>
+</div>
+
+<div id="range-wrap">
+  <canvas id="c"></canvas>
+  <div id="killfeed"></div>
+  <div id="hud-bottom">
+    <div class="tf-box">
+      <div class="tf-title">Очки / Хедшоты</div>
+      <div class="tf-num"><span id="score">0</span> <span style="font-size:16px;color:#ef4444;">(🎯 <span id="hs">0</span>)</span></div>
+    </div>
+    <div class="tf-box" style="text-align:center;">
+      <div class="tf-title">Заряд винтовки</div>
+      <div style="width:160px;height:14px;background:#0c0a09;border:1px solid #57534e;border-radius:4px;margin-top:6px;overflow:hidden;">
+        <div id="charge-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#f59e0b,#ef4444);"></div>
+      </div>
+    </div>
+    <div class="tf-box" style="text-align:right;">
+      <div class="tf-title">Патроны / Серия</div>
+      <div class="tf-num"><span id="ammo">25</span> <span style="font-size:15px;color:#38bdf8;">| Серия: <span id="streak">0</span></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+function resize() {
+  W = canvas.width = canvas.parentElement.clientWidth;
+  H = canvas.height = canvas.parentElement.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let audioCtx = null;
+function playSniperSound(type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    if (type === 'shot') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(28, now + 0.32);
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.32);
+    } else if (type === 'crit') {
+      // Звонкий звук крита / хедшота в духе TF2
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.setValueAtTime(1320, now + 0.06);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.25);
+    } else if (type === 'bolt') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.09);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.09);
+    }
+  } catch(e) {}
+}
+
+let mouseX = W / 2, mouseY = H / 2;
+let aimX = W / 2, aimY = H / 2;
+let scoped = false;
+let charge = 0; // 0..100
+let reloadTimer = 0;
+let recoilY = 0;
+let recoilX = 0;
+let screenShake = 0;
+
+let score = 0;
+let headshots = 0;
+let streak = 0;
+let ammo = 25;
+
+let targets = [];
+let floatingTexts = [];
+let particles = [];
+
+const CLASSES = [
+  { name: 'Scout', color: '#dc2626', hp: 125, speed: 3.6, scale: 0.9 },
+  { name: 'Soldier', color: '#b91c1c', hp: 200, speed: 2.1, scale: 1.05 },
+  { name: 'Pyro', color: '#ea580c', hp: 175, speed: 2.5, scale: 1.0 },
+  { name: 'Heavy', color: '#991b1b', hp: 300, speed: 1.4, scale: 1.25 },
+  { name: 'Spy', color: '#be123c', hp: 125, speed: 2.8, scale: 0.95 }
+];
+
+function spawnTarget() {
+  const cls = CLASSES[Math.floor(Math.random() * CLASSES.length)];
+  const lane = Math.floor(Math.random() * 3); // 3 дистанции тира
+  const yPositions = [H * 0.44, H * 0.58, H * 0.74];
+  const depthScale = [0.68, 0.88, 1.12][lane];
+  const fromLeft = Math.random() < 0.5;
+
+  targets.push({
+    x: fromLeft ? -60 : W + 60,
+    y: yPositions[lane],
+    dir: fromLeft ? 1 : -1,
+    speed: cls.speed * (0.85 + Math.random() * 0.4) * depthScale,
+    scale: cls.scale * depthScale,
+    hp: cls.hp,
+    maxHp: cls.hp,
+    clsName: cls.name,
+    color: cls.color,
+    bob: Math.random() * 10
+  });
+}
+
+for (let i = 0; i < 5; i++) spawnTarget();
+
+function addKillfeed(text, isCrit) {
+  const kf = document.getElementById('killfeed');
+  const div = document.createElement('div');
+  div.className = 'kf-item';
+  div.style.borderLeftColor = isCrit ? '#facc15' : '#ef4444';
+  div.innerHTML = text;
+  kf.appendChild(div);
+  setTimeout(() => div.remove(), 2800);
+}
+
+function addFloatingText(x, y, text, color) {
+  floatingTexts.push({ x, y, text, color, life: 55 });
+}
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouseX = e.clientX - rect.left;
+  mouseY = e.clientY - rect.top;
+});
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 2) {
+    if (reloadTimer <= 0) {
+      scoped = !scoped;
+      if (!scoped) charge = 0;
+    }
+  } else if (e.button === 0) {
+    fireRifle();
+  }
+});
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+    if (reloadTimer <= 0) {
+      scoped = !scoped;
+      if (!scoped) charge = 0;
+    }
+  }
+  if (e.code === 'KeyR') {
+    score = 0; headshots = 0; streak = 0; ammo = 25;
+  }
+});
+
+function fireRifle() {
+  if (reloadTimer > 0) return;
+
+  playSniperSound('shot');
+  screenShake = 14;
+  ammo--;
+  if (ammo <= 0) ammo = 25;
+
+  // Координаты точки попадания с учётом текущей отдачи
+  const hitX = aimX;
+  const hitY = aimY;
+
+  // Расчёт урона как в TF2 (от 50 без заряда до 150 при 100% заряде, х3 в голову!)
+  const baseDmg = Math.round(50 + (scoped ? charge : 0));
+  let hitAny = false;
+
+  // Проверяем с ближнего плана к дальнему
+  const sorted = [...targets].sort((a, b) => b.y - a.y);
+  for (let i = 0; i < sorted.length; i++) {
+    let t = sorted[i];
+    const bodyW = 36 * t.scale;
+    const bodyH = 68 * t.scale;
+    const headR = 14 * t.scale;
+    const headY = t.y - bodyH - headR * 0.7;
+
+    // Проверка попадания в голову (Хедшот!)
+    const distHead = Math.hypot(hitX - t.x, hitY - headY);
+    if (scoped && distHead <= headR * 1.15) {
+      const critDmg = baseDmg * 3;
+      t.hp -= critDmg;
+      hitAny = true;
+      headshots++;
+      streak++;
+      score += critDmg;
+      playSniperSound('crit');
+      addFloatingText(t.x, headY - 15, `CRITICAL HIT! -${critDmg}`, '#facc15');
+      spawnHitParticles(hitX, hitY, '#facc15', 16);
+      if (t.hp <= 0) {
+        addKillfeed(`🎯 [HEADSHOT] Ты ➔ RED ${t.clsName} (${critDmg})`, true);
+        targets.splice(targets.indexOf(t), 1);
+        spawnTarget();
+      }
+      break;
+    }
+
+    // Проверка попадания в корпус (Bodyshot)
+    if (hitX >= t.x - bodyW / 2 && hitX <= t.x + bodyW / 2 &&
+        hitY >= t.y - bodyH && hitY <= t.y) {
+      t.hp -= baseDmg;
+      hitAny = true;
+      streak++;
+      score += baseDmg;
+      addFloatingText(t.x, t.y - bodyH / 2, `-${baseDmg}`, '#ffffff');
+      spawnHitParticles(hitX, hitY, '#ef4444', 10);
+      if (t.hp <= 0) {
+        addKillfeed(`🔫 Ты ➔ RED ${t.clsName} (${baseDmg})`, false);
+        targets.splice(targets.indexOf(t), 1);
+        spawnTarget();
+      }
+      break;
+    }
+  }
+
+  if (!hitAny) {
+    streak = 0;
+    spawnHitParticles(hitX, hitY, '#a8a29e', 6);
+  }
+
+  // Симуляция резкой отдачи винтовки вверх и чуть в сторону
+  recoilY -= scoped ? 68 : 42;
+  recoilX += (Math.random() - 0.5) * 26;
+
+  // Перезарядка затвора (как в TF2 после выстрела прицел сбрасывается на 1.2 сек)
+  const wasScoped = scoped;
+  scoped = false;
+  charge = 0;
+  reloadTimer = 65;
+  setTimeout(() => {
+    if (reloadTimer > 0) playSniperSound('bolt');
+  }, 450);
+  if (wasScoped) {
+    setTimeout(() => {
+      if (reloadTimer <= 1) scoped = true;
+    }, 1080);
+  }
+}
+
+function spawnHitParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 1 + Math.random() * 4;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 1,
+      life: 25 + Math.random() * 15,
+      color
+    });
+  }
+}
+
+function update() {
+  if (reloadTimer > 0) reloadTimer--;
+  if (screenShake > 0) screenShake *= 0.85;
+
+  // Накопление заряда в прицеле
+  if (scoped && reloadTimer <= 0) {
+    charge = Math.min(100, charge + 0.55);
+  } else {
+    charge = 0;
+  }
+
+  // Плавное возвращение ствола после отдачи + лёгкое дыхание в прицеле
+  recoilX *= 0.88;
+  recoilY *= 0.88;
+  const swayX = scoped ? Math.sin(performance.now() * 0.0025) * 4 : 0;
+  const swayY = scoped ? Math.cos(performance.now() * 0.0032) * 3 : 0;
+
+  aimX = mouseX + recoilX + swayX;
+  aimY = mouseY + recoilY + swayY;
+
+  // Движение мишеней-наёмников
+  for (let i = targets.length - 1; i >= 0; i--) {
+    let t = targets[i];
+    t.x += t.dir * t.speed;
+    t.bob += 0.12;
+    if ((t.dir === 1 && t.x > W + 90) || (t.dir === -1 && t.x < -90)) {
+      targets.splice(i, 1);
+      spawnTarget();
+    }
+  }
+  while (targets.length < 5) spawnTarget();
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    floatingTexts[i].y -= 0.9;
+    floatingTexts[i].life--;
+    if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    let p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.15;
+    p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  document.getElementById('score').textContent = score;
+  document.getElementById('hs').textContent = headshots;
+  document.getElementById('ammo').textContent = ammo;
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('charge-bar').style.width = charge + '%';
+}
+
+function drawScene(zoomMode) {
+  ctx.save();
+  if (zoomMode) {
+    // 2.2x приближение внутри линзы оптического прицела
+    const zoom = 2.2;
+    ctx.translate(aimX, aimY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-aimX, -aimY);
+  }
+
+  const sx = (Math.random() - 0.5) * screenShake;
+  const sy = (Math.random() - 0.5) * screenShake;
+  ctx.translate(sx, sy);
+
+  // Пустынный фон в духе карты 2Fort / Dustbowl (TF2)
+  const sky = ctx.createLinearGradient(0, 0, 0, H * 0.45);
+  sky.addColorStop(0, '#7c2d12');
+  sky.addColorStop(1, '#fdba74');
+  ctx.fillStyle = sky;
+  ctx.fillRect(-100, -100, W + 200, H);
+
+  // Дальние скалы и деревянные постройки тира
+  ctx.fillStyle = '#9a3412';
+  ctx.fillRect(-100, H * 0.36, W + 200, H * 0.65);
+
+  // Деревянные балки линий тира
+  const lanes = [H * 0.44, H * 0.58, H * 0.74];
+  lanes.forEach((ly, idx) => {
+    ctx.fillStyle = idx === 0 ? '#451a03' : (idx === 1 ? '#78350f' : '#92400e');
+    ctx.fillRect(-100, ly, W + 200, 14);
+  });
+
+  // Отрисовка мишеней от дальних к ближним
+  const sorted = [...targets].sort((a, b) => a.y - b.y);
+  for (let t of sorted) {
+    const bobOffset = Math.abs(Math.sin(t.bob)) * 4 * t.scale;
+    const bodyW = 36 * t.scale;
+    const bodyH = 68 * t.scale;
+    const headR = 14 * t.scale;
+    const baseY = t.y - bobOffset;
+    const headY = baseY - bodyH - headR * 0.7;
+
+    // Деревянная стойка мишени
+    ctx.fillStyle = '#292524';
+    ctx.fillRect(t.x - 4 * t.scale, baseY, 8 * t.scale, 16 * t.scale);
+
+    // Корпус наёмника RED
+    ctx.fillStyle = t.color;
+    ctx.beginPath();
+    ctx.roundRect(t.x - bodyW / 2, baseY - bodyH, bodyW, bodyH, 6 * t.scale);
+    ctx.fill();
+
+    // Эмблема мишени на груди
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.arc(t.x, baseY - bodyH * 0.55, 8 * t.scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Голова (зона хедшота)
+    ctx.fillStyle = '#fed7aa';
+    ctx.beginPath();
+    ctx.arc(t.x, headY, headR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Полоска HP над головой
+    const hpPct = Math.max(0, t.hp / t.maxHp);
+    ctx.fillStyle = '#0c0a09';
+    ctx.fillRect(t.x - 20 * t.scale, headY - headR - 12, 40 * t.scale, 5);
+    ctx.fillStyle = hpPct > 0.5 ? '#22c55e' : '#ef4444';
+    ctx.fillRect(t.x - 20 * t.scale, headY - headR - 12, 40 * t.scale * hpPct, 5);
+  }
+
+  // Частицы
+  for (let p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+  }
+
+  // Всплывающий урон
+  for (let ft of floatingTexts) {
+    ctx.font = '900 18px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Обычный вид
+  drawScene(false);
+
+  if (scoped) {
+    // Затемнение вокруг оптического прицела (виньетка TF2)
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 9, 8, 0.94)';
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    const scopeR = Math.min(W, H) * 0.34;
+    ctx.arc(aimX, aimY, scopeR, 0, Math.PI * 2, true);
+    ctx.fill();
+
+    // Увеличенное изображение внутри круга линзы
+    ctx.beginPath();
+    ctx.arc(aimX, aimY, scopeR, 0, Math.PI * 2);
+    ctx.clip();
+    drawScene(true);
+
+    // Перекрестие и индикатор заряда в линзе TF2
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(aimX - scopeR, aimY); ctx.lineTo(aimX + scopeR, aimY);
+    ctx.moveTo(aimX, aimY - scopeR); ctx.lineTo(aimX, aimY + scopeR);
+    ctx.stroke();
+
+    // Лазерная точка снайпера (меняет цвет по мере заряда)
+    ctx.fillStyle = charge > 80 ? '#facc15' : '#ef4444';
+    ctx.beginPath();
+    ctx.arc(aimX, aimY, 4 + (charge / 35), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Дуга заряда справа в прицеле
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(aimX, aimY, scopeR * 0.72, -0.5, -0.5 + (charge / 100) * 1.0);
+    ctx.stroke();
+    ctx.restore();
+  } else {
+    // Прицел от бедра + модель снайперской винтовки в правом нижнем углу
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(aimX - 12, aimY); ctx.lineTo(aimX - 4, aimY);
+    ctx.moveTo(aimX + 4, aimY); ctx.lineTo(aimX + 12, aimY);
+    ctx.moveTo(aimX, aimY - 12); ctx.lineTo(aimX, aimY - 4);
+    ctx.moveTo(aimX, aimY + 4); ctx.lineTo(aimX, aimY + 12);
+    ctx.stroke();
+
+    // Ствол винтовки справа снизу (реагирует на отдачу!)
+    ctx.save();
+    ctx.translate(W - 140 + recoilX * 0.8, H - 10 + recoilY * 0.8);
+    ctx.rotate(-0.55 + recoilY * 0.004);
+    ctx.fillStyle = '#44403c';
+    ctx.fillRect(-20, -180, 16, 200);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-26, -60, 28, 90);
+    ctx.fillStyle = '#1c1917';
+    ctx.fillRect(-14, -140, 22, 65); // Оптика
+    ctx.restore();
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
