@@ -3,1076 +3,834 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aero Crash & Destroy Simulator — Vibe Games</title>
+<title>Aero Voxel Crash Simulator — Vibe Games</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #0b132b;
+    background: #0b1020;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     color: #f8fafc;
   }
-  #topbar {
-    position: fixed;
-    top: 0; left: 0; right: 0;
+  #header {
     height: 52px;
-    background: rgba(15, 23, 42, 0.94);
-    border-bottom: 2px solid #38bdf8;
+    background: #0f172a;
+    border-bottom: 2px solid #00f0ff;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 12px;
-    z-index: 30;
+    padding: 0 14px;
     gap: 8px;
   }
   .btn-back {
-    background: #ef4444;
+    background: #ff2a5f;
     color: #fff;
     text-decoration: none;
     padding: 6px 12px;
     border-radius: 6px;
-    font-weight: 700;
+    font-weight: bold;
     font-size: 13px;
     white-space: nowrap;
   }
-  .btn-back:hover { background: #dc2626; }
-  .plane-selector {
+  .btn-back:hover { background: #ff4d79; }
+  .plane-bar {
     display: flex;
     gap: 6px;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    justify-content: center;
   }
   .plane-btn {
     background: #1e293b;
     color: #cbd5e1;
-    border: 1px solid #475569;
+    border: 1px solid #334155;
     padding: 5px 10px;
-    border-radius: 6px;
+    border-radius: 5px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: bold;
     cursor: pointer;
-    white-space: nowrap;
     transition: 0.15s;
   }
-  .plane-btn:hover { border-color: #38bdf8; color: #fff; }
   .plane-btn.active {
     background: #0284c7;
-    border-color: #7dd3fc;
     color: #fff;
+    border-color: #38bdf8;
     box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
   }
-  .action-btns { display: flex; gap: 6px; }
+  .action-bar { display: flex; gap: 6px; }
   .act-btn {
-    background: #0f766e;
-    color: #fff;
-    border: 1px solid #2dd4bf;
-    padding: 5px 10px;
-    border-radius: 6px;
+    background: #10b981;
+    color: #042f2e;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 5px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: bold;
     cursor: pointer;
     white-space: nowrap;
   }
-  .act-btn:hover { background: #115e59; }
-  .act-btn.warn { background: #b45309; border-color: #fbbf24; }
-  .act-btn.warn:hover { background: #92400e; }
-
-  #gameCanvas {
-    display: block;
-    position: fixed;
-    top: 52px;
-    left: 0;
+  .act-btn.warn { background: #f59e0b; color: #1c1917; }
+  #stage {
+    position: relative;
     width: 100vw;
     height: calc(100vh - 52px);
-    background: #1e3a8a;
   }
-
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
   #hud-left {
-    position: fixed;
-    top: 66px;
-    left: 14px;
+    position: absolute;
+    top: 12px;
+    left: 12px;
     background: rgba(15, 23, 42, 0.85);
     border: 1px solid #38bdf8;
     border-radius: 8px;
     padding: 10px 14px;
     font-size: 13px;
-    line-height: 1.55;
-    z-index: 20;
-    min-width: 225px;
+    line-height: 1.6;
     pointer-events: none;
   }
-  .bar-bg {
-    width: 100%;
+  #hud-right {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #f43f5e;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: right;
+    pointer-events: none;
+  }
+  #controls-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #475569;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: #e2e8f0;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .bar-wrap {
+    width: 140px;
     height: 8px;
     background: #1e293b;
     border-radius: 4px;
     overflow: hidden;
-    margin: 3px 0 6px;
+    margin-top: 2px;
   }
-  .bar-fill { height: 100%; transition: width 0.08s; }
-
-  #hud-right {
-    position: fixed;
-    top: 66px;
-    right: 14px;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid #38bdf8;
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-size: 13px;
-    line-height: 1.55;
-    z-index: 20;
-    min-width: 195px;
-    pointer-events: none;
-  }
-
-  #hud-bottom {
-    position: fixed;
-    bottom: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.88);
-    border: 1px solid #475569;
-    border-radius: 8px;
-    padding: 6px 14px;
-    font-size: 12px;
-    color: #e2e8f0;
-    z-index: 20;
-    white-space: nowrap;
-    pointer-events: none;
-  }
-  kbd {
-    background: #334155;
-    border: 1px solid #64748b;
-    border-radius: 4px;
-    padding: 1px 5px;
-    font-size: 11px;
-    color: #38bdf8;
-    font-weight: bold;
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f97316, #ef4444);
+    width: 100%;
   }
 </style>
 </head>
 <body>
 
-<div id="topbar">
+<div id="header">
   <a href="../index.html" class="btn-back">← В Vibe Games</a>
-  <div class="plane-selector" id="planeSelector">
-    <button class="plane-btn active" data-id="su57">✈️ Истребитель Су-57</button>
-    <button class="plane-btn" data-id="tu160">💣 Бомбардировщик Ту-160</button>
-    <button class="plane-btn" data-id="extra">🛩️ Пилотажник Extra-300</button>
-    <button class="plane-btn" data-id="x15">🚀 Ракетоплан X-15</button>
+  <div class="plane-bar" id="plane-buttons">
+    <button class="plane-btn active" data-id="0">✈️ Су-57</button>
+    <button class="plane-btn" data-id="1">💣 Ту-160</button>
+    <button class="plane-btn" data-id="2">🛩️ Extra-300</button>
+    <button class="plane-btn" data-id="3">🚀 Ракетоплан X-15</button>
   </div>
-  <div class="action-btns">
-    <button class="act-btn" id="btnNewCity">🏙️ Новый город</button>
-    <button class="act-btn warn" id="btnReset">🔄 На взлётку (R)</button>
+  <div class="action-bar">
+    <button class="act-btn" id="btn-new-city">🧱 Новый город</button>
+    <button class="act-btn warn" id="btn-respawn">🔄 На ВПП (R)</button>
   </div>
 </div>
 
-<canvas id="gameCanvas"></canvas>
+<div id="stage">
+  <canvas id="game"></canvas>
 
-<div id="hud-left">
-  <div><b>Скорость:</b> <span id="valSpeed" style="color:#38bdf8">0</span> км/ч &nbsp;|&nbsp; <b>Высота:</b> <span id="valAlt" style="color:#4ade80">0</span> м</div>
-  <div><b>Тяга двигателя:</b> <span id="valThrottle">0</span>%</div>
-  <div class="bar-bg"><div class="bar-fill" id="barThrottle" style="width:0%; background:#38bdf8;"></div></div>
-  <div><b>Ракетное ускорение (SHIFT):</b> <span id="valBoost">100</span>%</div>
-  <div class="bar-bg"><div class="bar-fill" id="barBoost" style="width:100%; background:#f97316;"></div></div>
-  <div><b>Бомбы:</b> <span id="valBombs" style="color:#fbbf24">6</span> &nbsp;|&nbsp; <b>Разрушено:</b> <span id="valScore" style="color:#f43f5e">0</span></div>
-</div>
+  <div id="hud-left">
+    <div>Скорость: <b id="st-speed" style="color:#38bdf8;">0</b> км/ч</div>
+    <div>Высота: <b id="st-alt" style="color:#38bdf8;">0</b> м</div>
+    <div>Тяга: <b id="st-thr" style="color:#facc15;">0</b>%</div>
+    <div>Разбито кубиков: <b id="st-blocks" style="color:#4ade80;">0</b></div>
+    <div style="margin-top:4px;">Ракетный форсаж (SHIFT):</div>
+    <div class="bar-wrap"><div class="bar-fill" id="st-boost"></div></div>
+  </div>
 
-<div id="hud-right">
-  <div style="font-weight:700; color:#38bdf8; margin-bottom:4px;">СОСТОЯНИЕ БОРТА</div>
-  <div>Крыло: <span id="stWing" style="color:#4ade80; font-weight:700;">ЦЕЛО</span></div>
-  <div>Хвост: <span id="stTail" style="color:#4ade80; font-weight:700;">ЦЕЛ</span></div>
-  <div>Двигатель: <span id="stEngine" style="color:#4ade80; font-weight:700;">НОРМА</span></div>
-  <div>Шасси: <span id="stGear" style="color:#38bdf8; font-weight:700;">ВЫПУЩЕНО</span></div>
-  <div style="margin-top:4px; font-size:11px; color:#94a3b8;" id="stZone">Зона: ВПП (Полоса 5.0 км)</div>
-</div>
+  <div id="hud-right">
+    <div style="font-weight:bold;color:#f43f5e;">СОСТОЯНИЕ БОРТА</div>
+    <div>Крыло: <b id="dmg-wing" style="color:#4ade80;">ЦЕЛО</b></div>
+    <div>Хвост: <b id="dmg-tail" style="color:#4ade80;">ЦЕЛ</b></div>
+    <div>Двигатель: <b id="dmg-eng" style="color:#4ade80;">НОРМА</b></div>
+    <div>Бомбы: <b id="st-bombs" style="color:#facc15;">12</b></div>
+  </div>
 
-<div id="hud-bottom">
-  <kbd>W</kbd>/<kbd>S</kbd> — Тяга &nbsp;|&nbsp;
-  <kbd>↑</kbd>/<kbd>↓</kbd> (или <kbd>A</kbd>/<kbd>D</kbd>) — Нос вверх/вниз &nbsp;|&nbsp;
-  <kbd>SHIFT</kbd> — Ракетный ускоритель &nbsp;|&nbsp;
-  <kbd>ПРОБЕЛ</kbd> — Бомба &nbsp;|&nbsp;
-  <kbd>B</kbd> — Пулемёт &nbsp;|&nbsp;
-  <kbd>G</kbd> — Шасси &nbsp;|&nbsp;
-  <kbd>R</kbd> — На взлётку
+  <div id="controls-hint">
+    <b>W / S</b> — Тяга | <b>↑ / ↓</b> (или <b>A / D</b>) — Нос вверх/вниз | <b>SHIFT</b> — Ракетный ускоритель | <b>ПРОБЕЛ</b> — Бомба | <b>B</b> — Пулемёт | <b>R</b> — Респавн
+  </div>
 </div>
 
 <script>
 (function() {
-  const canvas = document.getElementById('gameCanvas');
+  const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
   function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = Math.max(300, window.innerHeight - 52);
+    canvas.width = canvas.parentElement.clientWidth || window.innerWidth;
+    canvas.height = canvas.parentElement.clientHeight || (window.innerHeight - 52);
   }
   window.addEventListener('resize', resize);
   resize();
 
-  // Характеристики самолётов (сбалансированы: без тяги не взлетают сами!)
-  const PLANES = {
-    su57: {
-      name: 'Истребитель Су-57',
-      color: '#64748b',
-      accent: '#38bdf8',
-      maxThrust: 520,
-      boostForce: 680,
-      takeoffSpeed: 210, // пикс/сек
-      turnRate: 1.75,
-      weight: 340,
-      bombs: 6,
-      len: 54
-    },
-    tu160: {
-      name: 'Бомбардировщик Ту-160',
-      color: '#e2e8f0',
-      accent: '#ef4444',
-      maxThrust: 460,
-      boostForce: 560,
-      takeoffSpeed: 235,
-      turnRate: 1.15,
-      weight: 410,
-      bombs: 16,
-      len: 72
-    },
-    extra: {
-      name: 'Пилотажник Extra-300',
-      color: '#f43f5e',
-      accent: '#facc15',
-      maxThrust: 450,
-      boostForce: 540,
-      takeoffSpeed: 165,
-      turnRate: 2.5,
-      weight: 270,
-      bombs: 2,
-      len: 42
-    },
-    x15: {
-      name: 'Ракетоплан X-15',
-      color: '#1e293b',
-      accent: '#f97316',
-      maxThrust: 660,
-      boostForce: 950,
-      takeoffSpeed: 250,
-      turnRate: 1.55,
-      weight: 360,
-      bombs: 4,
-      len: 58
-    }
-  };
-
-  let currentPlaneKey = 'su57';
-  const RUNWAY_START = 100;
-  const RUNWAY_LENGTH = 5000; // Огромная взлётная полоса 5000px (5 км)
-  const CITY_START = RUNWAY_START + RUNWAY_LENGTH + 450;
-  const CEILING_ALT = 3200; // Потолок атмосферы (выше разреженный воздух, самолёт не улетает в космос)
-
-  let plane = {};
-  let buildings = [];
-  let barrels = [];
-  let bombs = [];
-  let bullets = [];
-  let debris = [];
-  let particles = [];
-  let clouds = [];
-  let score = 0;
-  let camX = 0;
-  let camY = 0;
-  let shake = 0;
-
-  const keys = {};
-  window.addEventListener('keydown', (e) => {
-    keys[e.code] = true;
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-      e.preventDefault();
-    }
-    if (e.code === 'Space') dropBomb();
-    if (e.code === 'KeyG') toggleGear();
-    if (e.code === 'KeyR') resetPlane();
-  });
-  window.addEventListener('keyup', (e) => {
-    keys[e.code] = false;
-  });
-
-  // Звуковой синтезатор (безопасный, без внешних файлов)
-  let audioCtx = null;
-  function playSound(freq, type, dur, vol = 0.08) {
+  // Звуковой движок без внешних файлов
+  let actx = null;
+  function beep(freq, type, dur, vol) {
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(28, audioCtx.currentTime + dur);
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + dur);
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const o = actx.createOscillator();
+      const g = actx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, actx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(25, actx.currentTime + dur);
+      g.gain.setValueAtTime(vol, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g);
+      g.connect(actx.destination);
+      o.start();
+      o.stop(actx.currentTime + dur);
     } catch (e) {}
   }
 
+  // Характеристики 4 самолётов
+  const PLANES = [
+    { name: 'Су-57', color: '#38bdf8', trim: '#0284c7', maxSpeed: 950, accel: 340, turn: 2.2, lift: 0.92, bombs: 12 },
+    { name: 'Ту-160', color: '#e2e8f0', trim: '#dc2626', maxSpeed: 820, accel: 250, turn: 1.5, lift: 1.05, bombs: 28 },
+    { name: 'Extra-300', color: '#facc15', trim: '#ef4444', maxSpeed: 680, accel: 390, turn: 3.1, lift: 1.0, bombs: 6 },
+    { name: 'Ракетоплан X-15', color: '#1e293b', trim: '#f97316', maxSpeed: 1350, accel: 520, turn: 1.9, lift: 0.85, bombs: 10 }
+  ];
+
+  let selectedPlaneIdx = 0;
+  const GROUND_Y = 0; // Уровень земли = 0, вверх идут отрицательные Y
+  const RUNWAY_END = 4800; // Огромная ВПП 4.8 км
+  const MAX_ALTITUDE = 2800; // Потолок атмосферы
+
+  let plane = {};
+  let blocks = []; // Кубики домов как в Майнкрафте
+  let flyingCubes = []; // Разлетающиеся физические кубики!
+  let bombs = [];
+  let bullets = [];
+  let particles = [];
+  let clouds = [];
+  let brokenBlocksCount = 0;
+
+  const keys = {};
+  window.addEventListener('keydown', function(e) {
+    keys[e.code] = true;
+    if (e.code === 'Space') { e.preventDefault(); dropBomb(); }
+    if (e.code === 'KeyR') resetPlane();
+  });
+  window.addEventListener('keyup', function(e) { keys[e.code] = false; });
+
+  // Генерация облаков в атмосфере
   function generateClouds() {
     clouds = [];
     for (let i = 0; i < 65; i++) {
       clouds.push({
-        x: Math.random() * 26000 - 1000,
-        y: 260 + Math.random() * 2600, // высота над землёй
-        w: 110 + Math.random() * 190,
-        h: 34 + Math.random() * 42,
-        speed: 8 + Math.random() * 14
+        x: -1000 + Math.random() * 24000,
+        y: -250 - Math.random() * 1900,
+        w: 90 + Math.random() * 160,
+        h: 28 + Math.random() * 24
       });
     }
   }
 
+  // Генерация города из воксельных кубиков (как в Minecraft)
+  const BLOCK_SIZE = 22;
+  const BLOCK_PALETTES = [
+    { wall: '#64748b', win: '#fde047', roof: '#334155' }, // Серый небоскрёб
+    { wall: '#b45309', win: '#fef08a', roof: '#78350f' }, // Кирпичный дом
+    { wall: '#0369a1', win: '#bae6fd', roof: '#0c4a6e' }, // Стеклянная башня
+    { wall: '#4d7c0f', win: '#ecfccb', roof: '#365314' }  // Зелёный комплекс
+  ];
+
   function generateCity() {
-    buildings = [];
-    barrels = [];
-    let x = CITY_START;
-    const count = 42;
-    const palette = ['#334155', '#475569', '#1e293b', '#3f3f46', '#27272a'];
+    blocks = [];
+    flyingCubes = [];
+    let cursorX = RUNWAY_END + 350;
 
-    for (let i = 0; i < count; i++) {
-      const w = 65 + Math.floor(Math.random() * 85);
-      const floors = 3 + Math.floor(Math.random() * 11);
-      const h = floors * 34;
-      const color = palette[Math.floor(Math.random() * palette.length)];
-      buildings.push({
-        x,
-        w,
-        h,
-        maxHp: floors * 25,
-        hp: floors * 25,
-        color,
-        destroyed: false
-      });
+    for (let b = 0; b < 24; b++) {
+      const cols = 4 + Math.floor(Math.random() * 5); // ширина в кубиках
+      const rows = 5 + Math.floor(Math.random() * 14); // высота в кубиках
+      const pal = BLOCK_PALETTES[Math.floor(Math.random() * BLOCK_PALETTES.length)];
+      const hasTNT = Math.random() < 0.55;
+      const tntRow = Math.floor(Math.random() * Math.max(1, rows - 2));
+      const tntCol = Math.floor(Math.random() * cols);
 
-      // Красные взрывающиеся бочки рядом со зданиями
-      if (Math.random() < 0.7) {
-        const bCount = 1 + Math.floor(Math.random() * 3);
-        for (let b = 0; b < bCount; b++) {
-          barrels.push({
-            x: x + w + 12 + b * 22,
-            w: 16,
-            h: 24,
-            exploded: false
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          let bx = cursorX + c * BLOCK_SIZE;
+          let by = GROUND_Y - (r + 1) * BLOCK_SIZE;
+          let type = 'wall';
+          let color = pal.wall;
+
+          if (hasTNT && r === tntRow && c === tntCol) {
+            type = 'tnt';
+            color = '#ef4444';
+          } else if (r === rows - 1) {
+            type = 'roof';
+            color = pal.roof;
+          } else if (r % 2 === 1 && c > 0 && c < cols - 1) {
+            type = 'window';
+            color = Math.random() < 0.75 ? pal.win : '#1e293b';
+          }
+
+          blocks.push({
+            x: bx,
+            y: by,
+            size: BLOCK_SIZE,
+            type: type,
+            color: color,
+            alive: true
           });
         }
       }
-      x += w + 55 + Math.floor(Math.random() * 90);
+      cursorX += cols * BLOCK_SIZE + 95 + Math.random() * 140;
     }
   }
 
   function resetPlane() {
-    const spec = PLANES[currentPlaneKey];
+    const spec = PLANES[selectedPlaneIdx];
     plane = {
-      x: RUNWAY_START + 120,
-      y: 16, // высота над землёй (16px = стоит на шасси)
+      x: 160,
+      y: GROUND_Y - 14,
       vx: 0,
       vy: 0,
-      angle: 0, // 0 = строго горизонтально вправо!
-      throttle: 0, // изначально тяга 0%, никуда сам не улетает
+      angle: 0, // 0 = горизонтально вправо
+      throttle: 0, // старт с 0%, сам никуда не улетает!
       boost: 100,
-      boosting: false,
-      gear: true,
+      bombs: spec.bombs,
       wingOk: true,
       tailOk: true,
-      engineOk: true,
-      crashed: false,
-      bombsLeft: spec.bombs,
-      gunCooldown: 0
+      engineHp: 100,
+      onGround: true,
+      fireCooldown: 0
     };
     bombs = [];
     bullets = [];
-    debris = [];
-    particles = [];
-    camX = plane.x - canvas.width * 0.25;
-    camY = 0;
+    updateHUD();
   }
 
-  function toggleGear() {
-    if (plane.crashed) return;
-    if (plane.y <= 22 && plane.gear) return; // нельзя убрать шасси стоя на земле
-    plane.gear = !plane.gear;
-    playSound(240, 'triangle', 0.15, 0.06);
-  }
-
-  function dropBomb() {
-    if (plane.crashed || plane.bombsLeft <= 0) return;
-    plane.bombsLeft--;
-    bombs.push({
-      x: plane.x,
-      y: plane.y - 8,
-      vx: plane.vx * 0.9,
-      vy: plane.vy - 20
-    });
-    playSound(180, 'sine', 0.25, 0.08);
-  }
-
-  function fireGun() {
-    if (plane.crashed || plane.gunCooldown > 0) return;
-    plane.gunCooldown = 0.08;
-    const spec = PLANES[currentPlaneKey];
-    const noseX = plane.x + Math.cos(plane.angle) * (spec.len * 0.55);
-    const noseY = plane.y + Math.sin(plane.angle) * (spec.len * 0.55);
-    const speed = Math.hypot(plane.vx, plane.vy) + 950;
-    bullets.push({
-      x: noseX,
-      y: noseY,
-      vx: Math.cos(plane.angle) * speed,
-      vy: Math.sin(plane.angle) * speed,
-      life: 1.4
-    });
-    playSound(420, 'square', 0.06, 0.04);
-  }
-
-  function spawnExplosion(x, y, radius, count = 26) {
-    shake = Math.min(18, shake + radius * 0.12);
-    playSound(95, 'sawtooth', 0.45, 0.14);
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const spd = 40 + Math.random() * (radius * 2.4);
+  // Взрыв кубиков с разлётом в стороны как в Майнкрафте
+  function explodeAt(ex, ey, radius, force) {
+    beep(85, 'sawtooth', 0.3, 0.2);
+    for (let i = 0; i < 18; i++) {
+      let ang = Math.random() * Math.PI * 2;
+      let spd = 60 + Math.random() * 240;
       particles.push({
-        x,
-        y,
-        vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd + 40,
-        size: 4 + Math.random() * 9,
-        color: i % 3 === 0 ? '#fef08a' : (i % 2 === 0 ? '#f97316' : '#ef4444'),
-        life: 0.45 + Math.random() * 0.55,
-        maxLife: 1.0
+        x: ex, y: ey,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 60,
+        life: 0.4 + Math.random() * 0.4,
+        maxLife: 0.8,
+        size: 4 + Math.random() * 6,
+        color: Math.random() < 0.5 ? '#f97316' : '#facc15'
       });
     }
 
-    // Урон зданиям и бочкам в радиусе взрыва
-    for (const b of buildings) {
-      if (b.destroyed) continue;
-      const cx = b.x + b.w / 2;
-      const cy = b.h / 2;
-      if (Math.hypot(cx - x, cy - y) < radius + b.w * 0.6) {
-        damageBuilding(b, 85);
-      }
-    }
-    for (const bar of barrels) {
-      if (bar.exploded) continue;
-      if (Math.hypot(bar.x - x, 12 - y) < radius + 25) {
-        bar.exploded = true;
-        score += 1;
-        spawnExplosion(bar.x, 16, 110, 22);
-      }
-    }
-  }
+    let chainTNT = [];
+    for (let i = 0; i < blocks.length; i++) {
+      let b = blocks[i];
+      if (!b.alive) continue;
+      let cx = b.x + b.size * 0.5;
+      let cy = b.y + b.size * 0.5;
+      let dx = cx - ex;
+      let dy = cy - ey;
+      let dist = Math.hypot(dx, dy);
 
-  function damageBuilding(b, dmg) {
-    if (b.destroyed) return;
-    b.hp -= dmg;
-    b.h = Math.max(24, b.h - dmg * 0.25);
-    if (b.hp <= 0) {
-      b.destroyed = true;
-      score += 1;
-      for (let i = 0; i < 12; i++) {
-        debris.push({
-          x: b.x + Math.random() * b.w,
-          y: 10 + Math.random() * 60,
-          vx: (Math.random() - 0.5) * 240,
-          vy: 80 + Math.random() * 200,
-          w: 10 + Math.random() * 14,
-          h: 8 + Math.random() * 12,
-          rot: Math.random() * 6,
-          vrot: (Math.random() - 0.5) * 8,
+      if (dist <= radius) {
+        b.alive = false;
+        brokenBlocksCount++;
+        let push = (1 - dist / radius) * force + 90;
+        let ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.6;
+        flyingCubes.push({
+          x: cx,
+          y: cy,
+          size: b.size * 0.88,
           color: b.color,
-          life: 2.5
+          type: b.type,
+          vx: Math.cos(ang) * push,
+          vy: Math.sin(ang) * push - 140 - Math.random() * 120,
+          rot: 0,
+          vrot: (Math.random() - 0.5) * 12,
+          life: 2.2 + Math.random() * 1.2
         });
+        if (b.type === 'tnt') {
+          chainTNT.push({ x: cx, y: cy });
+        }
       }
+    }
+
+    // Цепная реакция блоков TNT!
+    for (let t of chainTNT) {
+      explodeAt(t.x, t.y, 115, 380);
     }
   }
 
-  function spawnPlanePart(labelColor) {
-    debris.push({
+  function dropBomb() {
+    if (plane.bombs <= 0) return;
+    plane.bombs--;
+    beep(180, 'triangle', 0.15, 0.12);
+    bombs.push({
       x: plane.x,
-      y: plane.y,
-      vx: plane.vx * 0.6 + (Math.random() - 0.5) * 120,
-      vy: plane.vy * 0.6 + 90,
-      w: 22,
-      h: 7,
-      rot: plane.angle,
-      vrot: (Math.random() - 0.5) * 10,
-      color: labelColor,
-      life: 3.5
+      y: plane.y + 8,
+      vx: plane.vx * 0.9,
+      vy: plane.vy + 40
     });
   }
 
-  function update(dt) {
-    const spec = PLANES[currentPlaneKey];
+  function fireGun() {
+    if (plane.fireCooldown > 0) return;
+    plane.fireCooldown = 0.08;
+    beep(420, 'square', 0.05, 0.06);
+    const spd = 1150;
+    bullets.push({
+      x: plane.x + Math.cos(plane.angle) * 26,
+      y: plane.y + Math.sin(plane.angle) * 26,
+      vx: plane.vx + Math.cos(plane.angle) * spd,
+      vy: plane.vy + Math.sin(plane.angle) * spd,
+      life: 1.4
+    });
+  }
 
-    // Движение облаков
-    for (const c of clouds) {
-      c.x += c.speed * dt;
-      if (c.x > 26000) c.x = -800;
+  // Кнопки интерфейса
+  document.querySelectorAll('.plane-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.plane-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      selectedPlaneIdx = parseInt(this.dataset.id, 10);
+      resetPlane();
+    });
+  });
+  document.getElementById('btn-new-city').addEventListener('click', () => {
+    generateCity();
+  });
+  document.getElementById('btn-respawn').addEventListener('click', () => {
+    resetPlane();
+  });
+
+  function update(dt) {
+    const spec = PLANES[selectedPlaneIdx];
+    if (plane.fireCooldown > 0) plane.fireCooldown -= dt;
+
+    // Управление тягой (W / S)
+    if (keys['KeyW']) plane.throttle = Math.min(100, plane.throttle + 55 * dt);
+    if (keys['KeyS']) plane.throttle = Math.max(0, plane.throttle - 65 * dt);
+
+    // Стрельба из пулемёта (B)
+    if (keys['KeyB']) fireGun();
+
+    // Ракетный ускоритель (SHIFT)
+    let boosting = false;
+    if ((keys['ShiftLeft'] || keys['ShiftRight']) && plane.boost > 0 && plane.engineHp > 0) {
+      boosting = true;
+      plane.boost = Math.max(0, plane.boost - 28 * dt);
+      if (plane.throttle < 100) plane.throttle = 100;
+    } else {
+      plane.boost = Math.min(100, plane.boost + 10 * dt);
     }
 
-    if (plane.gunCooldown > 0) plane.gunCooldown -= dt;
-    if (shake > 0) shake = Math.max(0, shake - dt * 35);
+    // Поворот носа (Стрелки Вверх/Вниз или A/D)
+    let turnRate = spec.turn * (plane.tailOk ? 1 : 0.45);
+    if (keys['ArrowUp'] || keys['KeyA']) plane.angle -= turnRate * dt;
+    if (keys['ArrowDown'] || keys['KeyD']) plane.angle += turnRate * dt;
 
-    if (!plane.crashed) {
-      // Управление тягой (W / S)
-      if (keys['KeyW']) plane.throttle = Math.min(100, plane.throttle + 55 * dt);
-      if (keys['KeyS']) plane.throttle = Math.max(0, plane.throttle - 65 * dt);
+    // Если самолёт стоит на земле, не даём носу уходить вниз сквозь бетон
+    if (plane.onGround && plane.angle > 0.04) plane.angle = 0.04;
 
-      // Ракетное ускорение (SHIFT)
-      const shiftDown = keys['ShiftLeft'] || keys['ShiftRight'];
-      if (shiftDown && plane.boost > 1 && plane.engineOk) {
-        plane.boosting = true;
-        plane.boost = Math.max(0, plane.boost - 28 * dt);
+    // Векторная физика полёта (честная подъёмная сила только от скорости!)
+    let speed = Math.hypot(plane.vx, plane.vy);
+    let enginePower = (plane.throttle / 100) * spec.accel * (plane.engineHp / 100);
+    if (boosting) enginePower *= 1.85;
+
+    let ax = Math.cos(plane.angle) * enginePower;
+    let ay = Math.sin(plane.angle) * enginePower;
+
+    // Гравитация
+    const GRAVITY = 230;
+    ay += GRAVITY;
+
+    // Подъёмная сила крыла (зависит от горизонтальной скорости и целостности крыла)
+    let wingFactor = plane.wingOk ? spec.lift : spec.lift * 0.48;
+    let liftForce = Math.min(GRAVITY * 1.18, speed * 0.62 * wingFactor);
+    // При наборе высоты выше потолка атмосфера разрежается и подъёмная сила падает
+    let alt = Math.max(0, -plane.y);
+    if (alt > MAX_ALTITUDE * 0.7) {
+      let thinAir = Math.max(0.15, 1 - (alt - MAX_ALTITUDE * 0.7) / (MAX_ALTITUDE * 0.4));
+      liftForce *= thinAir;
+    }
+    ay -= Math.cos(plane.angle) * liftForce;
+
+    // Сопротивление воздуха
+    let drag = 0.00055 * speed;
+    ax -= plane.vx * drag;
+    ay -= plane.vy * drag;
+
+    plane.vx += ax * dt;
+    plane.vy += ay * dt;
+
+    // Ограничение максимальной скорости
+    let curSpeed = Math.hypot(plane.vx, plane.vy);
+    let cap = boosting ? spec.maxSpeed * 1.35 : spec.maxSpeed;
+    if (curSpeed > cap) {
+      plane.vx = (plane.vx / curSpeed) * cap;
+      plane.vy = (plane.vy / curSpeed) * cap;
+    }
+
+    plane.x += plane.vx * dt;
+    plane.y += plane.vy * dt;
+
+    // Эффект огня из сопла и дыма при повреждении двигателя
+    if (boosting || plane.throttle > 75) {
+      particles.push({
+        x: plane.x - Math.cos(plane.angle) * 24,
+        y: plane.y - Math.sin(plane.angle) * 24,
+        vx: -Math.cos(plane.angle) * (boosting ? 220 : 90) + (Math.random() - 0.5) * 30,
+        vy: -Math.sin(plane.angle) * (boosting ? 220 : 90) + (Math.random() - 0.5) * 30,
+        life: boosting ? 0.25 : 0.14,
+        maxLife: 0.25,
+        size: boosting ? 7 : 4,
+        color: boosting ? '#38bdf8' : '#f97316'
+      });
+    }
+    if (plane.engineHp < 70 && Math.random() < 0.4) {
+      particles.push({
+        x: plane.x, y: plane.y,
+        vx: (Math.random() - 0.5) * 30,
+        vy: -40 - Math.random() * 40,
+        life: 0.6, maxLife: 0.6,
+        size: 7,
+        color: '#475569'
+      });
+    }
+
+    // Взаимодействие с землёй и взлётной полосой
+    if (plane.y >= GROUND_Y - 14) {
+      if (plane.vy > 210) {
+        // Жёсткий удар о землю — поломка деталей, но без зависания
+        plane.engineHp = Math.max(0, plane.engineHp - 45);
+        plane.wingOk = false;
+        explodeAt(plane.x, GROUND_Y, 70, 200);
+        plane.vy = -plane.vy * 0.25;
+        plane.vx *= 0.5;
       } else {
-        plane.boosting = false;
-        plane.boost = Math.min(100, plane.boost + 14 * dt);
-      }
-
-      // Пулемёт (B)
-      if (keys['KeyB']) fireGun();
-
-      // Управление тангажом (нос вверх/вниз)
-      let pitchInput = 0;
-      if (keys['ArrowUp'] || keys['KeyA']) pitchInput += 1;   // нос вверх
-      if (keys['ArrowDown'] || keys['KeyD']) pitchInput -= 1; // нос вниз
-
-      const speed = Math.hypot(plane.vx, plane.vy);
-      const onGround = plane.y <= (plane.gear ? 17 : 8);
-
-      if (onGround) {
-        // На земле самолёт едет ровно по полосе, пока не наберёт скорость взлёта!
-        if (speed >= spec.takeoffSpeed * 0.78 && pitchInput > 0) {
-          plane.angle += spec.turnRate * 0.75 * dt;
-        } else {
-          // Плавно выравниваем на полосе
-          plane.angle *= Math.pow(0.05, dt);
-        }
-        plane.angle = Math.max(-0.02, Math.min(0.45, plane.angle));
-      } else {
-        // В воздухе свободный пилотаж (мертвые петли и пикирование)
-        const effectiveness = plane.tailOk ? 1.0 : 0.42;
-        plane.angle += pitchInput * spec.turnRate * effectiveness * dt;
-      }
-
-      // Нормализация угла
-      while (plane.angle > Math.PI) plane.angle -= Math.PI * 2;
-      while (plane.angle < -Math.PI) plane.angle += Math.PI * 2;
-
-      // Физика тяги, подъёмной силы и гравитации
-      const engineFactor = plane.engineOk ? 1.0 : 0.35;
-      const thrust = (plane.throttle / 100) * spec.maxThrust * engineFactor + (plane.boosting ? spec.boostForce : 0);
-
-      const dirX = Math.cos(plane.angle);
-      const dirY = Math.sin(plane.angle);
-
-      // Ускорение вдоль носа самолёта
-      plane.vx += dirX * thrust * dt;
-      plane.vy += dirY * thrust * dt;
-
-      // Сопротивление воздуха (гасит бесконечный разгон и стабилизирует полёт)
-      const drag = onGround ? 0.42 : 0.34;
-      plane.vx -= plane.vx * drag * dt;
-      plane.vy -= plane.vy * drag * dt;
-
-      // Плавное выравнивание вектора скорости по направлению носа (аэродинамика)
-      if (!onGround && speed > 60) {
-        const targetVx = dirX * speed;
-        const targetVy = dirY * speed;
-        const align = (plane.wingOk ? 2.4 : 1.1) * dt;
-        plane.vx += (targetVx - plane.vx) * align;
-        plane.vy += (targetVy - plane.vy) * align;
-      }
-
-      // Гравитация и подъёмная сила крыла (на земле подъёмная сила не тянет вверх без скорости!)
-      const gravity = spec.weight;
-      const forwardSpeed = Math.max(0, plane.vx * dirX + plane.vy * dirY);
-      const wingFactor = plane.wingOk ? 1.0 : 0.45;
-      // Подъёмная сила появляется только при достаточной скорости и уменьшается у потолка атмосферы
-      const altFactor = Math.max(0, 1 - Math.max(0, plane.y - CEILING_ALT) / 600);
-      let lift = 0;
-      if (forwardSpeed > spec.takeoffSpeed * 0.65) {
-        lift = Math.min(gravity * 1.15, (forwardSpeed / spec.takeoffSpeed) * gravity * 0.96 * wingFactor * altFactor);
-      }
-
-      plane.vy += (lift - gravity) * dt;
-
-      // Обновление координат
-      plane.x += plane.vx * dt;
-      plane.y += plane.vy * dt;
-
-      // Потолок атмосферы (самолёт не улетает в бесконечность)
-      if (plane.y > CEILING_ALT + 400) {
-        plane.y = CEILING_ALT + 400;
-        if (plane.vy > 0) plane.vy = 0;
-      }
-
-      // Контакт с землёй / ВПП
-      const groundClearance = plane.gear ? 16 : 6;
-      if (plane.y <= groundClearance) {
-        const impactVy = -plane.vy;
-        const onRunway = plane.x >= RUNWAY_START && plane.x <= RUNWAY_START + RUNWAY_LENGTH;
-
-        if (impactVy > 230 || (!plane.gear && impactVy > 95) || Math.abs(plane.angle) > 0.42) {
-          // Жёсткий удар о землю!
-          if (impactVy > 340 || Math.abs(plane.angle) > 0.75) {
-            plane.crashed = true;
-            plane.y = 6;
-            plane.vx = 0;
-            plane.vy = 0;
-            spawnExplosion(plane.x, 18, 130, 40);
-          } else {
-            // Частичные разрушения при грубой посадке
-            if (plane.wingOk) { plane.wingOk = false; spawnPlanePart(spec.accent); }
-            else if (plane.engineOk) { plane.engineOk = false; spawnPlanePart('#475569'); }
-            plane.y = groundClearance;
-            plane.vy = Math.abs(plane.vy) * 0.25;
-            plane.angle = 0;
-            shake = 10;
-            playSound(110, 'sawtooth', 0.25, 0.12);
-          }
-        } else {
-          // Нормальное качение по полосе / земле
-          plane.y = groundClearance;
-          if (plane.vy < 0) plane.vy = 0;
-          // Трение качения (на грунте за пределами ВПП тормозит сильнее)
-          const friction = onRunway ? 0.18 : 0.85;
-          plane.vx -= plane.vx * friction * dt;
-          if (Math.abs(plane.vx) < 2 && plane.throttle === 0) plane.vx = 0;
+        plane.y = GROUND_Y - 14;
+        plane.vy = 0;
+        plane.onGround = true;
+        // Плавное выравнивание на шасси
+        plane.angle *= 0.85;
+        // Трение колёс при нулевой тяге
+        if (plane.throttle < 5) {
+          plane.vx *= Math.pow(0.25, dt);
         }
       }
+    } else {
+      plane.onGround = false;
+    }
 
-      // Столкновение со зданиями в городе
-      for (const b of buildings) {
-        if (b.destroyed) continue;
-        if (plane.x + 20 > b.x && plane.x - 20 < b.x + b.w && plane.y - 10 < b.h) {
-          damageBuilding(b, 140);
-          if (speed > 260) {
-            plane.crashed = true;
-            spawnExplosion(plane.x, plane.y, 140, 42);
-            plane.vx = 0;
-            plane.vy = 0;
-          } else {
-            if (plane.wingOk) { plane.wingOk = false; spawnPlanePart(spec.accent); }
-            else if (plane.tailOk) { plane.tailOk = false; spawnPlanePart(spec.color); }
-            else { plane.crashed = true; }
-            plane.vx *= 0.45;
-            plane.vy = 110;
-            spawnExplosion(plane.x, plane.y, 75, 18);
-          }
-          break;
-        }
-      }
-
-      // Дым от повреждённого двигателя и пламя форсажа
-      if (plane.boosting) {
-        const tailX = plane.x - Math.cos(plane.angle) * (spec.len * 0.52);
-        const tailY = plane.y - Math.sin(plane.angle) * (spec.len * 0.52);
-        particles.push({
-          x: tailX,
-          y: tailY,
-          vx: -Math.cos(plane.angle) * 260 + (Math.random() - 0.5) * 40,
-          vy: -Math.sin(plane.angle) * 260 + (Math.random() - 0.5) * 40,
-          size: 7 + Math.random() * 6,
-          color: Math.random() < 0.5 ? '#38bdf8' : '#f97316',
-          life: 0.22,
-          maxLife: 0.22
-        });
-      }
-      if (!plane.engineOk && Math.random() < 0.45) {
-        particles.push({
-          x: plane.x,
-          y: plane.y,
-          vx: -20 + (Math.random() - 0.5) * 30,
-          vy: 35 + Math.random() * 30,
-          size: 8 + Math.random() * 8,
-          color: '#334155',
-          life: 0.9,
-          maxLife: 0.9
-        });
+    // Столкновение самолёта с кубиками домов
+    for (let i = 0; i < blocks.length; i++) {
+      let b = blocks[i];
+      if (!b.alive) continue;
+      if (plane.x + 18 > b.x && plane.x - 18 < b.x + b.size &&
+          plane.y + 10 > b.y && plane.y - 10 < b.y + b.size) {
+        explodeAt(b.x + b.size * 0.5, b.y + b.size * 0.5, 95, 340);
+        plane.vx *= 0.82;
+        plane.vy *= 0.82;
+        if (plane.wingOk) plane.wingOk = false;
+        else if (plane.tailOk) plane.tailOk = false;
+        else plane.engineHp = Math.max(15, plane.engineHp - 25);
+        break;
       }
     }
 
     // Обновление бомб
     for (let i = bombs.length - 1; i >= 0; i--) {
-      const bm = bombs[i];
-      bm.vy -= 460 * dt;
+      let bm = bombs[i];
+      bm.vy += GRAVITY * 1.4 * dt;
       bm.x += bm.vx * dt;
       bm.y += bm.vy * dt;
 
-      let hit = bm.y <= 4;
-      for (const b of buildings) {
-        if (!b.destroyed && bm.x >= b.x && bm.x <= b.x + b.w && bm.y <= b.h) {
-          hit = true;
+      let hitBlock = false;
+      for (let b of blocks) {
+        if (b.alive && bm.x > b.x && bm.x < b.x + b.size && bm.y > b.y && bm.y < b.y + b.size) {
+          hitBlock = true;
           break;
         }
       }
-      if (hit) {
-        spawnExplosion(bm.x, Math.max(8, bm.y), 125, 30);
+      if (hitBlock || bm.y >= GROUND_Y) {
+        explodeAt(bm.x, Math.min(GROUND_Y, bm.y), 125, 420);
         bombs.splice(i, 1);
       }
     }
 
-    // Обновление пуль
+    // Обновление пуль пулемёта
     for (let i = bullets.length - 1; i >= 0; i--) {
-      const bl = bullets[i];
+      let bl = bullets[i];
       bl.x += bl.vx * dt;
       bl.y += bl.vy * dt;
       bl.life -= dt;
 
-      let hit = bl.y <= 0 || bl.life <= 0;
-      for (const b of buildings) {
-        if (!b.destroyed && bl.x >= b.x && bl.x <= b.x + b.w && bl.y <= b.h) {
-          damageBuilding(b, 14);
+      let hit = false;
+      for (let b of blocks) {
+        if (b.alive && bl.x > b.x && bl.x < b.x + b.size && bl.y > b.y && bl.y < b.y + b.size) {
+          explodeAt(b.x + b.size * 0.5, b.y + b.size * 0.5, 48, 240);
           hit = true;
           break;
         }
       }
-      for (const bar of barrels) {
-        if (!bar.exploded && Math.abs(bl.x - bar.x) < 16 && bl.y <= 28) {
-          bar.exploded = true;
-          score += 1;
-          spawnExplosion(bar.x, 16, 110, 22);
-          hit = true;
-          break;
-        }
+      if (hit || bl.y >= GROUND_Y || bl.life <= 0) {
+        bullets.splice(i, 1);
       }
-      if (hit) bullets.splice(i, 1);
     }
 
-    // Обновление частиц и обломков
+    // Физика разлетающихся кубиков (отскок от земли, вращение, исчезновение)
+    for (let i = flyingCubes.length - 1; i >= 0; i--) {
+      let fc = flyingCubes[i];
+      fc.vy += GRAVITY * 1.8 * dt;
+      fc.x += fc.vx * dt;
+      fc.y += fc.vy * dt;
+      fc.rot += fc.vrot * dt;
+      fc.life -= dt;
+
+      if (fc.y + fc.size * 0.5 >= GROUND_Y) {
+        fc.y = GROUND_Y - fc.size * 0.5;
+        fc.vy = -fc.vy * 0.42;
+        fc.vx *= 0.72;
+        fc.vrot *= 0.7;
+      }
+      if (fc.life <= 0) {
+        flyingCubes.splice(i, 1);
+      }
+    }
+
+    // Частицы огня и дыма
     for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
+      let p = particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.life -= dt;
       if (p.life <= 0) particles.splice(i, 1);
     }
-    for (let i = debris.length - 1; i >= 0; i--) {
-      const d = debris[i];
-      d.vy -= 420 * dt;
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      d.rot += d.vrot * dt;
-      if (d.y < 4) { d.y = 4; d.vx *= 0.6; d.vy = 0; }
-      d.life -= dt;
-      if (d.life <= 0) debris.splice(i, 1);
-    }
-
-    // Камера: жёстко удерживает самолёт в левой-центральной части экрана, чтобы земля и небо всегда были видны
-    const targetCamX = plane.x - canvas.width * 0.28;
-    const targetCamY = Math.max(0, plane.y - canvas.height * 0.45);
-    camX += (targetCamX - camX) * Math.min(1, dt * 10);
-    camY += (targetCamY - camY) * Math.min(1, dt * 8);
 
     updateHUD();
   }
 
   function updateHUD() {
-    const kmh = Math.round(Math.hypot(plane.vx, plane.vy) * 1.65);
-    const alt = Math.max(0, Math.round((plane.y - 16) * 0.5));
-    document.getElementById('valSpeed').textContent = kmh;
-    document.getElementById('valAlt').textContent = alt;
-    document.getElementById('valThrottle').textContent = Math.round(plane.throttle);
-    document.getElementById('barThrottle').style.width = Math.round(plane.throttle) + '%';
-    document.getElementById('valBoost').textContent = Math.round(plane.boost);
-    document.getElementById('barBoost').style.width = Math.round(plane.boost) + '%';
-    document.getElementById('valBombs').textContent = plane.bombsLeft;
-    document.getElementById('valScore').textContent = score;
+    let spd = Math.round(Math.hypot(plane.vx, plane.vy));
+    let alt = Math.max(0, Math.round(-plane.y - 14));
+    document.getElementById('st-speed').textContent = spd;
+    document.getElementById('st-alt').textContent = alt;
+    document.getElementById('st-thr').textContent = Math.round(plane.throttle);
+    document.getElementById('st-blocks').textContent = brokenBlocksCount;
+    document.getElementById('st-boost').style.width = plane.boost + '%';
+    document.getElementById('st-bombs').textContent = plane.bombs;
 
-    const wingEl = document.getElementById('stWing');
-    wingEl.textContent = plane.wingOk ? 'ЦЕЛО' : 'ОТОРВАНО!';
-    wingEl.style.color = plane.wingOk ? '#4ade80' : '#ef4444';
+    const wEl = document.getElementById('dmg-wing');
+    wEl.textContent = plane.wingOk ? 'ЦЕЛО' : 'ОТОРВАНО!';
+    wEl.style.color = plane.wingOk ? '#4ade80' : '#ef4444';
 
-    const tailEl = document.getElementById('stTail');
-    tailEl.textContent = plane.tailOk ? 'ЦЕЛ' : 'ПОВРЕЖДЁН';
-    tailEl.style.color = plane.tailOk ? '#4ade80' : '#f97316';
+    const tEl = document.getElementById('dmg-tail');
+    tEl.textContent = plane.tailOk ? 'ЦЕЛ' : 'ПОВРЕЖДЁН!';
+    tEl.style.color = plane.tailOk ? '#4ade80' : '#ef4444';
 
-    const engEl = document.getElementById('stEngine');
-    engEl.textContent = plane.crashed ? 'РАЗБИТ (R)' : (plane.engineOk ? 'НОРМА' : 'ДЫМИТ!');
-    engEl.style.color = plane.crashed ? '#ef4444' : (plane.engineOk ? '#4ade80' : '#f97316');
-
-    const gearEl = document.getElementById('stGear');
-    gearEl.textContent = plane.gear ? 'ВЫПУЩЕНО' : 'УБРАНО';
-    gearEl.style.color = plane.gear ? '#38bdf8' : '#94a3b8';
-
-    const zoneEl = document.getElementById('stZone');
-    if (plane.x < RUNWAY_START + RUNWAY_LENGTH) {
-      const rem = Math.max(0, Math.round(RUNWAY_START + RUNWAY_LENGTH - plane.x));
-      zoneEl.textContent = `ВПП: осталось ${rem} м полосы`;
-    } else if (plane.x < CITY_START) {
-      zoneEl.textContent = 'Подлёт к мегаполису';
-    } else {
-      zoneEl.textContent = 'Зона: Мегаполис (цели)';
-    }
+    const eEl = document.getElementById('dmg-eng');
+    eEl.textContent = plane.engineHp > 60 ? 'НОРМА' : (plane.engineHp > 0 ? 'ДЫМИТ' : 'ОТКАЗ');
+    eEl.style.color = plane.engineHp > 60 ? '#4ade80' : '#f97316';
   }
 
   function render() {
-    const W = canvas.width;
-    const H = canvas.height;
-    const groundScreenY = H - 70 + camY; // экранная Y-координата земли
+    const cw = canvas.width;
+    const ch = canvas.height;
 
-    // Атмосферное небо (градиент меняется от высоты)
-    const altRatio = Math.min(1, camY / 2400);
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    // Атмосферный градиент неба в зависимости от высоты самолёта
+    let altRatio = Math.min(1, Math.max(0, -plane.y / MAX_ALTITUDE));
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, ch);
     if (altRatio < 0.5) {
-      skyGrad.addColorStop(0, '#0c4a6e');
-      skyGrad.addColorStop(0.65, '#0284c7');
-      skyGrad.addColorStop(1, '#7dd3fc');
+      skyGrad.addColorStop(0, '#0284c7');
+      skyGrad.addColorStop(1, '#bae6fd');
     } else {
       skyGrad.addColorStop(0, '#020617');
-      skyGrad.addColorStop(0.6, '#0f172a');
-      skyGrad.addColorStop(1, '#0369a1');
+      skyGrad.addColorStop(1, '#1e3a8a');
     }
     ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Камера: держим самолёт в левой трети экрана, а землю при взлёте плавно опускаем
+    let camX = plane.x - cw * 0.28;
+    let targetCamY = Math.min(plane.y - ch * 0.55, -ch * 0.78);
+    let camY = targetCamY;
 
     ctx.save();
-    if (shake > 0) {
-      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-    }
+    ctx.translate(-camX, -camY);
 
-    // Облака (параллакс)
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    for (const c of clouds) {
-      const sx = c.x - camX * 0.65;
-      const sy = groundScreenY - c.y;
-      if (sx + c.w < -100 || sx > W + 100 || sy < -100 || sy > H + 100) continue;
+    // Облака
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    for (let cl of clouds) {
+      if (cl.x + cl.w < camX - 100 || cl.x > camX + cw + 100) continue;
       ctx.beginPath();
-      ctx.roundRect(sx, sy, c.w, c.h, 18);
+      ctx.roundRect(cl.x, cl.y, cl.w, cl.h, 14);
       ctx.fill();
     }
 
-    // Дальние горы на горизонте
-    ctx.fillStyle = '#1e3a5f';
-    for (let i = -1; i < 18; i++) {
-      const mx = i * 480 - (camX * 0.25) % 480;
-      const my = groundScreenY;
-      if (my > -200 && my < H + 300) {
-        ctx.beginPath();
-        ctx.moveTo(mx, my);
-        ctx.lineTo(mx + 240, my - 190);
-        ctx.lineTo(mx + 480, my);
-        ctx.closePath();
-        ctx.fill();
+    // Земля (трава и грунт как в Майнкрафте)
+    ctx.fillStyle = '#16a34a';
+    ctx.fillRect(camX - 200, GROUND_Y, cw + 400, 14);
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(camX - 200, GROUND_Y + 14, cw + 400, 500);
+
+    // Огромная бетонная взлётно-посадочная полоса (ВПП)
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, GROUND_Y - 2, RUNWAY_END, 12);
+    ctx.fillStyle = '#f8fafc';
+    for (let rx = 40; rx < RUNWAY_END - 60; rx += 110) {
+      ctx.fillRect(rx, GROUND_Y + 2, 55, 4);
+    }
+    // Сигнальные огни в конце ВПП
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(RUNWAY_END - 12, GROUND_Y - 12, 10, 12);
+
+    // Отрисовка целых воксельных кубиков зданий
+    for (let b of blocks) {
+      if (!b.alive) continue;
+      if (b.x + b.size < camX - 50 || b.x > camX + cw + 50) continue;
+
+      ctx.fillStyle = b.color;
+      ctx.fillRect(b.x, b.y, b.size, b.size);
+
+      // Чёткая пиксельная рамка кубика как в Minecraft
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(b.x, b.y, b.size, b.size);
+
+      if (b.type === 'tnt') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(b.x + 2, b.y + 7, b.size - 4, 8);
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold 7px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('TNT', b.x + b.size * 0.5, b.y + 13);
       }
     }
 
-    // Здания города
-    for (const b of buildings) {
-      const sx = b.x - camX;
-      const sy = groundScreenY - b.h;
-      if (sx + b.w < -50 || sx > W + 50) continue;
-
-      ctx.fillStyle = b.destroyed ? '#18181b' : b.color;
-      ctx.fillRect(sx, sy, b.w, b.h);
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(sx, sy, b.w, b.h);
-
-      // Светящиеся окна
-      if (!b.destroyed) {
-        ctx.fillStyle = '#fde047';
-        for (let wy = sy + 10; wy < groundScreenY - 14; wy += 22) {
-          for (let wx = sx + 10; wx < sx + b.w - 14; wx += 18) {
-            if (((wx + wy) % 3) !== 0) {
-              ctx.fillRect(wx, wy, 8, 11);
-            }
-          }
-        }
-      }
-    }
-
-    // Красные бочки
-    for (const bar of barrels) {
-      if (bar.exploded) continue;
-      const sx = bar.x - camX;
-      const sy = groundScreenY - bar.h;
-      if (sx < -30 || sx > W + 30) continue;
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(sx - bar.w / 2, sy, bar.w, bar.h);
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(sx - bar.w / 2, sy + 7, bar.w, 4);
-    }
-
-    // Земля и трава
-    if (groundScreenY < H + 100) {
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(0, groundScreenY, W, 12);
-      ctx.fillStyle = '#14532d';
-      ctx.fillRect(0, groundScreenY + 12, W, H - groundScreenY + 100);
-
-      // Огромная бетонная взлётно-посадочная полоса (5000px)
-      const rwX = RUNWAY_START - camX;
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(rwX, groundScreenY - 2, RUNWAY_LENGTH, 14);
-
-      // Разметка и километровые отметки на ВПП
-      ctx.fillStyle = '#f8fafc';
-      for (let rx = 40; rx < RUNWAY_LENGTH - 40; rx += 90) {
-        const markX = rwX + rx;
-        if (markX > -60 && markX < W + 60) {
-          ctx.fillRect(markX, groundScreenY + 3, 45, 3);
-        }
-      }
-      // Сигнальные огни края ВПП
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(rwX, groundScreenY - 8, 8, 8);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(rwX + RUNWAY_LENGTH - 8, groundScreenY - 8, 8, 8);
+    // Отрисовка разлетающихся кубиков (физические обломки)
+    for (let fc of flyingCubes) {
+      ctx.save();
+      ctx.translate(fc.x, fc.y);
+      ctx.rotate(fc.rot);
+      ctx.globalAlpha = Math.min(1, fc.life);
+      ctx.fillStyle = fc.color;
+      ctx.fillRect(-fc.size * 0.5, -fc.size * 0.5, fc.size, fc.size);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-fc.size * 0.5, -fc.size * 0.5, fc.size, fc.size);
+      ctx.restore();
     }
 
     // Бомбы и пули
     ctx.fillStyle = '#1e293b';
-    for (const bm of bombs) {
+    for (let bm of bombs) {
       ctx.beginPath();
-      ctx.ellipse(bm.x - camX, groundScreenY - bm.y, 8, 4, 0, 0, Math.PI * 2);
+      ctx.arc(bm.x, bm.y, 5, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.fillStyle = '#fde047';
-    for (const bl of bullets) {
-      ctx.fillRect(bl.x - camX - 4, groundScreenY - bl.y - 1.5, 8, 3);
+    for (let bl of bullets) {
+      ctx.fillRect(bl.x - 4, bl.y - 2, 8, 4);
     }
 
-    // Обломки и частицы взрывов
-    for (const d of debris) {
-      ctx.save();
-      ctx.translate(d.x - camX, groundScreenY - d.y);
-      ctx.rotate(-d.rot);
-      ctx.fillStyle = d.color;
-      ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
-      ctx.restore();
-    }
-    for (const p of particles) {
+    // Частицы огня и дыма
+    for (let p of particles) {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x - camX, groundScreenY - p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
     }
     ctx.globalAlpha = 1;
 
-    // Отрисовка самолёта
-    drawPlane(plane.x - camX, groundScreenY - plane.y);
-
-    ctx.restore();
-  }
-
-  function drawPlane(sx, sy) {
-    const spec = PLANES[currentPlaneKey];
-    const L = spec.len;
-
+    // Отрисовка самолёта (с учётом оторванного крыла или хвоста!)
+    const spec = PLANES[selectedPlaneIdx];
     ctx.save();
-    ctx.translate(sx, sy);
-    ctx.rotate(-plane.angle); // на canvas ось Y направлена вниз, поэтому -angle поднимает нос вверх
-
-    // Шасси
-    if (plane.gear) {
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(L * 0.22, 4); ctx.lineTo(L * 0.25, 14);
-      ctx.moveTo(-L * 0.18, 4); ctx.lineTo(-L * 0.2, 14);
-      ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(L * 0.25, 14, 4, 0, Math.PI * 2);
-      ctx.arc(-L * 0.2, 14, 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.translate(plane.x, plane.y);
+    ctx.rotate(plane.angle);
 
     // Фюзеляж
-    ctx.fillStyle = plane.crashed ? '#334155' : spec.color;
+    ctx.fillStyle = spec.color;
     ctx.beginPath();
-    ctx.moveTo(L * 0.55, 0);
-    ctx.lineTo(L * 0.15, -8);
-    ctx.lineTo(-L * 0.48, -6);
-    ctx.lineTo(-L * 0.52, 5);
-    ctx.lineTo(L * 0.2, 6);
+    ctx.moveTo(28, 0);
+    ctx.lineTo(-22, -7);
+    ctx.lineTo(-26, 5);
+    ctx.lineTo(18, 7);
     ctx.closePath();
     ctx.fill();
 
     // Кабина пилота
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.ellipse(L * 0.16, -6, L * 0.14, 4.5, -0.1, Math.PI, 0);
+    ctx.ellipse(8, -4, 8, 3.5, 0.15, 0, Math.PI * 2);
     ctx.fill();
 
-    // Хвостовой киль
+    // Хвостовой киль (если не оторван)
     if (plane.tailOk) {
-      ctx.fillStyle = spec.accent;
+      ctx.fillStyle = spec.trim;
       ctx.beginPath();
-      ctx.moveTo(-L * 0.3, -5);
-      ctx.lineTo(-L * 0.5, -20);
-      ctx.lineTo(-L * 0.52, -5);
+      ctx.moveTo(-16, -5);
+      ctx.lineTo(-26, -16);
+      ctx.lineTo(-24, -4);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Крыло
+    // Крыло (если не оторвано)
     if (plane.wingOk) {
-      ctx.fillStyle = spec.accent;
+      ctx.fillStyle = spec.trim;
       ctx.beginPath();
-      ctx.moveTo(L * 0.08, 0);
-      ctx.lineTo(-L * 0.22, 11);
-      ctx.lineTo(-L * 0.28, 2);
+      ctx.moveTo(4, 1);
+      ctx.lineTo(-12, 12);
+      ctx.lineTo(-16, 2);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Пламя обычного двигателя при тяге > 10%
-    if (plane.throttle > 10 && !plane.crashed) {
-      const flameLen = (plane.throttle / 100) * 18 + (plane.boosting ? 26 : 0) + Math.random() * 6;
-      ctx.fillStyle = plane.boosting ? '#38bdf8' : '#f97316';
-      ctx.beginPath();
-      ctx.moveTo(-L * 0.52, -3);
-      ctx.lineTo(-L * 0.52 - flameLen, 0);
-      ctx.lineTo(-L * 0.52, 4);
-      ctx.closePath();
-      ctx.fill();
-    }
+    // Шасси
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(10, 6); ctx.lineTo(12, 13);
+    ctx.moveTo(-12, 6); ctx.lineTo(-12, 13);
+    ctx.stroke();
 
+    ctx.restore();
     ctx.restore();
   }
 
-  // Переключение самолётов и кнопки управления
-  document.querySelectorAll('.plane-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.plane-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentPlaneKey = btn.dataset.id;
-      resetPlane();
-      btn.blur();
-    });
-  });
-
-  document.getElementById('btnNewCity').addEventListener('click', (e) => {
-    generateCity();
-    e.target.blur();
-  });
-
-  document.getElementById('btnReset').addEventListener('click', (e) => {
-    resetPlane();
-    e.target.blur();
-  });
-
-  // Запуск мира
-  generateClouds();
-  generateCity();
-  resetPlane();
-
-  let lastTime = performance.now();
+  let last = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
+    let dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
     update(dt);
     render();
     requestAnimationFrame(loop);
   }
+
+  generateClouds();
+  generateCity();
+  resetPlane();
   requestAnimationFrame(loop);
 })();
 </script>
