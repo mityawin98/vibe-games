@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stickman Base Defense — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #0b0e17;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  header {
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: #13192b;
+    border-bottom: 2px solid #00f0ff;
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+  }
+  .back-btn {
+    text-decoration: none;
+    color: #0b0e17;
+    background: #00f0ff;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 14px;
+    transition: 0.2s;
+  }
+  .back-btn:hover { background: #5ceeff; transform: scale(1.03); }
+  .stats {
+    display: flex;
+    gap: 18px;
+    font-size: 16px;
+    font-weight: bold;
+  }
+  .stat-gold { color: #ffd700; }
+  .stat-wave { color: #ff477e; }
+  .stat-hp { color: #38ef7d; }
+  #game-wrap {
+    position: relative;
+    width: 1000px;
+    max-width: 100%;
+    margin-top: 10px;
+    border: 2px solid #283457;
+    border-radius: 8px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #101626 0%, #1c2541 72%, #0f1422 72%, #090c14 100%);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 440px;
+  }
+  .controls {
+    width: 1000px;
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    padding: 12px;
+    background: #13192b;
+    border: 2px solid #283457;
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+  }
+  .unit-btn {
+    background: #1d2742;
+    border: 2px solid #3a4c7a;
+    color: #fff;
+    padding: 10px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: 0.15s;
+  }
+  .unit-btn:hover:not(:disabled) {
+    border-color: #00f0ff;
+    background: #253357;
+    transform: translateY(-2px);
+  }
+  .unit-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .unit-title { font-weight: bold; font-size: 14px; }
+  .unit-cost { color: #ffd700; font-size: 13px; font-weight: bold; }
+  .unit-desc { color: #a8b5d1; font-size: 11px; text-align: center; }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(11, 14, 23, 0.88);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+    padding: 20px;
+  }
+  #overlay h2 { font-size: 34px; color: #00f0ff; text-shadow: 0 0 12px #00f0ff; }
+  #overlay p { font-size: 16px; color: #cbd5e1; max-width: 500px; }
+  .play-btn {
+    background: #ff2a6d;
+    color: #fff;
+    border: none;
+    padding: 12px 28px;
+    font-size: 18px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(255, 42, 109, 0.5);
+  }
+  .play-btn:hover { background: #ff4f87; }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="../index.html" class="back-btn" id="backLink">← В Vibe Games</a>
+  <div class="stats">
+    <span class="stat-gold">💰 Золото: <span id="goldVal">120</span></span>
+    <span class="stat-wave">🌊 Волна: <span id="waveVal">1</span></span>
+    <span class="stat-hp">🏰 База: <span id="baseHpVal">1000</span> HP</span>
+  </div>
+  <button id="soundBtn" style="background:#1d2742;color:#fff;border:1px solid #3a4c7a;padding:6px 10px;border-radius:6px;cursor:pointer;">🔊 Звук</button>
+</header>
+
+<div id="game-wrap">
+  <canvas id="gameCanvas" width="1000" height="440"></canvas>
+  <div id="overlay">
+    <h2 id="ovTitle">🛡️ STICKMAN BASE DEFENSE</h2>
+    <p id="ovText">Закупай бойцов спецназа, снайперов и тяжелых штурмовиков, чтобы защитить бункер от волн вражеских стикменов!</p>
+    <button class="play-btn" id="startBtn">Начать оборону ▶</button>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="unit-btn" id="btnRecruit" onclick="buyUnit('recruit')">
+    <span class="unit-title">🔫 Новобранец</span>
+    <span class="unit-cost">💰 35</span>
+    <span class="unit-desc">Быстрый боец с пистолетом</span>
+  </button>
+  <button class="unit-btn" id="btnSwat" onclick="buyUnit('swat')">
+    <span class="unit-title">🛡️ Спецназ (SWAT)</span>
+    <span class="unit-cost">💰 75</span>
+    <span class="unit-desc">Бронежилет и автомат</span>
+  </button>
+  <button class="unit-btn" id="btnSniper" onclick="buyUnit('sniper')">
+    <span class="unit-title">🎯 Снайпер</span>
+    <span class="unit-cost">💰 110</span>
+    <span class="unit-desc">Дальний мощный выстрел</span>
+  </button>
+  <button class="unit-btn" id="btnHeavy" onclick="buyUnit('heavy')">
+    <span class="unit-title">🦾 Джаггернаут</span>
+    <span class="unit-cost">💰 180</span>
+    <span class="unit-desc">Огромная броня и пулемёт</span>
+  </button>
+  <button class="unit-btn" id="btnAirstrike" onclick="callAirstrike()">
+    <span class="unit-title">🚀 Авиаудар</span>
+    <span class="unit-cost">💰 150</span>
+    <span class="unit-desc">Взрывает всех врагов на поле</span>
+  </button>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let soundOn = true;
+document.getElementById('soundBtn').onclick = () => {
+  soundOn = !soundOn;
+  document.getElementById('soundBtn').textContent = soundOn ? '🔊 Звук' : '🔇 Без звука';
+};
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playBeep(freq, type, dur, vol = 0.08) {
+  if (!soundOn) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + dur);
+}
+
+const GROUND_Y = 320;
+let gold = 120;
+let wave = 1;
+let baseHp = 1000;
+let maxBaseHp = 1000;
+let running = false;
+let allies = [];
+let enemies = [];
+let bullets = [];
+let particles = [];
+let explosions = [];
+let waveTimer = 0;
+let enemiesToSpawn = 0;
+let spawnCooldown = 0;
+let passiveGoldTimer = 0;
+let score = 0;
+
+const UNIT_TYPES = {
+  recruit: { cost: 35, hp: 70, speed: 1.3, range: 160, dmg: 14, fireRate: 45, color: '#38ef7d', helmet: false, shield: false },
+  swat:    { cost: 75, hp: 170, speed: 1.05, range: 210, dmg: 22, fireRate: 28, color: '#00f0ff', helmet: true, shield: true },
+  sniper:  { cost: 110, hp: 85, speed: 0.85, range: 430, dmg: 75, fireRate: 85, color: '#ffd700', helmet: true, shield: false },
+  heavy:   { cost: 180, hp: 420, speed: 0.65, range: 230, dmg: 18, fireRate: 12, color: '#b537f2', helmet: true, shield: true }
+};
+
+const ENEMY_TYPES = {
+  runner: { hp: 55, speed: -1.55, range: 35, dmg: 10, fireRate: 35, reward: 15, color: '#ff477e', scale: 1 },
+  raider: { hp: 110, speed: -1.1, range: 175, dmg: 14, fireRate: 45, reward: 25, color: '#ff7b00', scale: 1 },
+  brute:  { hp: 320, speed: -0.65, range: 45, dmg: 32, fireRate: 50, reward: 55, color: '#ff003c', scale: 1.3 }
+};
+
+function startGame() {
+  gold = 120;
+  wave = 1;
+  baseHp = 1000;
+  allies = [];
+  enemies = [];
+  bullets = [];
+  particles = [];
+  explosions = [];
+  score = 0;
+  startWave(1);
+  running = true;
+  document.getElementById('overlay').style.display = 'none';
+  updateUI();
+}
+
+document.getElementById('startBtn').onclick = startGame;
+
+function startWave(w) {
+  wave = w;
+  enemiesToSpawn = 5 + w * 3;
+  spawnCooldown = 40;
+}
+
+function buyUnit(type) {
+  if (!running) return;
+  const cfg = UNIT_TYPES[type];
+  if (gold < cfg.cost) return;
+  gold -= cfg.cost;
+  allies.push({
+    x: 115,
+    y: GROUND_Y,
+    hp: cfg.hp,
+    maxHp: cfg.hp,
+    speed: cfg.speed,
+    range: cfg.range,
+    dmg: cfg.dmg,
+    fireRate: cfg.fireRate,
+    cd: 10,
+    color: cfg.color,
+    helmet: cfg.helmet,
+    shield: cfg.shield,
+    walkAnim: 0,
+    scale: type === 'heavy' ? 1.25 : 1
+  });
+  playBeep(520, 'triangle', 0.12);
+  updateUI();
+}
+
+function callAirstrike() {
+  if (!running || gold < 150) return;
+  gold -= 150;
+  playBeep(110, 'sawtooth', 0.5, 0.15);
+  for (let i = 0; i < 6; i++) {
+    const ex = 260 + i * 115;
+    explosions.push({ x: ex, y: GROUND_Y - 20, r: 10, maxR: 85, alpha: 1 });
+    spawnSparks(ex, GROUND_Y - 15, '#ff9e00', 18);
+  }
+  enemies.forEach(e => {
+    e.hp -= 180;
+  });
+  updateUI();
+}
+
+function spawnSparks(x, y, color, count = 8) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 6,
+      vy: (Math.random() - 1) * 5,
+      life: 25 + Math.random() * 15,
+      color
+    });
+  }
+}
+
+function spawnEnemy() {
+  let kind = 'runner';
+  const r = Math.random();
+  if (wave >= 2 && r > 0.45) kind = 'raider';
+  if (wave >= 3 && r > 0.8) kind = 'brute';
+  const cfg = ENEMY_TYPES[kind];
+  const hpMult = 1 + (wave - 1) * 0.16;
+  enemies.push({
+    x: 970,
+    y: GROUND_Y,
+    hp: Math.round(cfg.hp * hpMult),
+    maxHp: Math.round(cfg.hp * hpMult),
+    speed: cfg.speed,
+    range: cfg.range,
+    dmg: cfg.dmg,
+    fireRate: cfg.fireRate,
+    cd: 20,
+    reward: cfg.reward,
+    color: cfg.color,
+    scale: cfg.scale,
+    walkAnim: 0
+  });
+}
+
+function drawStickman(u, isAlly) {
+  const s = u.scale || 1;
+  const x = u.x;
+  const y = u.y;
+  const dir = isAlly ? 1 : -1;
+  const swing = Math.sin(u.walkAnim) * 8 * s;
+
+  ctx.save();
+  ctx.strokeStyle = u.color;
+  ctx.lineWidth = 3 * s;
+  ctx.lineCap = 'round';
+
+  // Legs
+  ctx.beginPath();
+  ctx.moveTo(x, y - 22 * s);
+  ctx.lineTo(x - swing, y);
+  ctx.moveTo(x, y - 22 * s);
+  ctx.lineTo(x + swing, y);
+  ctx.stroke();
+
+  // Body
+  ctx.beginPath();
+  ctx.moveTo(x, y - 22 * s);
+  ctx.lineTo(x, y - 46 * s);
+  ctx.stroke();
+
+  // Head
+  ctx.beginPath();
+  ctx.arc(x, y - 55 * s, 8 * s, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // SWAT Helmet / Visor
+  if (isAlly && u.helmet) {
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(x, y - 56 * s, 9.5 * s, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#00f0ff';
+    ctx.fillRect(x + 2 * s, y - 57 * s, 7 * s, 3.5 * s);
+  }
+
+  // Arms + Weapon
+  ctx.beginPath();
+  ctx.moveTo(x, y - 40 * s);
+  ctx.lineTo(x + 12 * dir * s, y - 36 * s);
+  ctx.stroke();
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(x + 8 * dir * s, y - 39 * s, (isAlly ? 16 : 12) * dir * s, 4 * s);
+
+  // Riot Shield for SWAT/Heavy
+  if (isAlly && u.shield) {
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2;
+    ctx.fillRect(x + 14 * s, y - 48 * s, 5 * s, 32 * s);
+    ctx.strokeRect(x + 14 * s, y - 48 * s, 5 * s, 32 * s);
+  }
+
+  // HP Bar
+  const barW = 30 * s;
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(x - barW / 2, y - 72 * s, barW, 4);
+  ctx.fillStyle = isAlly ? '#38ef7d' : '#ff477e';
+  ctx.fillRect(x - barW / 2, y - 72 * s, barW * Math.max(0, u.hp / u.maxHp), 4);
+
+  ctx.restore();
+}
+
+function drawBase() {
+  // Bunker structure
+  ctx.fillStyle = '#1e293b';
+  ctx.strokeStyle = '#00f0ff';
+  ctx.lineWidth = 3;
+  ctx.fillRect(15, GROUND_Y - 140, 95, 140);
+  ctx.strokeRect(15, GROUND_Y - 140, 95, 140);
+
+  // Turret roof
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(10, GROUND_Y - 155, 105, 18);
+  ctx.strokeRect(10, GROUND_Y - 155, 105, 18);
+
+  // Glowing slit
+  ctx.fillStyle = '#00f0ff';
+  ctx.fillRect(75, GROUND_Y - 115, 26, 10);
+
+  // Flag
+  ctx.strokeStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.moveTo(45, GROUND_Y - 155);
+  ctx.lineTo(45, GROUND_Y - 205);
+  ctx.stroke();
+  ctx.fillStyle = '#ff2a6d';
+  ctx.fillRect(45, GROUND_Y - 205, 36, 20);
+
+  // Base HP Bar
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(15, GROUND_Y - 175, 95, 8);
+  ctx.fillStyle = '#38ef7d';
+  ctx.fillRect(15, GROUND_Y - 175, 95 * Math.max(0, baseHp / maxBaseHp), 8);
+}
+
+function update() {
+  if (!running) return;
+
+  passiveGoldTimer++;
+  if (passiveGoldTimer >= 45) {
+    gold += 3;
+    passiveGoldTimer = 0;
+    updateUI();
+  }
+
+  if (enemiesToSpawn > 0) {
+    spawnCooldown--;
+    if (spawnCooldown <= 0) {
+      spawnEnemy();
+      enemiesToSpawn--;
+      spawnCooldown = Math.max(35, 115 - wave * 8);
+    }
+  } else if (enemies.length === 0) {
+    waveTimer++;
+    if (waveTimer > 120) {
+      waveTimer = 0;
+      gold += 40 + wave * 10;
+      playBeep(660, 'sine', 0.25);
+      startWave(wave + 1);
+      updateUI();
+    }
+  }
+
+  // Update Allies
+  allies.forEach(a => {
+    let target = null;
+    let minDist = Infinity;
+    enemies.forEach(e => {
+      const d = e.x - a.x;
+      if (d > 0 && d < minDist) {
+        minDist = d;
+        target = e;
+      }
+    });
+
+    if (target && minDist <= a.range) {
+      a.cd--;
+      if (a.cd <= 0) {
+        bullets.push({
+          x: a.x + 18,
+          y: a.y - 37 * (a.scale || 1),
+          vx: 11,
+          dmg: a.dmg,
+          fromAlly: true,
+          color: a.color
+        });
+        a.cd = a.fireRate;
+        playBeep(780, 'square', 0.04, 0.03);
+      }
+    } else if (a.x < 920) {
+      a.x += a.speed;
+      a.walkAnim += 0.18;
+    }
+  });
+
+  // Update Enemies
+  enemies.forEach(e => {
+    let target = null;
+    let minDist = Infinity;
+    allies.forEach(a => {
+      const d = e.x - a.x;
+      if (d > 0 && d < minDist) {
+        minDist = d;
+        target = a;
+      }
+    });
+
+    const distToBase = e.x - 110;
+    if (target && minDist <= e.range) {
+      e.cd--;
+      if (e.cd <= 0) {
+        if (e.range > 60) {
+          bullets.push({ x: e.x - 16, y: e.y - 37, vx: -9, dmg: e.dmg, fromAlly: false, color: '#ff477e' });
+        } else {
+          target.hp -= e.dmg;
+          spawnSparks(target.x, target.y - 35, '#ff477e', 5);
+        }
+        e.cd = e.fireRate;
+      }
+    } else if (distToBase <= e.range) {
+      e.cd--;
+      if (e.cd <= 0) {
+        baseHp -= e.dmg;
+        spawnSparks(110, GROUND_Y - 40, '#ff477e', 6);
+        e.cd = e.fireRate;
+        updateUI();
+        if (baseHp <= 0) gameOver();
+      }
+    } else {
+      e.x += e.speed;
+      e.walkAnim += 0.18;
+    }
+  });
+
+  // Update Bullets
+  bullets.forEach(b => {
+    b.x += b.vx;
+    if (b.fromAlly) {
+      for (let e of enemies) {
+        if (Math.abs(b.x - e.x) < 16) {
+          e.hp -= b.dmg;
+          b.dead = true;
+          spawnSparks(e.x, b.y, b.color, 5);
+          break;
+        }
+      }
+    } else {
+      for (let a of allies) {
+        if (Math.abs(b.x - a.x) < 16) {
+          a.hp -= b.dmg;
+          b.dead = true;
+          spawnSparks(a.x, b.y, '#ff477e', 5);
+          break;
+        }
+      }
+    }
+  });
+
+  bullets = bullets.filter(b => !b.dead && b.x > 0 && b.x < 1020);
+  allies = allies.filter(a => a.hp > 0);
+  enemies = enemies.filter(e => {
+    if (e.hp <= 0) {
+      gold += e.reward;
+      score += e.reward;
+      spawnSparks(e.x, e.y - 30, e.color, 12);
+      playBeep(220, 'sawtooth', 0.08, 0.04);
+      updateUI();
+      return false;
+    }
+    return true;
+  });
+
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.25;
+    p.life--;
+  });
+  particles = particles.filter(p => p.life > 0);
+
+  explosions.forEach(ex => {
+    ex.r += 4;
+    ex.alpha -= 0.04;
+  });
+  explosions = explosions.filter(ex => ex.alpha > 0);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Grid background
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.07)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < 1000; gx += 40) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, GROUND_Y); ctx.stroke();
+  }
+
+  // Ground line
+  ctx.strokeStyle = '#00f0ff';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.lineTo(1000, GROUND_Y);
+  ctx.stroke();
+
+  drawBase();
+  allies.forEach(a => drawStickman(a, true));
+  enemies.forEach(e => drawStickman(e, false));
+
+  bullets.forEach(b => {
+    ctx.fillStyle = b.color;
+    ctx.fillRect(b.x - 5, b.y - 2, 10, 4);
+  });
+
+  particles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 4, 4);
+  });
+
+  explosions.forEach(ex => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, ex.alpha);
+    ctx.fillStyle = '#ff9e00';
+    ctx.beginPath();
+    ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function updateUI() {
+  document.getElementById('goldVal').textContent = gold;
+  document.getElementById('waveVal').textContent = wave;
+  document.getElementById('baseHpVal').textContent = Math.max(0, baseHp);
+  document.getElementById('btnRecruit').disabled = gold < 35;
+  document.getElementById('btnSwat').disabled = gold < 75;
+  document.getElementById('btnSniper').disabled = gold < 110;
+  document.getElementById('btnHeavy').disabled = gold < 180;
+  document.getElementById('btnAirstrike').disabled = gold < 150;
+}
+
+function gameOver() {
+  running = false;
+  playBeep(90, 'sawtooth', 0.6, 0.15);
+  document.getElementById('ovTitle').textContent = '💥 БАЗА РАЗРУШЕНА!';
+  document.getElementById('ovText').textContent = `Ты продержался до ${wave} волны и набрал ${score} очков! Попробуй новую тактику закупки спецназа.`;
+  document.getElementById('startBtn').textContent = 'Сыграть ещё раз ↻';
+  document.getElementById('overlay').style.display = 'flex';
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
