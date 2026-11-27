@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Неоновый Сапёр — VIBE GAMES</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Russo+One&display=swap');
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    font-family: 'Montserrat', sans-serif;
+    background: linear-gradient(180deg, #0b021a 0%, #24094a 55%, #75185c 100%);
+    min-height: 100vh;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 14px;
+  }
+
+  .top-nav {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+
+  .back-btn {
+    background: rgba(18, 4, 40, 0.85);
+    border: 2px solid #00f0ff;
+    color: #00f0ff;
+    text-decoration: none;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+    transition: 0.15s;
+  }
+
+  .back-btn:hover {
+    background: #00f0ff;
+    color: #0b021a;
+  }
+
+  .game-title {
+    font-family: 'Russo One', sans-serif;
+    font-size: 24px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 12px rgba(255, 42, 133, 0.8);
+  }
+
+  .panel {
+    background: rgba(20, 7, 42, 0.9);
+    border: 2px solid #ff2a85;
+    box-shadow: 0 0 28px rgba(255, 42, 133, 0.4);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    max-width: 100%;
+  }
+
+  .diff-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .diff-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1.5px solid rgba(0, 240, 255, 0.4);
+    color: #cde8ff;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .diff-btn.active, .diff-btn:hover {
+    background: #00f0ff;
+    color: #0b021a;
+    border-color: #00f0ff;
+  }
+
+  .hud {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0b021a;
+    border: 1.5px solid rgba(255, 255, 255, 0.15);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-family: 'Russo One', sans-serif;
+    font-size: 18px;
+  }
+
+  .hud-box {
+    color: #ffe600;
+    min-width: 72px;
+    text-align: center;
+  }
+
+  .reset-face {
+    background: linear-gradient(135deg, #ff2a85, #ff9f1c);
+    border: none;
+    border-radius: 10px;
+    width: 42px;
+    height: 42px;
+    font-size: 22px;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(255, 42, 133, 0.6);
+    transition: transform 0.1s;
+  }
+
+  .reset-face:active {
+    transform: scale(0.92);
+  }
+
+  .board-wrap {
+    overflow-x: auto;
+    max-width: 100%;
+    padding: 4px;
+  }
+
+  .board {
+    display: grid;
+    gap: 3px;
+    background: #090214;
+    padding: 6px;
+    border-radius: 10px;
+    border: 2px solid #00f0ff;
+  }
+
+  .cell {
+    width: 30px;
+    height: 30px;
+    background: linear-gradient(145deg, #321463, #1e0a40);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .cell:hover:not(.open) {
+    background: #481d8c;
+    border-color: #00f0ff;
+  }
+
+  .cell.open {
+    background: #100524;
+    border-color: rgba(255, 255, 255, 0.08);
+    cursor: default;
+  }
+
+  .cell.mine {
+    background: #ff2a85;
+    color: #fff;
+  }
+
+  .n1 { color: #00f0ff; }
+  .n2 { color: #00ff88; }
+  .n3 { color: #ff2a85; }
+  .n4 { color: #ffe600; }
+  .n5 { color: #ff9f1c; }
+  .n6 { color: #c77dff; }
+  .n7 { color: #ffffff; }
+  .n8 { color: #adb5bd; }
+
+  .status-msg {
+    font-size: 14px;
+    font-weight: 800;
+    min-height: 20px;
+    color: #00f0ff;
+    text-align: center;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: #c5b3e6;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-nav">
+  <a href="./index.html" class="back-btn">◀ В меню VIBE GAMES</a>
+  <div class="game-title">💣 НЕОНОВЫЙ САПЁР</div>
+</div>
+
+<div class="panel">
+  <div class="diff-bar">
+    <button class="diff-btn active" onclick="setDiff(9, 9, 10, this)">Новичок (9×9)</button>
+    <button class="diff-btn" onclick="setDiff(12, 12, 22, this)">Любитель (12×12)</button>
+    <button class="diff-btn" onclick="setDiff(16, 16, 40, this)">Профи (16×16)</button>
+  </div>
+
+  <div class="hud">
+    <div class="hud-box" id="minesLeft">💣 10</div>
+    <button class="reset-face" id="faceBtn" onclick="initGame()" title="Новая игра">😎</button>
+    <div class="hud-box" id="timerBox">⏱ 000</div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="status-msg" id="statusMsg">Нажми на любую клетку, чтобы начать</div>
+  <div class="hint">Левая кнопка мыши — открыть клетку • Правая кнопка (или долгое нажатие) — поставить флажок 🚩</div>
+</div>
+
+<script>
+  let rows = 9;
+  let cols = 9;
+  let totalMines = 10;
+  let grid = [];
+  let gameOver = false;
+  let firstClick = true;
+  let flagsUsed = 0;
+  let timer = 0;
+  let timerInterval = null;
+
+  const boardEl = document.getElementById('board');
+  const minesEl = document.getElementById('minesLeft');
+  const timerEl = document.getElementById('timerBox');
+  const faceBtn = document.getElementById('faceBtn');
+  const statusEl = document.getElementById('statusMsg');
+
+  function setDiff(r, c, m, btn) {
+    rows = r;
+    cols = c;
+    totalMines = m;
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    initGame();
+  }
+
+  function initGame() {
+    clearInterval(timerInterval);
+    timer = 0;
+    flagsUsed = 0;
+    gameOver = false;
+    firstClick = true;
+    grid = [];
+
+    faceBtn.textContent = '😎';
+    statusEl.textContent = 'Нажми на любую клетку, чтобы начать';
+    statusEl.style.color = '#00f0ff';
+    minesEl.textContent = '💣 ' + totalMines;
+    timerEl.textContent = '⏱ 000';
+
+    boardEl.style.gridTemplateColumns = `repeat(${cols}, 30px)`;
+    boardEl.innerHTML = '';
+
+    for (let r = 0; r < rows; r++) {
+      const row = [];
+      for (let c = 0; c < cols; c++) {
+        const cellEl = document.createElement('div');
+        cellEl.className = 'cell';
+        cellEl.addEventListener('click', () => handleLeftClick(r, c));
+        cellEl.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          handleRightClick(r, c);
+        });
+        boardEl.appendChild(cellEl);
+        row.push({
+          r, c,
+          mine: false,
+          open: false,
+          flag: false,
+          count: 0,
+          el: cellEl
+        });
+      }
+      grid.push(row);
+    }
+  }
+
+  function placeMines(safeR, safeC) {
+    let placed = 0;
+    while (placed < totalMines) {
+      const r = Math.floor(Math.random() * rows);
+      const c = Math.floor(Math.random() * cols);
+      if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+      if (!grid[r][c].mine) {
+        grid[r][c].mine = true;
+        placed++;
+      }
+    }
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (grid[r][c].mine) continue;
+        let cnt = 0;
+        forEachNeighbor(r, c, (nr, nc) => {
+          if (grid[nr][nc].mine) cnt++;
+        });
+        grid[r][c].count = cnt;
+      }
+    }
+  }
+
+  function forEachNeighbor(r, c, fn) {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+          fn(nr, nc);
+        }
+      }
+    }
+  }
+
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      timer = Math.min(999, timer + 1);
+      timerEl.textContent = '⏱ ' + String(timer).padStart(3, '0');
+    }, 1000);
+  }
+
+  function handleLeftClick(r, c) {
+    if (gameOver) return;
+    const cell = grid[r][c];
+    if (cell.open || cell.flag) return;
+
+    if (firstClick) {
+      firstClick = false;
+      placeMines(r, c);
+      startTimer();
+      statusEl.textContent = 'Осторожно, поле заминировано!';
+    }
+
+    if (cell.mine) {
+      triggerLose(cell);
+      return;
+    }
+
+    revealCell(r, c);
+    checkWin();
+  }
+
+  function handleRightClick(r, c) {
+    if (gameOver) return;
+    const cell = grid[r][c];
+    if (cell.open) return;
+
+    cell.flag = !cell.flag;
+    if (cell.flag) {
+      cell.el.textContent = '🚩';
+      flagsUsed++;
+    } else {
+      cell.el.textContent = '';
+      flagsUsed--;
+    }
+    minesEl.textContent = '💣 ' + (totalMines - flagsUsed);
+  }
+
+  function revealCell(r, c) {
+    const cell = grid[r][c];
+    if (cell.open || cell.flag) return;
+
+    cell.open = true;
+    cell.el.classList.add('open');
+
+    if (cell.count > 0) {
+      cell.el.textContent = cell.count;
+      cell.el.classList.add('n' + cell.count);
+    } else {
+      forEachNeighbor(r, c, (nr, nc) => revealCell(nr, nc));
+    }
+  }
+
+  function triggerLose(boomCell) {
+    gameOver = true;
+    clearInterval(timerInterval);
+    faceBtn.textContent = '💥';
+    statusEl.textContent = 'Бабах! Ты попал на мину. Нажми на смайлик, чтобы сыграть снова.';
+    statusEl.style.color = '#ff2a85';
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = grid[r][c];
+        if (cell.mine) {
+          cell.el.classList.add('open', 'mine');
+          cell.el.textContent = '💣';
+        }
+      }
+    }
+  }
+
+  function checkWin() {
+    let closedSafe = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (!grid[r][c].mine && !grid[r][c].open) {
+          closedSafe++;
+        }
+      }
+    }
+
+    if (closedSafe === 0) {
+      gameOver = true;
+      clearInterval(timerInterval);
+      faceBtn.textContent = '🏆';
+      statusEl.textContent = 'Победа! Все мины обезврежены за ' + timer + ' сек!';
+      statusEl.style.color = '#00ff88';
+      minesEl.textContent = '💣 0';
+    }
+  }
+
+  initGame();
+</script>
+</body>
+</html>

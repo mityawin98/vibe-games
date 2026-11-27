@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Неоновый Прыгун — Vibe Games (Игра сообщества)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: radial-gradient(circle at top, #1f0a3c 0%, #090314 100%);
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .top-bar {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .back-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid #00f5d4;
+    color: #00f5d4;
+    padding: 8px 16px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    transition: 0.2s;
+  }
+  .back-btn:hover {
+    background: #00f5d4;
+    color: #090314;
+    box-shadow: 0 0 15px rgba(0, 245, 212, 0.6);
+  }
+  .badge {
+    background: linear-gradient(90deg, #ff2a85, #ff8c00);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .game-card {
+    background: rgba(18, 9, 36, 0.9);
+    border: 2px solid #ff2a85;
+    box-shadow: 0 0 30px rgba(255, 42, 133, 0.35);
+    border-radius: 18px;
+    padding: 18px;
+    width: 100%;
+    max-width: 720px;
+    text-align: center;
+  }
+  h1 {
+    font-size: 26px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    background: linear-gradient(90deg, #00f5d4, #ff2a85);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    color: #b8a8d8;
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 12px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .stat-box {
+    background: rgba(255, 255, 255, 0.06);
+    padding: 6px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .stat-box span { color: #00f5d4; }
+  canvas {
+    width: 100%;
+    height: auto;
+    background: linear-gradient(180deg, #130728 0%, #2b0f4c 78%, #150826 78%, #0c0417 100%);
+    border-radius: 12px;
+    border: 1px solid rgba(0, 245, 212, 0.4);
+    display: block;
+    cursor: pointer;
+  }
+  .controls {
+    margin-top: 14px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: linear-gradient(90deg, #00f5d4, #00bbf9);
+    color: #090314;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 18px rgba(0, 245, 212, 0.6);
+  }
+  .hint {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #9e8ec2;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="../index.html" class="back-btn">← Назад в Vibe Games</a>
+  <div class="badge">🌟 Тест игры сообщества</div>
+</div>
+
+<div class="game-card">
+  <h1>Неоновый Прыгун</h1>
+  <div class="subtitle">Перепрыгивай лазерные барьеры и собирай энергетические сферы!</div>
+
+  <div class="stats">
+    <div class="stat-box">Счёт: <span id="score">0</span></div>
+    <div class="stat-box">Рекорд: <span id="best">0</span></div>
+  </div>
+
+  <canvas id="game" width="680" height="260"></canvas>
+
+  <div class="controls">
+    <button id="startBtn">▶ Старт / Заново</button>
+    <button id="soundBtn">🔊 Звук: ВКЛ</button>
+  </div>
+  <div class="hint">Управление: <b>Пробел</b>, <b>Стрелка Вверх</b> или <b>Клик мышкой / касание экрана</b> (доступен двойной прыжок!)</div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const startBtn = document.getElementById('startBtn');
+const soundBtn = document.getElementById('soundBtn');
+
+let soundOn = true;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playTone(freq, type, duration) {
+  if (!soundOn) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+soundBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? '🔊 Звук: ВКЛ' : '🔇 Звук: ВЫКЛ';
+});
+
+const GROUND_Y = 204;
+let bestScore = Number(localStorage.getItem('neon_jumper_best') || 0);
+bestEl.textContent = bestScore;
+
+let state = 'idle';
+let score = 0;
+let speed = 5.2;
+let frame = 0;
+let obstacles = [];
+let orbs = [];
+let particles = [];
+
+const player = {
+  x: 75,
+  y: GROUND_Y - 34,
+  w: 30,
+  h: 34,
+  vy: 0,
+  jumps: 0,
+  maxJumps: 2
+};
+
+function resetGame() {
+  score = 0;
+  speed = 5.2;
+  frame = 0;
+  obstacles = [];
+  orbs = [];
+  particles = [];
+  player.y = GROUND_Y - player.h;
+  player.vy = 0;
+  player.jumps = 0;
+  scoreEl.textContent = '0';
+  state = 'playing';
+}
+
+function jump() {
+  if (state !== 'playing') {
+    resetGame();
+    return;
+  }
+  if (player.jumps < player.maxJumps) {
+    player.vy = player.jumps === 0 ? -11.2 : -9.8;
+    player.jumps++;
+    playTone(player.jumps === 1 ? 420 : 620, 'square', 0.14);
+    for (let i = 0; i < 8; i++) {
+      particles.push({
+        x: player.x + player.w / 2,
+        y: player.y + player.h,
+        vx: (Math.random() - 0.5) * 4,
+        vy: Math.random() * 2 + 1,
+        life: 20,
+        color: '#00f5d4'
+      });
+    }
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    e.preventDefault();
+    jump();
+  }
+});
+canvas.addEventListener('pointerdown', jump);
+startBtn.addEventListener('click', resetGame);
+
+function spawnEntities() {
+  if (frame % Math.max(58, Math.floor(105 - speed * 4)) === 0) {
+    const tall = Math.random() > 0.55;
+    const h = tall ? 46 : 28;
+    const w = tall ? 22 : 26;
+    obstacles.push({ x: canvas.width + 20, y: GROUND_Y - h, w, h });
+
+    if (Math.random() > 0.45) {
+      orbs.push({
+        x: canvas.width + 85,
+        y: GROUND_Y - 75 - Math.random() * 35,
+        r: 9
+      });
+    }
+  }
+}
+
+function update() {
+  if (state !== 'playing') return;
+  frame++;
+  speed += 0.0018;
+
+  player.vy += 0.58;
+  player.y += player.vy;
+
+  if (player.y >= GROUND_Y - player.h) {
+    player.y = GROUND_Y - player.h;
+    player.vy = 0;
+    player.jumps = 0;
+  }
+
+  spawnEntities();
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const o = obstacles[i];
+    o.x -= speed;
+    if (
+      player.x + 4 < o.x + o.w &&
+      player.x + player.w - 4 > o.x &&
+      player.y + 4 < o.y + o.h &&
+      player.y + player.h - 2 > o.y
+    ) {
+      state = 'gameover';
+      playTone(150, 'sawtooth', 0.35);
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('neon_jumper_best', bestScore);
+        bestEl.textContent = bestScore;
+      }
+    }
+    if (o.x + o.w < 0) {
+      obstacles.splice(i, 1);
+      score += 10;
+      scoreEl.textContent = score;
+    }
+  }
+
+  for (let i = orbs.length - 1; i >= 0; i--) {
+    const orb = orbs[i];
+    orb.x -= speed;
+    const dx = (player.x + player.w / 2) - orb.x;
+    const dy = (player.y + player.h / 2) - orb.y;
+    if (Math.hypot(dx, dy) < orb.r + 18) {
+      score += 25;
+      scoreEl.textContent = score;
+      playTone(880, 'sine', 0.16);
+      orbs.splice(i, 1);
+      continue;
+    }
+    if (orb.x + orb.r < 0) orbs.splice(i, 1);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Сетка на земле
+  ctx.strokeStyle = 'rgba(255, 42, 133, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.lineTo(canvas.width, GROUND_Y);
+  ctx.stroke();
+
+  const offset = (frame * speed) % 40;
+  for (let x = -offset; x < canvas.width; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, GROUND_Y);
+    ctx.lineTo(x - 18, canvas.height);
+    ctx.stroke();
+  }
+
+  // Игрок
+  ctx.fillStyle = '#00f5d4';
+  ctx.shadowColor = '#00f5d4';
+  ctx.shadowBlur = 12;
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+  ctx.fillStyle = '#090314';
+  ctx.fillRect(player.x + 18, player.y + 7, 7, 7);
+  ctx.shadowBlur = 0;
+
+  // Препятствия
+  for (const o of obstacles) {
+    ctx.fillStyle = '#ff2a85';
+    ctx.shadowColor = '#ff2a85';
+    ctx.shadowBlur = 10;
+    ctx.fillRect(o.x, o.y, o.w, o.h);
+    ctx.shadowBlur = 0;
+  }
+
+  // Бонусные сферы
+  for (const orb of orbs) {
+    ctx.fillStyle = '#ffd166';
+    ctx.shadowColor = '#ffd166';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  // Частицы
+  for (const p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 4, 4);
+  }
+
+  if (state === 'idle' || state === 'gameover') {
+    ctx.fillStyle = 'rgba(9, 3, 20, 0.72)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      state === 'idle' ? 'Нажми ПРОБЕЛ или КЛИКНИ, чтобы начать!' : 'ИГРА ОКОНЧЕНА! Счёт: ' + score,
+      canvas.width / 2,
+      canvas.height / 2 - 6
+    );
+    ctx.font = '15px Segoe UI, sans-serif';
+    ctx.fillStyle = '#00f5d4';
+    ctx.fillText(
+      state === 'idle' ? 'Используй двойной прыжок в воздухе' : 'Нажми ПРОБЕЛ или кнопку «Старт», чтобы сыграть ещё раз',
+      canvas.width / 2,
+      canvas.height / 2 + 24
+    );
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>

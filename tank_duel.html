@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Дуэль Танков — KOTIYNET Игры</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    background: #008080;
+    font-family: 'Tahoma', 'MS Sans Serif', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  .win98-window {
+    background: #c0c0c0;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    box-shadow: 4px 4px 15px rgba(0,0,0,0.45);
+    padding: 3px;
+    width: 840px;
+  }
+  .title-bar {
+    background: linear-gradient(90deg, #000080, #1084d0);
+    color: #fff;
+    padding: 4px 8px;
+    font-weight: bold;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .title-btns { display: flex; gap: 4px; }
+  .win-btn {
+    background: #c0c0c0;
+    border-top: 2px solid #fff;
+    border-left: 2px solid #fff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    color: #000;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 2px 8px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .win-btn:active {
+    border-top: 2px solid #404040;
+    border-left: 2px solid #404040;
+    border-right: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+  }
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 6px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .score-box {
+    background: #000;
+    border-top: 2px solid #404040;
+    border-left: 2px solid #404040;
+    border-right: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    padding: 5px 14px;
+    font-family: 'Courier New', monospace;
+    font-size: 16px;
+    font-weight: bold;
+    display: flex;
+    gap: 18px;
+  }
+  .p1-score { color: #4da6ff; }
+  .p2-score { color: #ff5c5c; }
+  .controls-group { display: flex; gap: 6px; align-items: center; }
+  .mode-badge {
+    background: #ffffcc;
+    border: 1px solid #808080;
+    padding: 3px 8px;
+    font-size: 12px;
+    color: #000;
+  }
+  canvas {
+    display: block;
+    background: #12151f;
+    border-top: 2px solid #404040;
+    border-left: 2px solid #404040;
+    border-right: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    margin: 0 auto;
+  }
+  .status-bar {
+    margin-top: 5px;
+    display: flex;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .status-cell {
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #fff;
+    border-bottom: 1px solid #fff;
+    padding: 3px 8px;
+    flex: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="win98-window">
+  <div class="title-bar">
+    <span>🎮 KOTIYNET 98 — Дуэль Танков (Удобное управление)</span>
+    <div class="title-btns">
+      <a href="index.html" class="win-btn">🏠 В меню (index.html)</a>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="score-box">
+      <span class="p1-score">СИНИЙ: <span id="s1">0</span></span>
+      <span style="color:#666">|</span>
+      <span class="p2-score">КРАСНЫЙ: <span id="s2">0</span></span>
+    </div>
+
+    <div class="controls-group">
+      <button class="win-btn" id="modeBtn" onclick="toggleControlMode()">Режим: Ехать куда жмёшь</button>
+      <button class="win-btn" onclick="nextMap()">Новая карта</button>
+      <button class="win-btn" onclick="resetScores()">Сбросить счёт</button>
+      <button class="win-btn" id="soundBtn" onclick="toggleSound()">🔊 Звук: ВКЛ</button>
+    </div>
+  </div>
+
+  <canvas id="game" width="820" height="480"></canvas>
+
+  <div class="status-bar">
+    <div class="status-cell">🔵 Синий: <b>W A S D</b> (движение) + <b>Пробел</b> или <b>Q</b> (огонь)</div>
+    <div class="status-cell">🔴 Красный: <b>Стрелки</b> (движение) + <b>Enter</b> или <b>M</b> (огонь)</div>
+    <div class="status-cell">⚡ Скорострельность: без задержки (до 4 пуль)</div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+let score1 = 0, score2 = 0;
+let soundEnabled = true;
+// По умолчанию включено интуитивное аркадное управление (танк едет прямо в сторону нажатой кнопки!)
+let arcadeMode = true;
+let roundPause = false;
+let winnerText = '';
+
+function toggleControlMode() {
+  arcadeMode = !arcadeMode;
+  document.getElementById('modeBtn').textContent = arcadeMode
+    ? 'Режим: Ехать куда жмёшь'
+    : 'Режим: Танковый разворот';
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 Звук: ВКЛ' : '🔇 Звук: ВЫКЛ';
+}
+
+// Простой синтезатор звуков без внешних файлов
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playBeep(freq, type, duration, vol = 0.1) {
+  if (!soundEnabled) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+// 3 понятные арены с хорошим пространством для манёвров
+const maps = [
+  [
+    { x: 190, y: 110, w: 28, h: 260 },
+    { x: 602, y: 110, w: 28, h: 260 },
+    { x: 375, y: 70,  w: 70, h: 70 },
+    { x: 375, y: 340, w: 70, h: 70 }
+  ],
+  [
+    { x: 250, y: 90,  w: 110, h: 26 },
+    { x: 460, y: 90,  w: 110, h: 26 },
+    { x: 250, y: 364, w: 110, h: 26 },
+    { x: 460, y: 364, w: 110, h: 26 },
+    { x: 395, y: 185, w: 30,  h: 110 }
+  ],
+  [
+    { x: 180, y: 180, w: 30, h: 120 },
+    { x: 610, y: 180, w: 30, h: 120 },
+    { x: 330, y: 130, w: 160, h: 24 },
+    { x: 330, y: 326, w: 160, h: 24 }
+  ]
+];
+let currentMapIndex = 0;
+let walls = maps[0];
+
+const tankRadius = 17;
+let p1, p2;
+let bullets = [];
+let particles = [];
+
+function spawnTanks() {
+  p1 = { x: 75,  y: 240, angle: 0,       color: '#3498db', turret: '#74b9ff', cooldown: 0 };
+  p2 = { x: 745, y: 240, angle: Math.PI, color: '#e74c3c', turret: '#ff7675', cooldown: 0 };
+  bullets = [];
+  roundPause = false;
+  winnerText = '';
+}
+
+function nextMap() {
+  currentMapIndex = (currentMapIndex + 1) % maps.length;
+  walls = maps[currentMapIndex];
+  spawnTanks();
+}
+
+function resetScores() {
+  score1 = 0; score2 = 0;
+  document.getElementById('s1').textContent = '0';
+  document.getElementById('s2').textContent = '0';
+  spawnTanks();
+}
+
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+  if (!roundPause) {
+    if (e.code === 'Space' || e.code === 'KeyQ') shoot(p1, 1);
+    if (e.code === 'Enter' || e.code === 'KeyM') shoot(p2, 2);
+  }
+});
+window.addEventListener('keyup', e => {
+  keys[e.code] = false;
+});
+
+function shoot(tank, owner) {
+  const activeCount = bullets.filter(b => b.owner === owner).length;
+  if (activeCount >= 4 || tank.cooldown > 0) return;
+
+  const speed = 6.2;
+  bullets.push({
+    x: tank.x + Math.cos(tank.angle) * (tankRadius + 8),
+    y: tank.y + Math.sin(tank.angle) * (tankRadius + 8),
+    vx: Math.cos(tank.angle) * speed,
+    vy: Math.sin(tank.angle) * speed,
+    owner: owner,
+    bounces: 0,
+    maxBounces: 2
+  });
+  tank.cooldown = 10;
+  playBeep(440, 'square', 0.08, 0.08);
+}
+
+function circleRectCollide(cx, cy, r, rect) {
+  const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+  const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  return (dx * dx + dy * dy) < (r * r);
+}
+
+function canMoveTo(nx, ny) {
+  if (nx - tankRadius < 6 || nx + tankRadius > canvas.width - 6) return false;
+  if (ny - tankRadius < 6 || ny + tankRadius > canvas.height - 6) return false;
+  for (const w of walls) {
+    if (circleRectCollide(nx, ny, tankRadius, w)) return false;
+  }
+  return true;
+}
+
+function moveTankArcade(tank, up, down, left, right) {
+  let dx = 0, dy = 0;
+  if (up) dy -= 1;
+  if (down) dy += 1;
+  if (left) dx -= 1;
+  if (right) dx += 1;
+
+  if (dx !== 0 || dy !== 0) {
+    const len = Math.hypot(dx, dy);
+    dx /= len;
+    dy /= len;
+    const speed = 3.2;
+
+    // Плавный поворот дула в сторону движения
+    const targetAngle = Math.atan2(dy, dx);
+    tank.angle = targetAngle;
+
+    // Скольжение вдоль стен по осям X и Y отдельно, чтобы танк не застревал!
+    if (canMoveTo(tank.x + dx * speed, tank.y)) tank.x += dx * speed;
+    if (canMoveTo(tank.x, tank.y + dy * speed)) tank.y += dy * speed;
+  }
+}
+
+function moveTankClassic(tank, up, down, left, right) {
+  if (left) tank.angle -= 0.055;
+  if (right) tank.angle += 0.055;
+  let moveDir = 0;
+  if (up) moveDir = 1;
+  if (down) moveDir = -0.7;
+
+  if (moveDir !== 0) {
+    const speed = 3.1 * moveDir;
+    const vx = Math.cos(tank.angle) * speed;
+    const vy = Math.sin(tank.angle) * speed;
+    if (canMoveTo(tank.x + vx, tank.y)) tank.x += vx;
+    if (canMoveTo(tank.x, tank.y + vy)) tank.y += vy;
+  }
+}
+
+function spawnExplosion(x, y, color) {
+  for (let i = 0; i < 24; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = Math.random() * 4 + 1;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      life: 28,
+      color
+    });
+  }
+}
+
+function update() {
+  if (p1.cooldown > 0) p1.cooldown--;
+  if (p2.cooldown > 0) p2.cooldown--;
+
+  if (!roundPause) {
+    if (arcadeMode) {
+      moveTankArcade(p1, keys['KeyW'], keys['KeyS'], keys['KeyA'], keys['KeyD']);
+      moveTankArcade(p2, keys['ArrowUp'], keys['ArrowDown'], keys['ArrowLeft'], keys['ArrowRight']);
+    } else {
+      moveTankClassic(p1, keys['KeyW'], keys['KeyS'], keys['KeyA'], keys['KeyD']);
+      moveTankClassic(p2, keys['ArrowUp'], keys['ArrowDown'], keys['ArrowLeft'], keys['ArrowRight']);
+    }
+  }
+
+  // Пули
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    b.x += b.vx;
+    b.y += b.vy;
+
+    let bounced = false;
+    if (b.x - 4 < 0 || b.x + 4 > canvas.width) {
+      b.vx *= -1;
+      b.x = Math.max(5, Math.min(canvas.width - 5, b.x));
+      bounced = true;
+    }
+    if (b.y - 4 < 0 || b.y + 4 > canvas.height) {
+      b.vy *= -1;
+      b.y = Math.max(5, Math.min(canvas.height - 5, b.y));
+      bounced = true;
+    }
+
+    for (const w of walls) {
+      if (circleRectCollide(b.x, b.y, 4, w)) {
+        const prevX = b.x - b.vx;
+        if (prevX + 4 <= w.x || prevX - 4 >= w.x + w.w) {
+          b.vx *= -1;
+        } else {
+          b.vy *= -1;
+        }
+        bounced = true;
+        break;
+      }
+    }
+
+    if (bounced) {
+      b.bounces++;
+      playBeep(680, 'triangle', 0.04, 0.05);
+      if (b.bounces > b.maxBounces) {
+        bullets.splice(i, 1);
+        continue;
+      }
+    }
+
+    // Попадание по танкам (своя пуля не убивает сразу при выстреле)
+    if (!roundPause) {
+      if (b.owner !== 1 && Math.hypot(b.x - p1.x, b.y - p1.y) < tankRadius + 3) {
+        score2++;
+        document.getElementById('s2').textContent = score2;
+        spawnExplosion(p1.x, p1.y, '#4da6ff');
+        playBeep(130, 'sawtooth', 0.35, 0.16);
+        roundPause = true;
+        winnerText = 'КРАСНЫЙ ПОБЕДИЛ!';
+        bullets.splice(i, 1);
+        setTimeout(spawnTanks, 1400);
+        continue;
+      }
+      if (b.owner !== 2 && Math.hypot(b.x - p2.x, b.y - p2.y) < tankRadius + 3) {
+        score1++;
+        document.getElementById('s1').textContent = score1;
+        spawnExplosion(p2.x, p2.y, '#ff5c5c');
+        playBeep(130, 'sawtooth', 0.35, 0.16);
+        roundPause = true;
+        winnerText = 'СИНИЙ ПОБЕДИЛ!';
+        bullets.splice(i, 1);
+        setTimeout(spawnTanks, 1400);
+        continue;
+      }
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.life--;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function drawTank(t) {
+  ctx.save();
+  ctx.translate(t.x, t.y);
+  ctx.rotate(t.angle);
+
+  // Корпус
+  ctx.fillStyle = t.color;
+  ctx.fillRect(-16, -13, 32, 26);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-16, -13, 32, 26);
+
+  // Гусеницы
+  ctx.fillStyle = '#222';
+  ctx.fillRect(-15, -16, 30, 4);
+  ctx.fillRect(-15, 12, 30, 4);
+
+  // Башня и дуло
+  ctx.fillStyle = t.turret;
+  ctx.fillRect(0, -3.5, 22, 7);
+  ctx.beginPath();
+  ctx.arc(0, 0, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function draw() {
+  ctx.fillStyle = '#12151f';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Сетка фона
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  // Стены
+  walls.forEach(w => {
+    ctx.fillStyle = '#95a5a6';
+    ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.strokeStyle = '#ecf0f1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(w.x, w.y, w.w, w.h);
+  });
+
+  if (!roundPause || winnerText !== 'СИНИЙ ПОБЕДИЛ!') drawTank(p1);
+  if (!roundPause || winnerText !== 'КРАСНЫЙ ПОБЕДИЛ!') drawTank(p2);
+
+  // Пули
+  bullets.forEach(b => {
+    ctx.fillStyle = '#ffeaa7';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Частицы
+  particles.forEach(pt => {
+    ctx.fillStyle = pt.color;
+    ctx.globalAlpha = pt.life / 28;
+    ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+    ctx.globalAlpha = 1;
+  });
+
+  if (winnerText) {
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(0, canvas.height / 2 - 36, canvas.width, 72);
+    ctx.fillStyle = '#feca57';
+    ctx.font = 'bold 28px Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(winnerText, canvas.width / 2, canvas.height / 2 + 10);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+spawnTanks();
+loop();
+</script>
+</body>
+</html>

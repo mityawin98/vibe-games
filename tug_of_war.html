@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Битва Кликов — KOTIYNET Игры</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    background: #09070d;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  .top-bar {
+    width: 760px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .btn-back {
+    background: #feca57;
+    color: #111;
+    text-decoration: none;
+    font-weight: 800;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .arena {
+    width: 760px;
+    background: #14111d;
+    border: 2px solid #a29bfe;
+    border-radius: 18px;
+    padding: 36px 28px;
+    text-align: center;
+  }
+  .track {
+    width: 100%;
+    height: 36px;
+    background: #221d33;
+    border-radius: 999px;
+    position: relative;
+    overflow: hidden;
+    margin: 28px 0;
+    border: 2px solid rgba(255,255,255,0.15);
+  }
+  .bar-blue {
+    height: 100%;
+    width: 50%;
+    background: linear-gradient(90deg, #2e86de, #54a0ff);
+    transition: width 0.06s linear;
+  }
+  .marker {
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    width: 12px;
+    height: 44px;
+    background: #feca57;
+    transform: translateX(-50%);
+    box-shadow: 0 0 12px #feca57;
+  }
+  .keys-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 18px;
+    font-weight: bold;
+  }
+  .key-cap {
+    display: inline-block;
+    background: #2f3542;
+    border-bottom: 4px solid #1e272e;
+    padding: 6px 16px;
+    border-radius: 8px;
+    color: #feca57;
+  }
+  #winnerMsg {
+    font-size: 24px;
+    font-weight: 900;
+    color: #2ecc71;
+    min-height: 34px;
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="btn-back">⬅ В меню (index.html)</a>
+  <div style="font-size:20px;font-weight:800;">Счёт: <span id="s1" style="color:#54a0ff">0</span> : <span id="s2" style="color:#ff6b6b">0</span></div>
+  <button class="btn-back" style="border:none;cursor:pointer;background:#dfe6e9;" onclick="resetRound()">Сброс раунда</button>
+</div>
+
+<div class="arena">
+  <h2>⚡ Перетягивание энерго-каната!</h2>
+  <p style="color:#b2bec3">Нажимайте свою клавишу как можно быстрее (зажатие не засчитывается)</p>
+
+  <div class="track">
+    <div class="bar-blue" id="barBlue"></div>
+    <div class="marker" id="marker"></div>
+  </div>
+
+  <div class="keys-row">
+    <div>🔵 Игрок 1: жми <span class="key-cap">A</span></div>
+    <div>🔴 Игрок 2: жми <span class="key-cap">L</span></div>
+  </div>
+
+  <div id="winnerMsg"></div>
+</div>
+
+<script>
+let pos = 50; // 0 = победа красного, 100 = победа синего
+let s1 = 0, s2 = 0;
+let locked = false;
+
+function updateBar() {
+  document.getElementById('barBlue').style.width = pos + '%';
+  document.getElementById('marker').style.left = pos + '%';
+}
+
+function resetRound() {
+  pos = 50;
+  locked = false;
+  document.getElementById('winnerMsg').textContent = '';
+  updateBar();
+}
+
+window.addEventListener('keydown', e => {
+  if (e.repeat || locked) return;
+
+  if (e.code === 'KeyA') {
+    pos = Math.min(100, pos + 3.5);
+    updateBar();
+    if (pos >= 100) {
+      locked = true;
+      s1++;
+      document.getElementById('s1').textContent = s1;
+      document.getElementById('winnerMsg').textContent = '🎉 Победил Синий игрок (A)!';
+      setTimeout(resetRound, 1500);
+    }
+  } else if (e.code === 'KeyL') {
+    pos = Math.max(0, pos - 3.5);
+    updateBar();
+    if (pos <= 0) {
+      locked = true;
+      s2++;
+      document.getElementById('s2').textContent = s2;
+      document.getElementById('winnerMsg').textContent = '🎉 Победил Красный игрок (L)!';
+      setTimeout(resetRound, 1500);
+    }
+  }
+});
+</script>
+</body>
+</html>

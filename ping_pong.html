@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>КотоПонг 2X — KOTIYNET Игры</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    background: #09070d;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  .top-bar {
+    width: 800px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .btn-back {
+    background: #feca57;
+    color: #111;
+    text-decoration: none;
+    font-weight: 800;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .score {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 3px;
+  }
+  canvas {
+    background: #14111d;
+    border: 2px solid #6c5ce7;
+    border-radius: 14px;
+    box-shadow: 0 0 25px rgba(108, 92, 231, 0.35);
+  }
+  .hint {
+    margin-top: 10px;
+    color: #b2bec3;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="index.html" class="btn-back">⬅ В меню (index.html)</a>
+  <div class="score"><span style="color:#54a0ff" id="s1">0</span> : <span style="color:#ff6b6b" id="s2">0</span></div>
+  <button class="btn-back" style="border:none;cursor:pointer;background:#dfe6e9;" onclick="resetGame()">Заново</button>
+</div>
+
+<canvas id="pong" width="800" height="450"></canvas>
+<div class="hint">Игрок 1 (слева): <b>W / S</b> &nbsp;|&nbsp; Игрок 2 (справа): <b>Стрелки Вверх / Вниз</b></div>
+
+<script>
+const canvas = document.getElementById('pong');
+const ctx = canvas.getContext('2d');
+
+let s1 = 0, s2 = 0;
+const padW = 14, padH = 95;
+let p1Y = 177, p2Y = 177;
+let ball = { x: 400, y: 225, vx: 5, vy: 3.5, r: 9 };
+const keys = {};
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+function resetBall(dir) {
+  ball.x = 400;
+  ball.y = 225;
+  ball.vx = 5 * dir;
+  ball.vy = (Math.random() * 5 - 2.5);
+}
+
+function resetGame() {
+  s1 = 0; s2 = 0;
+  document.getElementById('s1').textContent = '0';
+  document.getElementById('s2').textContent = '0';
+  resetBall(1);
+}
+
+function update() {
+  if (keys['KeyW']) p1Y = Math.max(0, p1Y - 6.5);
+  if (keys['KeyS']) p1Y = Math.min(canvas.height - padH, p1Y + 6.5);
+  if (keys['ArrowUp']) p2Y = Math.max(0, p2Y - 6.5);
+  if (keys['ArrowDown']) p2Y = Math.min(canvas.height - padH, p2Y + 6.5);
+
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+
+  if (ball.y - ball.r < 0 || ball.y + ball.r > canvas.height) ball.vy *= -1;
+
+  if (ball.x - ball.r < 24 + padW && ball.y > p1Y && ball.y < p1Y + padH && ball.vx < 0) {
+    ball.vx = Math.min(13, -ball.vx * 1.07);
+    ball.vy += ((ball.y - (p1Y + padH / 2)) / (padH / 2)) * 2.5;
+  }
+
+  if (ball.x + ball.r > canvas.width - 24 - padW && ball.y > p2Y && ball.y < p2Y + padH && ball.vx > 0) {
+    ball.vx = Math.max(-13, -ball.vx * 1.07);
+    ball.vy += ((ball.y - (p2Y + padH / 2)) / (padH / 2)) * 2.5;
+  }
+
+  if (ball.x < 0) {
+    s2++;
+    document.getElementById('s2').textContent = s2;
+    resetBall(1);
+  }
+  if (ball.x > canvas.width) {
+    s1++;
+    document.getElementById('s1').textContent = s1;
+    resetBall(-1);
+  }
+}
+
+function draw() {
+  ctx.fillStyle = '#14111d';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.setLineDash([8, 8]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.beginPath();
+  ctx.moveTo(400, 0); ctx.lineTo(400, 450);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#54a0ff';
+  ctx.fillRect(24, p1Y, padW, padH);
+
+  ctx.fillStyle = '#ff6b6b';
+  ctx.fillRect(canvas.width - 24 - padW, p2Y, padW, padH);
+
+  ctx.fillStyle = '#feca57';
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
