@@ -1,699 +1,541 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VIBE GAMES — Игровой портал</title>
-<style>
-  :root {
-    --bg-dark: #090414;
-    --bg-mid: #1a0836;
-    --neon-pink: #ff2a85;
-    --neon-cyan: #00f3ff;
-    --neon-gold: #ffd700;
-    --neon-purple: #b537f2;
-    --card-bg: rgba(20, 10, 42, 0.88);
-    --text-main: #f4f1ff;
-    --text-muted: #a79bc2;
-  }
-
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-
-  body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: var(--bg-dark);
-    color: var(--text-main);
-    min-height: 100vh;
-    overflow-x: hidden;
-    position: relative;
-  }
-
-  .sunset-bg {
-    position: fixed;
-    inset: 0;
-    z-index: -2;
-    background: linear-gradient(180deg, #070312 0%, #190934 45%, #3d0f47 75%, #120624 100%);
-  }
-
-  .retro-grid {
-    position: fixed;
-    bottom: 0;
-    left: -50%;
-    width: 200%;
-    height: 42vh;
-    z-index: -1;
-    background-image:
-      linear-gradient(to right, rgba(255, 42, 133, 0.25) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(0, 243, 255, 0.25) 1px, transparent 1px);
-    background-size: 50px 35px;
-    transform: perspective(380px) rotateX(62deg);
-    transform-origin: bottom center;
-    pointer-events: none;
-  }
-
-  .container {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 24px 20px 60px;
-  }
-
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 18px 24px;
-    background: rgba(16, 8, 36, 0.85);
-    border: 2px solid var(--neon-pink);
-    border-radius: 16px;
-    box-shadow: 0 0 22px rgba(255, 42, 133, 0.35), inset 0 0 14px rgba(0, 243, 255, 0.15);
-    margin-bottom: 24px;
-  }
-
-  .brand h1 {
-    font-size: 2.1rem;
-    font-weight: 900;
-    letter-spacing: 2px;
-    font-style: italic;
-    color: var(--neon-cyan);
-    text-shadow: 0 0 10px rgba(0, 243, 255, 0.7), 2px 2px 0 var(--neon-pink);
-  }
-
-  .brand p {
-    font-size: 0.88rem;
-    color: var(--neon-pink);
-    margin-top: 4px;
-    font-weight: 600;
-  }
-
-  .header-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .online-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: rgba(0, 243, 255, 0.12);
-    border: 1px solid var(--neon-cyan);
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--neon-cyan);
-  }
-
-  .online-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #00ff88;
-    box-shadow: 0 0 8px #00ff88;
-  }
-
-  .btn {
-    cursor: pointer;
-    border: none;
-    border-radius: 10px;
-    padding: 10px 16px;
-    font-size: 0.92rem;
-    font-weight: 700;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    text-decoration: none;
-  }
-
-  .btn:hover {
-    transform: translateY(-2px);
-    filter: brightness(1.1);
-  }
-
-  .btn:active {
-    transform: translateY(0);
-  }
-
-  .btn-invite {
-    background: rgba(25, 16, 52, 0.95);
-    color: var(--neon-cyan);
-    border: 1.5px solid var(--neon-cyan);
-    box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
-  }
-
-  .btn-submit {
-    background: linear-gradient(135deg, #ff2a85, #ff5e62);
-    color: #fff;
-    box-shadow: 0 0 16px rgba(255, 42, 133, 0.5);
-  }
-
-  .btn-gold {
-    background: linear-gradient(135deg, #ffd700, #ffaa00);
-    color: #140a26;
-    box-shadow: 0 0 14px rgba(255, 215, 0, 0.4);
-  }
-
-  .btn-play {
-    width: 100%;
-    background: linear-gradient(135deg, #ffd700, #ffb700);
-    color: #120724;
-    font-size: 1rem;
-    padding: 11px 16px;
-    box-shadow: 0 4px 14px rgba(255, 215, 0, 0.35);
-  }
-
-  .btn-small {
-    padding: 8px 12px;
-    font-size: 0.85rem;
-  }
-
-  .invite-banner {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background: linear-gradient(90deg, rgba(0, 243, 255, 0.2), rgba(255, 42, 133, 0.25));
-    border: 1.5px solid var(--neon-cyan);
-    border-radius: 12px;
-    padding: 14px 20px;
-    margin-bottom: 20px;
-  }
-
-  .invite-banner.show {
-    display: flex;
-  }
-
-  .nav-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 26px;
-  }
-
-  .tab-btn {
-    cursor: pointer;
-    padding: 9px 18px;
-    border-radius: 999px;
-    border: 1.5px solid rgba(181, 55, 242, 0.45);
-    background: rgba(20, 10, 42, 0.8);
-    color: var(--text-main);
-    font-weight: 700;
-    font-size: 0.9rem;
-    transition: all 0.2s;
-  }
-
-  .tab-btn.active,
-  .tab-btn:hover {
-    border-color: var(--neon-cyan);
-    background: rgba(0, 243, 255, 0.16);
-    color: var(--neon-cyan);
-    box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
-  }
-
-  .section-block {
-    margin-bottom: 38px;
-  }
-
-  .section-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .section-title {
-    font-size: 1.45rem;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .portal-creator {
-    font-size: 0.9rem;
-    color: var(--text-muted);
-  }
-
-  .portal-creator span {
-    color: var(--neon-gold);
-    font-weight: 700;
-  }
-
-  .games-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 20px;
-  }
-
-  .game-card {
-    background: var(--card-bg);
-    border: 1.5px solid rgba(181, 55, 242, 0.5);
-    border-radius: 16px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .game-card:hover {
-    transform: translateY(-4px);
-    border-color: var(--neon-cyan);
-    box-shadow: 0 10px 26px rgba(0, 243, 255, 0.22);
-  }
-
-  .card-cover {
-    height: 145px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    font-size: 3.6rem;
-    user-select: none;
-  }
-
-  .cover-badge {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: rgba(10, 5, 25, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    color: #fff;
-    font-size: 0.75rem;
-    font-weight: 700;
-    padding: 4px 9px;
-    border-radius: 8px;
-  }
-
-  .author-pill {
-    position: absolute;
-    bottom: 10px;
-    left: 10px;
-    background: rgba(10, 5, 25, 0.85);
-    border: 1px solid var(--neon-gold);
-    color: var(--neon-gold);
-    font-size: 0.76rem;
-    font-weight: 700;
-    padding: 3px 9px;
-    border-radius: 8px;
-  }
-
-  .card-body {
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    gap: 10px;
-  }
-
-  .card-title {
-    font-size: 1.18rem;
-    font-weight: 800;
-    color: #fff;
-  }
-
-  .card-author-line {
-    font-size: 0.82rem;
-    color: var(--neon-gold);
-    font-weight: 600;
-  }
-
-  .card-desc {
-    font-size: 0.88rem;
-    color: var(--text-muted);
-    line-height: 1.4;
-    flex: 1;
-  }
-
-  .card-footer {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 6px;
-  }
-
-  .card-meta-row {
-    display: flex;
-    gap: 8px;
-  }
-
-  .like-btn,
-  .share-card-btn {
-    flex: 1;
-    cursor: pointer;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: var(--text-main);
-    border-radius: 8px;
-    padding: 7px 10px;
-    font-size: 0.84rem;
-    font-weight: 700;
-    transition: all 0.15s;
-  }
-
-  .like-btn:hover,
-  .share-card-btn:hover {
-    background: rgba(255, 42, 133, 0.22);
-    border-color: var(--neon-pink);
-  }
-
-  .like-btn.liked {
-    background: rgba(255, 42, 133, 0.32);
-    border-color: var(--neon-pink);
-    color: #ff85b8;
-  }
-
-  .community-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    background: rgba(20, 10, 42, 0.82);
-    border: 1px solid rgba(0, 243, 255, 0.35);
-    border-radius: 12px;
-    padding: 14px 18px;
-    margin-bottom: 18px;
-  }
-
-  .community-hint {
-    font-size: 0.86rem;
-    color: var(--text-muted);
-    line-height: 1.45;
-  }
-
-  .community-hint code {
-    color: var(--neon-cyan);
-    background: rgba(0, 243, 255, 0.12);
-    padding: 2px 6px;
-    border-radius: 5px;
-  }
-
-  .leaderboard-box {
-    background: var(--card-bg);
-    border: 1.5px solid rgba(255, 215, 0, 0.45);
-    border-radius: 16px;
-    padding: 20px;
-  }
-
-  .code-bullet-note {
-    background: rgba(255, 215, 0, 0.1);
-    border-left: 4px solid var(--neon-gold);
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-size: 0.88rem;
-    color: #ffe98a;
-    margin-bottom: 16px;
-  }
-
-  .lb-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .lb-filter {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  select, input[type="text"], input[type="number"], input[type="email"], textarea {
-    background: rgba(10, 5, 24, 0.92);
-    border: 1.5px solid rgba(181, 55, 242, 0.55);
-    color: #fff;
-    border-radius: 9px;
-    padding: 9px 12px;
-    font-size: 0.92rem;
-    outline: none;
-  }
-
-  select:focus, input:focus, textarea:focus {
-    border-color: var(--neon-cyan);
-  }
-
-  .lb-table-wrap {
-    overflow-x: auto;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: left;
-  }
-
-  th {
-    padding: 11px 12px;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--neon-cyan);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-  }
-
-  td {
-    padding: 12px;
-    font-size: 0.92rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  }
-
-  .empty-state {
-    text-align: center;
-    padding: 28px 16px;
-    color: var(--text-muted);
-    font-size: 0.94rem;
-  }
-
-  .modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    background: rgba(5, 2, 14, 0.84);
-    backdrop-filter: blur(5px);
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-  }
-
-  .modal-overlay.open {
-    display: flex;
-  }
-
-  .modal-card {
-    background: #14092b;
-    border: 2px solid var(--neon-pink);
-    border-radius: 16px;
-    max-width: 520px;
-    width: 100%;
-    max-height: 92vh;
-    overflow-y: auto;
-    padding: 24px;
-    box-shadow: 0 0 30px rgba(255, 42, 133, 0.45);
-  }
-
-  .modal-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-  }
-
-  .modal-top h3 {
-    font-size: 1.3rem;
-    color: var(--neon-cyan);
-  }
-
-  .close-modal {
-    cursor: pointer;
-    background: rgba(255, 255, 255, 0.1);
-    border: none;
-    color: #fff;
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    font-size: 1.1rem;
-    font-weight: 700;
-  }
-
-  .instruction-box {
-    background: rgba(0, 243, 255, 0.09);
-    border: 1px solid rgba(0, 243, 255, 0.35);
-    border-radius: 10px;
-    padding: 12px 14px;
-    font-size: 0.85rem;
-    color: #d7faff;
-    line-height: 1.45;
-    margin-bottom: 16px;
-  }
-
-  .instruction-box ul {
-    padding-left: 18px;
-    margin-top: 6px;
-  }
-
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 13px;
-  }
-
-  .form-group label {
-    font-size: 0.86rem;
-    font-weight: 700;
-    color: #e4dcff;
-  }
-
-  .file-drop {
-    border: 1.5px dashed var(--neon-cyan);
-    border-radius: 10px;
-    padding: 12px;
-    background: rgba(0, 243, 255, 0.05);
-  }
-
-  .modal-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 14px;
-  }
-
-  .toast {
-    position: fixed;
-    bottom: 22px;
-    right: 22px;
-    z-index: 2000;
-    background: #180c36;
-    border: 1.5px solid var(--neon-cyan);
-    color: #fff;
-    padding: 12px 18px;
-    border-radius: 12px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
-    font-weight: 700;
-    font-size: 0.9rem;
-    opacity: 0;
-    transform: translateY(15px);
-    pointer-events: none;
-    transition: all 0.25s ease;
-  }
-
-  .toast.show {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .hidden {
-    display: none !important;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIBE GAMES — Игровой портал</title>
+  <style>
+    :root {
+      --bg-dark: #090616;
+      --bg-panel: rgba(20, 14, 46, 0.88);
+      --neon-pink: #ff2a85;
+      --neon-cyan: #00f0ff;
+      --neon-gold: #ffd000;
+      --neon-purple: #9d4edd;
+      --text-main: #f4f4ff;
+      --text-muted: #a5a2c4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1d1042 0%, #090616 65%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 42, 133, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.12) 1px, transparent 1px);
+      background-size: 46px 46px;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 60px;
+    }
+
+    header {
+      background: linear-gradient(135deg, rgba(35, 16, 72, 0.94), rgba(14, 10, 34, 0.96));
+      border: 2px solid var(--neon-pink);
+      border-radius: 16px;
+      padding: 18px 24px;
+      box-shadow: 0 0 24px rgba(255, 42, 133, 0.35);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .logo-block h1 {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--neon-cyan);
+      text-shadow: 2px 2px 0 var(--neon-pink), 0 0 16px rgba(0, 240, 255, 0.6);
+    }
+
+    .logo-block p {
+      font-size: 0.88rem;
+      color: #ff77b7;
+      margin-top: 3px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-online {
+      background: rgba(0, 255, 157, 0.12);
+      border: 1px solid #00ff9d;
+      color: #7affca;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot-online {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #00ff9d;
+      box-shadow: 0 0 8px #00ff9d;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-cyan {
+      background: rgba(0, 240, 255, 0.15);
+      border: 1.5px solid var(--neon-cyan);
+      color: #d6fcff;
+    }
+
+    .btn-pink {
+      background: linear-gradient(90deg, #ff2a85, #ff5e62);
+      color: #fff;
+      box-shadow: 0 0 15px rgba(255, 42, 133, 0.45);
+    }
+
+    .btn-gold {
+      background: linear-gradient(90deg, #ffd000, #ff9900);
+      color: #161028;
+      box-shadow: 0 0 14px rgba(255, 208, 0, 0.4);
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .tab-btn {
+      background: rgba(25, 18, 56, 0.9);
+      border: 1.5px solid rgba(157, 78, 221, 0.5);
+      color: var(--text-main);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(90deg, rgba(0, 240, 255, 0.25), rgba(255, 42, 133, 0.25));
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 8px;
+    }
+
+    .section-header h2 {
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .creator-tag {
+      font-size: 0.86rem;
+      color: var(--neon-gold);
+      font-weight: 700;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 18px;
+      margin-bottom: 34px;
+    }
+
+    .game-card {
+      background: var(--bg-panel);
+      border: 1.5px solid rgba(0, 240, 255, 0.35);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--neon-pink);
+    }
+
+    .card-cover {
+      height: 132px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: 3.1rem;
+      user-select: none;
+    }
+
+    .author-pill {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      background: rgba(10, 7, 26, 0.84);
+      border: 1px solid var(--neon-gold);
+      color: var(--neon-gold);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .card-author-line {
+      font-size: 0.8rem;
+      color: var(--neon-cyan);
+      font-weight: 600;
+    }
+
+    .card-desc {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.38;
+      flex: 1;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .play-link {
+      flex: 1;
+      background: linear-gradient(90deg, #ffd000, #ffaa00);
+      color: #140e29;
+      font-weight: 800;
+      text-align: center;
+      padding: 9px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.92rem;
+    }
+
+    .play-link:hover {
+      filter: brightness(1.08);
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .icon-btn.liked {
+      border-color: var(--neon-pink);
+      background: rgba(255, 42, 133, 0.22);
+      color: #ff85b8;
+    }
+
+    .community-banner {
+      background: rgba(22, 15, 52, 0.92);
+      border: 1px solid rgba(255, 208, 0, 0.45);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .community-banner code {
+      background: rgba(0, 240, 255, 0.14);
+      color: var(--neon-cyan);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .leaderboard-box {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--neon-purple);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .code-bullet-note {
+      background: rgba(255, 208, 0, 0.1);
+      border: 1px solid var(--neon-gold);
+      color: #ffe985;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+
+    .lb-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    select, input, textarea {
+      background: #120c2b;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.9rem;
+    }
+
+    th {
+      color: var(--neon-cyan);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 3, 15, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #160f36;
+      border: 2px solid var(--neon-pink);
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 0 30px rgba(255, 42, 133, 0.45);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .close-modal {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 0.86rem;
+      color: #d6d3f0;
+      font-weight: 600;
+    }
+
+    .instruction-box {
+      background: rgba(0, 240, 255, 0.09);
+      border-left: 3px solid var(--neon-cyan);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      color: #d8f8ff;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1b1242;
+      border: 1.5px solid var(--neon-cyan);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+      z-index: 1200;
+      display: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
 </head>
 <body>
-
-<div class="sunset-bg"></div>
-<div class="retro-grid"></div>
-
-<div class="container">
-  <header>
-    <div class="brand">
-      <h1>VIBE GAMES</h1>
-      <p>Браузерные мини-игры на двоих и для одного • Без рекламы</p>
-    </div>
-    <div class="header-actions">
-      <div class="online-pill" title="Игроки в сети и открытые вкладки">
-        <span class="online-dot"></span>
-        <span>В сети: <span id="onlineCount">1</span></span>
+  <div class="container">
+    <header>
+      <div class="logo-block">
+        <h1>VIBE GAMES</h1>
+        <p>Браузерные мини-игры на двоих и для одного • Без рекламы</p>
       </div>
-      <button type="button" class="btn btn-invite" id="btnInviteGlobal">🔗 Пригласить друга</button>
-      <button type="button" class="btn btn-submit" id="btnOpenSubmit">🎮 Предложить свою игру</button>
-    </div>
-  </header>
-
-  <div class="invite-banner" id="inviteBanner">
-    <div id="inviteText">🎉 Тебя пригласили сыграть на портале Vibe Games!</div>
-    <button type="button" class="btn btn-small btn-invite" id="btnCloseInvite">Понятно</button>
-  </div>
-
-  <nav class="nav-tabs">
-    <button type="button" class="tab-btn active" data-filter="all">🌐 Все игры</button>
-    <button type="button" class="tab-btn" data-filter="official">🕹️ Основные игры</button>
-    <button type="button" class="tab-btn" data-filter="community">🌟 Игры сообщества</button>
-    <button type="button" class="tab-btn" data-filter="leaderboard">🏆 Доска лидеров</button>
-  </nav>
-
-  <!-- ОСНОВНЫЕ ИГРЫ -->
-  <section class="section-block" id="sectionOfficial">
-    <div class="section-header">
-      <h2 class="section-title">🕹️ Основные игры портала</h2>
-      <div class="portal-creator">Создатель портала: <span>@mityawin98</span></div>
-    </div>
-    <div class="games-grid" id="officialGrid"></div>
-  </section>
-
-  <!-- ИГРЫ СООБЩЕСТВА -->
-  <section class="section-block" id="sectionCommunity">
-    <div class="section-header">
-      <h2 class="section-title">🌟 Игры сообщества</h2>
-      <span id="communityStatus" style="font-size:0.86rem; color: var(--neon-cyan);">Поиск игр...</span>
-    </div>
-
-    <div class="community-bar">
-      <div class="community-hint">
-        💡 Игры из папки <code>community_games/</code> загружаются автоматически с отметкой автора.<br>
-        Совет: назови файл <code>НикАвтора__Название_игры.html</code> (через два подчёркивания), чтобы ник сразу появился на карточке!
+      <div class="header-actions">
+        <span class="badge-online"><span class="dot-online"></span> В сети: <span id="onlineCount">1</span></span>
+        <button type="button" class="btn btn-cyan" id="btnInviteGlobal">🔗 Пригласить друга</button>
+        <button type="button" class="btn btn-pink" id="btnOpenSubmit">🎮 Предложить свою игру</button>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <input type="file" id="folderPicker" webkitdirectory directory multiple style="display:none;">
-        <button type="button" class="btn btn-invite btn-small" id="btnPickFolder">📂 Открыть папку с ПК</button>
-      </div>
+    </header>
+
+    <div class="nav-tabs">
+      <button type="button" class="tab-btn active" data-tab="all">🌐 Все игры</button>
+      <button type="button" class="tab-btn" data-tab="main">🕹️ Основные игры</button>
+      <button type="button" class="tab-btn" data-tab="community">🌟 Игры сообщества</button>
+      <button type="button" class="tab-btn" data-tab="leaders">🏆 Доска лидеров</button>
     </div>
 
-    <div class="games-grid" id="communityGrid"></div>
-  </section>
-
-  <!-- ДОСКА ЛИДЕРОВ -->
-  <section class="section-block" id="sectionLeaderboard">
-    <div class="section-header">
-      <h2 class="section-title">🏆 Общая доска лидеров (P2P Online)</h2>
-      <span id="p2pStatus" style="font-size:0.84rem; color: var(--neon-cyan);">Локальный + онлайн режим</span>
-    </div>
-
-    <div class="leaderboard-box">
-      <div class="code-bullet-note">
-        🤖 <strong>Code Bullet</strong>, пожалуйста, не пиши нейросеть для прохождения этих игр и не занимай все максимальные места в таблице — дай людям поиграть честно!
+    <section id="secMain">
+      <div class="section-header">
+        <h2>🕹️ Основные игры портала</h2>
+        <span class="creator-tag">Создатель портала: @mityawin98</span>
       </div>
+      <div class="games-grid" id="mainGamesGrid"></div>
+    </section>
 
-      <div class="lb-controls">
-        <div class="lb-filter">
-          <label for="lbGameFilter" style="font-weight:700; font-size:0.9rem;">Игра:</label>
-          <select id="lbGameFilter">
-            <option value="all">Все игры</option>
-            <option value="Дуэль Танков">Дуэль Танков</option>
-            <option value="КотоПонг 2X">КотоПонг 2X</option>
-            <option value="Битва Кликов">Битва Кликов</option>
-            <option value="Неоновый Сапёр">Неоновый Сапёр</option>
-            <option value="Игра сообщества">Игра сообщества</option>
-          </select>
+    <section id="secCommunity">
+      <div class="section-header">
+        <h2>🌟 Игры сообщества</h2>
+        <span class="creator-tag" id="communityStatus">Автопоиск игр...</span>
+      </div>
+      <div class="community-banner">
+        <div>
+          💡 Игры из папки <code>community_games/</code> загружаются автоматически с отметкой автора.<br />
+          Совет: назови файл <code>НикАвтора__Название_игры.html</code> (через два подчёркивания), чтобы ник сразу появился на карточке!
         </div>
-        <button type="button" class="btn btn-gold" id="btnOpenRecord">+ Записать результат</button>
+        <label class="btn btn-cyan" style="cursor:pointer;">
+          📂 Открыть папку с ПК
+          <input type="file" id="localFolderInput" webkitdirectory directory multiple style="display:none;" />
+        </label>
       </div>
+      <div class="games-grid" id="communityGamesGrid"></div>
+    </section>
 
-      <div class="lb-table-wrap">
+    <section id="secLeaders">
+      <div class="section-header">
+        <h2>🏆 Общая доска лидеров</h2>
+        <span class="creator-tag" id="syncStatus">Сохраняется в браузере</span>
+      </div>
+      <div class="leaderboard-box">
+        <div class="code-bullet-note">
+          🤖 <strong>Code Bullet</strong>, пожалуйста, не пиши нейросеть для прохождения этих игр и не занимай все максимальные места в таблице — дай людям поиграть честно!
+        </div>
+        <div class="lb-controls">
+          <div>
+            <label for="filterGameSelect">Игра: </label>
+            <select id="filterGameSelect">
+              <option value="all">Все игры</option>
+              <option value="Дуэль Танков">Дуэль Танков</option>
+              <option value="КотоПонг 2X">КотоПонг 2X</option>
+              <option value="Битва Кликов">Битва Кликов</option>
+              <option value="Неоновый Сапёр">Неоновый Сапёр</option>
+              <option value="Игры сообщества">Игры сообщества</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-gold" id="btnOpenScore">+ Записать результат</button>
+        </div>
         <table>
           <thead>
             <tr>
@@ -704,706 +546,598 @@
               <th>Очки</th>
             </tr>
           </thead>
-          <tbody id="lbBody"></tbody>
+          <tbody id="leaderboardBody"></tbody>
         </table>
       </div>
-    </div>
-  </section>
-</div>
-
-<!-- МОДАЛЬНОЕ ОКНО: ПРЕДЛОЖИТЬ ИГРУ -->
-<div class="modal-overlay" id="submitModal">
-  <div class="modal-card">
-    <div class="modal-top">
-      <h3>🎮 Предложить свою игру</h3>
-      <button type="button" class="close-modal" id="closeSubmitModal">✕</button>
-    </div>
-
-    <div class="instruction-box">
-      <strong>Как добавить свою игру на Vibe Games:</strong>
-      <ul>
-        <li>Поддерживаются <strong>только файлы формата .html</strong> (вся игра в одном файле, работающая без интернета).</li>
-        <li>Укажи свой никнейм — он появится на карточке игры в разделе «Игры сообщества».</li>
-        <li>Нажми «Отправить на почту» и прикрепи свой <code>.html</code> файл скрепкой в письме на <strong>mitka9486@gmail.com</strong>.</li>
-      </ul>
-    </div>
-
-    <form id="submitGameForm">
-      <div class="form-group">
-        <label for="authorNick">Твой никнейм (создателя) *</label>
-        <input type="text" id="authorNick" placeholder="Например: CyberFox" required>
-      </div>
-
-      <div class="form-group">
-        <label for="gameTitleInput">Название игры *</label>
-        <input type="text" id="gameTitleInput" placeholder="Например: Космический Гонщик" required>
-      </div>
-
-      <div class="form-group">
-        <label for="authorEmail">Твой адрес почты (необязательно, если хочешь ответ)</label>
-        <input type="email" id="authorEmail" placeholder="name@example.com">
-      </div>
-
-      <div class="form-group">
-        <label for="gameDescInput">Краткое описание и управление *</label>
-        <textarea id="gameDescInput" rows="2" placeholder="Управление: W/S и Стрелки. Кто первый наберет 10 очков!" required></textarea>
-      </div>
-
-      <div class="form-group">
-        <label for="gameFileInput">Выбери файл игры (только .html) *</label>
-        <div class="file-drop">
-          <input type="file" id="gameFileInput" accept=".html,text/html" required>
-        </div>
-      </div>
-
-      <div class="modal-actions">
-        <button type="button" class="btn btn-invite btn-small" id="btnTestLocalGame">🚀 Проверить игру в браузере</button>
-        <button type="submit" class="btn btn-submit" style="flex:1;">✉️ Отправить напрямую на почту</button>
-      </div>
-
-      <div id="directMailFallback" class="hidden" style="margin-top:14px; padding:12px; border-radius:10px; background:rgba(255,215,0,0.12); border:1px solid var(--neon-gold); font-size:0.85rem;">
-        <p style="margin-bottom:8px;">Если почтовая программа не открылась автоматически, нажми кнопку ниже для отправки через браузерный Gmail (не забудь прикрепить файл <strong><span id="chosenFileName"></span></strong>):</p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <a id="gmailWebLink" href="#" target="_blank" rel="noopener" class="btn btn-gold btn-small">Открыть в Gmail</a>
-          <button type="button" class="btn btn-invite btn-small" id="btnCopyEmail">Скопировать mitka9486@gmail.com</button>
-        </div>
-      </div>
-    </form>
+    </section>
   </div>
-</div>
 
-<!-- МОДАЛЬНОЕ ОКНО: ЗАПИСАТЬ РЕЗУЛЬТАТ -->
-<div class="modal-overlay" id="recordModal">
-  <div class="modal-card">
-    <div class="modal-top">
-      <h3>🏆 Записать рекорд в таблицу</h3>
-      <button type="button" class="close-modal" id="closeRecordModal">✕</button>
-    </div>
-
-    <form id="recordForm">
-      <div class="form-group">
-        <label for="recPlayer">Никнейм игрока *</label>
-        <input type="text" id="recPlayer" placeholder="Введи свой ник" required>
+  <!-- Модальное окно: Предложить свою игру -->
+  <div class="modal-backdrop" id="modalSubmit">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🎮 Предложить свою игру</h3>
+        <button type="button" class="close-modal" data-close="modalSubmit">&times;</button>
       </div>
-
+      <div class="instruction-box">
+        <strong>Инструкция для создателя:</strong><br />
+        1. Поддерживаются <strong>только .html файлы</strong> (один файл, который работает прямо в браузере).<br />
+        2. Укажи свой никнейм и управление, чтобы мы подписали тебя как автора.<br />
+        3. Нажми кнопку отправки — откроется готовое письмо на <strong>mitka9486@gmail.com</strong>, останется только прикрепить выбранный .html файл скрепкой!
+      </div>
       <div class="form-group">
-        <label for="recGame">Игра *</label>
-        <select id="recGame">
+        <label>Твой никнейм (автор игры) *</label>
+        <input type="text" id="subAuthor" placeholder="Например: CyberFox" />
+      </div>
+      <div class="form-group">
+        <label>Название игры и управление *</label>
+        <input type="text" id="subTitle" placeholder="Например: Космо-гонка (W/S и Стрелки)" />
+      </div>
+      <div class="form-group">
+        <label>Твой адрес почты (необязательно, если хочешь получить ответ)</label>
+        <input type="email" id="subEmail" placeholder="example@mail.ru" />
+      </div>
+      <div class="form-group">
+        <label>Выбери файл игры (только .html) *</label>
+        <input type="file" id="subFile" accept=".html,text/html" />
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-pink" id="btnSendMail">✉️ Отправить напрямую на почту</button>
+        <button type="button" class="btn btn-cyan" id="btnOpenGmail">🌐 Открыть сразу в веб-Gmail</button>
+        <button type="button" class="btn btn-gold" id="btnPreviewGame">🚀 Проверить свою игру в браузере</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Записать результат -->
+  <div class="modal-backdrop" id="modalScore">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🏆 Записать результат</h3>
+        <button type="button" class="close-modal" data-close="modalScore">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Никнейм игрока *</label>
+        <input type="text" id="scorePlayer" placeholder="Введи никнейм" />
+      </div>
+      <div class="form-group">
+        <label>Игра *</label>
+        <select id="scoreGame">
           <option value="Дуэль Танков">Дуэль Танков</option>
           <option value="КотоПонг 2X">КотоПонг 2X</option>
           <option value="Битва Кликов">Битва Кликов</option>
           <option value="Неоновый Сапёр">Неоновый Сапёр</option>
-          <option value="Игра сообщества">Игра сообщества</option>
+          <option value="Игры сообщества">Игры сообщества</option>
         </select>
       </div>
-
       <div class="form-group">
-        <label for="recScore">Очки (число) *</label>
-        <input type="number" id="recScore" placeholder="Например: 1500" required>
+        <label>Очки (число) *</label>
+        <input type="number" id="scorePoints" placeholder="Например: 150" />
       </div>
-
       <div class="form-group">
-        <label for="recNote">Комментарий (необязательно)</label>
-        <input type="text" id="recNote" placeholder="Например: Победа 5:2 или Прошёл на 100%">
+        <label>Комментарий (необязательно)</label>
+        <input type="text" id="scoreComment" placeholder="Например: Победа 5:2" />
       </div>
-
-      <button type="submit" class="btn btn-gold" style="width:100%;">Сохранить и отправить в таблицу</button>
-    </form>
+      <button type="button" class="btn btn-gold" id="btnSaveScore" style="width:100%; margin-top:10px;">Сохранить в таблицу</button>
+    </div>
   </div>
-</div>
 
-<div class="toast" id="toast">Скопировано!</div>
+  <div class="toast" id="toastBox"></div>
 
-<script>
-(function() {
-  const OFFICIAL_GAMES = [
-    {
-      id: "tank_duel",
-      title: "Дуэль Танков",
-      author: "@mityawin98",
-      mode: "2 игрока",
-      file: "tank_duel.html",
-      icon: "🚜",
-      gradient: "linear-gradient(135deg, #1b2845 0%, #274060 50%, #ff2a85 100%)",
-      desc: "Танковые бои на одной клавиатуре с рикошетами от стен и удобным управлением."
-    },
-    {
-      id: "ping_pong",
-      title: "КотоПонг 2X",
-      author: "@mityawin98",
-      mode: "2 игрока",
-      file: "ping_pong.html",
-      icon: "🏓",
-      gradient: "linear-gradient(135deg, #0f2027 0%, #2c5364 50%, #00f3ff 100%)",
-      desc: "Скоростной неоновый пинг-понг на двоих. С каждым ударом мяч летит быстрее!"
-    },
-    {
-      id: "tug_of_war",
-      title: "Битва Кликов",
-      author: "@mityawin98",
-      mode: "2 игрока",
-      file: "tug_of_war.html",
-      icon: "⚡",
-      gradient: "linear-gradient(135deg, #2b0938 0%, #6a11cb 50%, #ff2a85 100%)",
-      desc: "Перетягивание энергетического каната: жми свою клавишу быстрее соперника!"
-    },
-    {
-      id: "minesweeper",
-      title: "Неоновый Сапёр",
-      author: "@mityawin98",
-      mode: "1 игрок",
-      file: "minesweeper.html",
-      icon: "💣",
-      gradient: "linear-gradient(135deg, #141e30 0%, #243b55 55%, #ffd700 100%)",
-      desc: "Классический сапёр в кибер-стиле с 3 уровнями сложности и защитой первого хода."
-    }
-  ];
-
-  const FALLBACK_COMMUNITY = [
-    {
-      filename: "neon_jumper.html",
-      url: "community_games/neon_jumper.html"
-    },
-    {
-      filename: "neon_dash.html",
-      url: "community_games/neon_dash.html"
-    }
-  ];
-
-  const COVER_STYLES = [
-    { icon: "🚀", gradient: "linear-gradient(135deg, #1a0b3b, #ff2a85)" },
-    { icon: "👾", gradient: "linear-gradient(135deg, #0b2239, #00f3ff)" },
-    { icon: "⚡", gradient: "linear-gradient(135deg, #2b1055, #7597de)" },
-    { icon: "🔥", gradient: "linear-gradient(135deg, #3a0ca3, #f72585)" },
-    { icon: "🛸", gradient: "linear-gradient(135deg, #10002b, #5a189a)" },
-    { icon: "🎮", gradient: "linear-gradient(135deg, #03045e, #00b4d8)" }
-  ];
-
-  function showToast(msg) {
-    const el = document.getElementById("toast");
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add("show");
-    clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
-  }
-
-  function getLikes() {
-    try {
-      return JSON.parse(localStorage.getItem("vg_likes_v1") || "{}");
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function toggleLike(gameId) {
-    const likes = getLikes();
-    if (!likes[gameId]) {
-      likes[gameId] = { count: 1, liked: true };
-    } else if (likes[gameId].liked) {
-      likes[gameId].count = Math.max(0, likes[gameId].count - 1);
-      likes[gameId].liked = false;
-    } else {
-      likes[gameId].count += 1;
-      likes[gameId].liked = true;
-    }
-    localStorage.setItem("vg_likes_v1", JSON.stringify(likes));
-    return likes[gameId];
-  }
-
-  function copyInviteLink(gameName) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("invite", "1");
-    if (gameName) {
-      url.searchParams.set("game", gameName);
-    } else {
-      url.searchParams.delete("game");
-    }
-    const linkStr = url.toString();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(linkStr).then(() => {
-        showToast("🔗 Ссылка-приглашение скопирована!");
-      }).catch(() => {
-        prompt("Скопируй ссылку для друга:", linkStr);
-      });
-    } else {
-      prompt("Скопируй ссылку для друга:", linkStr);
-    }
-  }
-
-  function createGameCard(game) {
-    const likesData = getLikes()[game.id] || { count: 0, liked: false };
-    const card = document.createElement("article");
-    card.className = "game-card";
-
-    card.innerHTML = `
-      <div class="card-cover" style="background: ${game.gradient};">
-        <span class="cover-badge">${game.mode}</span>
-        <span>${game.icon}</span>
-        <span class="author-pill">👤 ${game.author}</span>
-      </div>
-      <div class="card-body">
-        <h3 class="card-title">${game.title}</h3>
-        <div class="card-author-line">✍️ Автор: ${game.author}</div>
-        <p class="card-desc">${game.desc}</p>
-        <div class="card-footer">
-          <a href="${game.file}" class="btn btn-play">Играть ▶</a>
-          <div class="card-meta-row">
-            <button type="button" class="like-btn ${likesData.liked ? "liked" : ""}" data-like="${game.id}">
-              ❤️ <span class="like-num">${likesData.count}</span>
-            </button>
-            <button type="button" class="share-card-btn" data-share="${game.title}">
-              🔗 Ссылка
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const likeBtn = card.querySelector(".like-btn");
-    likeBtn.addEventListener("click", () => {
-      const updated = toggleLike(game.id);
-      likeBtn.classList.toggle("liked", updated.liked);
-      likeBtn.querySelector(".like-num").textContent = updated.count;
-    });
-
-    const shareBtn = card.querySelector(".share-card-btn");
-    shareBtn.addEventListener("click", () => {
-      copyInviteLink(game.title);
-    });
-
-    return card;
-  }
-
-  function renderOfficialGames() {
-    const grid = document.getElementById("officialGrid");
-    if (!grid) return;
-    grid.innerHTML = "";
-    OFFICIAL_GAMES.forEach((g) => grid.appendChild(createGameCard(g)));
-  }
-
-  function parseCommunityFile(filename, url) {
-    const clean = filename.replace(/\.html$/i, "");
-    let author = "Участник сообщества";
-    let rawTitle = clean;
-
-    if (clean.includes("__")) {
-      const parts = clean.split("__");
-      author = parts[0].replace(/_/g, " ").trim() || author;
-      rawTitle = parts.slice(1).join(" ").replace(/_/g, " ").trim() || clean;
-    } else if (/_by_/i.test(clean)) {
-      const parts = clean.split(/_by_/i);
-      rawTitle = parts[0].replace(/_/g, " ").trim();
-      author = parts[1].replace(/_/g, " ").trim() || author;
-    } else {
-      rawTitle = clean.replace(/[_-]+/g, " ").trim();
-      if (filename.toLowerCase() === "neon_jumper.html") author = "@mityawin98 (Пример)";
-      if (filename.toLowerCase() === "neon_dash.html") author = "@mityawin98 (Пример)";
-    }
-
-    const title = rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
-    let hash = 0;
-    for (let i = 0; i < filename.length; i++) {
-      hash = (hash * 31 + filename.charCodeAt(i)) >>> 0;
-    }
-    const style = COVER_STYLES[hash % COVER_STYLES.length];
-
-    return {
-      id: "comm_" + clean.toLowerCase().replace(/[^a-z0-9а-яё]/gi, "_"),
-      title: title,
-      author: author,
-      mode: "Сообщество",
-      file: url,
-      icon: style.icon,
-      gradient: style.gradient,
-      desc: "HTML-игра из папки community_games. Нажми «Играть», чтобы запустить!"
-    };
-  }
-
-  function renderCommunityList(items, statusText) {
-    const grid = document.getElementById("communityGrid");
-    const statusEl = document.getElementById("communityStatus");
-    if (statusEl && statusText) statusEl.textContent = statusText;
-    if (!grid) return;
-
-    grid.innerHTML = "";
-    if (!items || items.length === 0) {
-      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">В папке community_games пока нет .html игр. Предложи свою первой!</div>';
-      return;
-    }
-
-    items.forEach((item) => {
-      const gameObj = parseCommunityFile(item.filename, item.url);
-      grid.appendChild(createGameCard(gameObj));
-    });
-  }
-
-  async function loadCommunityGames() {
-    const host = window.location.hostname;
-    const pathParts = window.location.pathname.split("/").filter(Boolean);
-
-    if (host.endsWith("github.io") && pathParts.length >= 1) {
-      const owner = host.split(".")[0];
-      const repo = pathParts[0];
-      const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/community_games`;
-
-      try {
-        const resp = await fetch(apiUrl);
-        if (resp.ok) {
-          const data = await resp.json();
-          if (Array.isArray(data)) {
-            const htmlFiles = data
-              .filter((f) => f.type === "file" && /\.html$/i.test(f.name))
-              .map((f) => ({
-                filename: f.name,
-                url: `community_games/${encodeURIComponent(f.name)}`
-              }));
-            renderCommunityList(htmlFiles, `Найдено игр: ${htmlFiles.length}`);
-            return;
-          }
+  <script>
+    (function () {
+      var MAIN_GAMES = [
+        {
+          id: "tank_duel",
+          title: "Дуэль Танков",
+          author: "@mityawin98",
+          file: "tank_duel.html",
+          icon: "🚜",
+          gradient: "linear-gradient(135deg, #1b4332, #081c15)",
+          desc: "Танковые бои на двоих за одной клавиатурой с рикошетами снарядов и 3 аренами."
+        },
+        {
+          id: "ping_pong",
+          title: "КотоПонг 2X",
+          author: "@mityawin98",
+          file: "ping_pong.html",
+          icon: "🏓",
+          gradient: "linear-gradient(135deg, #3a0ca3, #f72585)",
+          desc: "Быстрый неоновый пинг-понг на двоих с ускорением мяча и ретро-звуками."
+        },
+        {
+          id: "tug_of_war",
+          title: "Битва Кликов",
+          author: "@mityawin98",
+          file: "tug_of_war.html",
+          icon: "⚡",
+          gradient: "linear-gradient(135deg, #7209b7, #4361ee)",
+          desc: "Перетягивание каната на скорость нажатия клавиш — проверь реакцию с другом!"
+        },
+        {
+          id: "minesweeper",
+          title: "Неоновый Сапёр",
+          author: "@mityawin98",
+          file: "minesweeper.html",
+          icon: "💣",
+          gradient: "linear-gradient(135deg, #0077b6, #03045e)",
+          desc: "Классический сапёр в кибер-стиле с 3 уровнями сложности и таймером."
         }
-      } catch (err) {
-        console.warn("GitHub API fallback:", err);
-      }
-    }
+      ];
 
-    renderCommunityList(FALLBACK_COMMUNITY, `Игр в каталоге: ${FALLBACK_COMMUNITY.length}`);
-  }
+      var FALLBACK_COMMUNITY = [
+        { file: "community_games/neon_jumper.html", name: "neon_jumper.html" },
+        { file: "community_games/neon_dash.html", name: "neon_dash.html" }
+      ];
 
-  // Обработка выбора папки на ПК
-  const folderPicker = document.getElementById("folderPicker");
-  const btnPickFolder = document.getElementById("btnPickFolder");
-  if (btnPickFolder && folderPicker) {
-    btnPickFolder.addEventListener("click", () => folderPicker.click());
-    folderPicker.addEventListener("change", (e) => {
-      const files = Array.from(e.target.files || []).filter((f) => /\.html$/i.test(f.name));
-      if (files.length === 0) {
-        showToast("В выбранной папке не найдено .html файлов");
-        return;
-      }
-      const localItems = files.map((f) => ({
-        filename: f.name,
-        url: URL.createObjectURL(f)
-      }));
-      renderCommunityList(localItems, `Открыто с ПК: ${localItems.length}`);
-      showToast(`✅ Загружено игр: ${localItems.length}`);
-    });
-  }
+      var COVERS = [
+        { icon: "🚀", gradient: "linear-gradient(135deg, #ff2a85, #560bad)" },
+        { icon: "👾", gradient: "linear-gradient(135deg, #00b4d8, #03045e)" },
+        { icon: "🔥", gradient: "linear-gradient(135deg, #f77f00, #d62828)" },
+        { icon: "⚡", gradient: "linear-gradient(135deg, #7209b7, #3a0ca3)" },
+        { icon: "🎮", gradient: "linear-gradient(135deg, #2ec4b6, #011627)" }
+      ];
 
-  // Навигация по вкладкам
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      const filter = btn.dataset.filter;
-
-      const sOff = document.getElementById("sectionOfficial");
-      const sCom = document.getElementById("sectionCommunity");
-      const sLb = document.getElementById("sectionLeaderboard");
-
-      if (filter === "all") {
-        sOff.classList.remove("hidden");
-        sCom.classList.remove("hidden");
-        sLb.classList.remove("hidden");
-      } else if (filter === "official") {
-        sOff.classList.remove("hidden");
-        sCom.classList.add("hidden");
-        sLb.classList.add("hidden");
-      } else if (filter === "community") {
-        sOff.classList.add("hidden");
-        sCom.classList.remove("hidden");
-        sLb.classList.add("hidden");
-      } else if (filter === "leaderboard") {
-        sOff.classList.add("hidden");
-        sCom.classList.add("hidden");
-        sLb.classList.remove("hidden");
-      }
-    });
-  });
-
-  // Приглашение друга
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get("invite")) {
-    const banner = document.getElementById("inviteBanner");
-    const textEl = document.getElementById("inviteText");
-    const invitedGame = urlParams.get("game");
-    if (invitedGame && textEl) {
-      textEl.textContent = `🎉 Друг приглашает тебя сыграть в «${invitedGame}» на Vibe Games!`;
-    }
-    if (banner) banner.classList.add("show");
-  }
-
-  const btnCloseInvite = document.getElementById("btnCloseInvite");
-  if (btnCloseInvite) {
-    btnCloseInvite.addEventListener("click", () => {
-      document.getElementById("inviteBanner").classList.remove("show");
-    });
-  }
-
-  const btnInviteGlobal = document.getElementById("btnInviteGlobal");
-  if (btnInviteGlobal) {
-    btnInviteGlobal.addEventListener("click", () => copyInviteLink(""));
-  }
-
-  // Модальные окна
-  const submitModal = document.getElementById("submitModal");
-  const recordModal = document.getElementById("recordModal");
-
-  document.getElementById("btnOpenSubmit").addEventListener("click", () => {
-    submitModal.classList.add("open");
-  });
-  document.getElementById("closeSubmitModal").addEventListener("click", () => {
-    submitModal.classList.remove("open");
-  });
-
-  document.getElementById("btnOpenRecord").addEventListener("click", () => {
-    recordModal.classList.add("open");
-  });
-  document.getElementById("closeRecordModal").addEventListener("click", () => {
-    recordModal.classList.remove("open");
-  });
-
-  window.addEventListener("click", (e) => {
-    if (e.target === submitModal) submitModal.classList.remove("open");
-    if (e.target === recordModal) recordModal.classList.remove("open");
-  });
-
-  // Проверка и отправка игры на почту
-  const gameFileInput = document.getElementById("gameFileInput");
-  const btnTestLocalGame = document.getElementById("btnTestLocalGame");
-
-  btnTestLocalGame.addEventListener("click", () => {
-    const file = gameFileInput.files && gameFileInput.files[0];
-    if (!file) {
-      showToast("Сначала выбери .html файл игры!");
-      return;
-    }
-    if (!/\.html$/i.test(file.name)) {
-      showToast("❌ Поддерживаются только .html файлы!");
-      return;
-    }
-    const blobUrl = URL.createObjectURL(file);
-    window.open(blobUrl, "_blank");
-  });
-
-  document.getElementById("submitGameForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const nick = document.getElementById("authorNick").value.trim();
-    const title = document.getElementById("gameTitleInput").value.trim();
-    const email = document.getElementById("authorEmail").value.trim();
-    const desc = document.getElementById("gameDescInput").value.trim();
-    const file = gameFileInput.files && gameFileInput.files[0];
-
-    if (!file || !/\.html$/i.test(file.name)) {
-      showToast("❌ Прикрепи файл строго в формате .html!");
-      return;
-    }
-
-    const subject = `Новая игра для Vibe Games: ${title} (от ${nick})`;
-    const bodyLines = [
-      `Привет! Предлагаю новую игру для портала Vibe Games.`,
-      ``,
-      `Никнейм создателя: ${nick}`,
-      `Название игры: ${title}`,
-      `Почта для связи: ${email || "не указана"}`,
-      `Описание и управление: ${desc}`,
-      `Имя файла: ${file.name}`,
-      ``,
-      `[ВАЖНО: прикрепи файл "${file.name}" к этому письму перед отправкой!]`
-    ];
-    const body = bodyLines.join("
-");
-
-    const mailtoUrl = `mailto:mitka9486@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=mitka9486@gmail.com&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-    document.getElementById("chosenFileName").textContent = file.name;
-    document.getElementById("gmailWebLink").href = gmailUrl;
-    document.getElementById("directMailFallback").classList.remove("hidden");
-
-    window.location.href = mailtoUrl;
-    showToast("✉️ Открываю почту — прикрепи .html файл скрепкой!");
-  });
-
-  document.getElementById("btnCopyEmail").addEventListener("click", () => {
-    navigator.clipboard.writeText("mitka9486@gmail.com").then(() => {
-      showToast("📋 Почта mitka9486@gmail.com скопирована!");
-    });
-  });
-
-  // Таблица лидеров + P2P синхронизация
-  let records = [];
-  try {
-    records = JSON.parse(localStorage.getItem("vg_leaderboard_v1") || "[]");
-  } catch (e) {
-    records = [];
-  }
-
-  function saveRecords() {
-    localStorage.setItem("vg_leaderboard_v1", JSON.stringify(records));
-  }
-
-  function renderLeaderboard() {
-    const tbody = document.getElementById("lbBody");
-    const filter = document.getElementById("lbGameFilter").value;
-    if (!tbody) return;
-
-    const filtered = records
-      .filter((r) => filter === "all" || r.game === filter)
-      .sort((a, b) => Number(b.score) - Number(a.score));
-
-    tbody.innerHTML = "";
-    if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Рекордов пока нет. Стань первым в таблице!</td></tr>';
-      return;
-    }
-
-    filtered.forEach((rec, idx) => {
-      let place = `#${idx + 1}`;
-      if (idx === 0) place = "🥇 1";
-      else if (idx === 1) place = "🥈 2";
-      else if (idx === 2) place = "🥉 3";
-
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td style="font-weight:800;">${place}</td>
-        <td style="font-weight:700; color:var(--neon-cyan);">${rec.player}</td>
-        <td>${rec.game}</td>
-        <td style="color:var(--text-muted);">${rec.note || "—"}</td>
-        <td style="font-weight:800; color:var(--neon-gold);">${rec.score}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-  }
-
-  function mergeRecords(incoming) {
-    if (!Array.isArray(incoming)) return;
-    const map = new Map();
-    [...records, ...incoming].forEach((item) => {
-      if (item && item.id) map.set(item.id, item);
-    });
-    records = Array.from(map.values());
-    saveRecords();
-    renderLeaderboard();
-  }
-
-  document.getElementById("lbGameFilter").addEventListener("change", renderLeaderboard);
-
-  // Счётчик вкладок через BroadcastChannel
-  const tabId = Math.random().toString(36).slice(2);
-  const activePeers = new Set([tabId]);
-  let bc = null;
-  if ("BroadcastChannel" in window) {
-    bc = new BroadcastChannel("vibe_games_channel");
-    bc.onmessage = (ev) => {
-      const data = ev.data || {};
-      if (data.type === "ping") {
-        activePeers.add(data.id);
-        bc.postMessage({ type: "pong", id: tabId, records });
-        document.getElementById("onlineCount").textContent = activePeers.size;
-      } else if (data.type === "pong") {
-        activePeers.add(data.id);
-        if (data.records) mergeRecords(data.records);
-        document.getElementById("onlineCount").textContent = activePeers.size;
-      } else if (data.type === "sync_records" && data.records) {
-        mergeRecords(data.records);
-      }
-    };
-    bc.postMessage({ type: "ping", id: tabId });
-  }
-
-  // Безопасная подгрузка PeerJS без риска сломать кнопки
-  const activeConns = [];
-  function broadcastP2P(payload) {
-    activeConns.forEach((c) => {
-      if (c && c.open) {
-        try { c.send(payload); } catch (e) {}
-      }
-    });
-    if (bc) bc.postMessage(payload);
-  }
-
-  function initP2P() {
-    const statusEl = document.getElementById("p2pStatus");
-    const script = document.createElement("script");
-    script.src = "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
-    script.async = true;
-    script.onload = () => {
-      if (typeof Peer === "undefined") return;
-      const HUB_ID = "vibe-games-mityawin98-hub-v1";
-      const peer = new Peer(HUB_ID);
-
-      function setupConn(conn) {
-        activeConns.push(conn);
-        conn.on("open", () => {
-          conn.send({ type: "sync_records", records });
-          document.getElementById("onlineCount").textContent = Math.max(activePeers.size, activeConns.length + 1);
-        });
-        conn.on("data", (data) => {
-          if (data && data.type === "sync_records") {
-            mergeRecords(data.records);
-          }
-        });
+      function showToast(msg) {
+        var box = document.getElementById("toastBox");
+        if (!box) return;
+        box.textContent = msg;
+        box.style.display = "block";
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(function () {
+          box.style.display = "none";
+        }, 3200);
       }
 
-      peer.on("open", () => {
-        if (statusEl) statusEl.textContent = "🟢 P2P-сеть активна (хост)";
-      });
+      function getLikes() {
+        try {
+          return JSON.parse(localStorage.getItem("vg_likes_v1") || "{}");
+        } catch (e) {
+          return {};
+        }
+      }
 
-      peer.on("connection", (conn) => setupConn(conn));
+      function saveLikes(obj) {
+        try {
+          localStorage.setItem("vg_likes_v1", JSON.stringify(obj));
+        } catch (e) {}
+      }
 
-      peer.on("error", (err) => {
-        if (err && err.type === "unavailable-id") {
-          const clientPeer = new Peer();
-          clientPeer.on("open", () => {
-            if (statusEl) statusEl.textContent = "🟢 Подключено к P2P-сети";
-            const conn = clientPeer.connect(HUB_ID);
-            setupConn(conn);
+      function copyInviteLink(gameTitle) {
+        var url = window.location.href.split("?")[0];
+        if (gameTitle) {
+          url += "?invite=1&game=" + encodeURIComponent(gameTitle);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () {
+            showToast("Ссылка скопирована! Отправь её другу.");
+          }).catch(function () {
+            prompt("Скопируй ссылку для друга:", url);
           });
         } else {
-          if (statusEl) statusEl.textContent = "🟡 Автономный режим";
+          prompt("Скопируй ссылку для друга:", url);
         }
-      });
-    };
-    script.onerror = () => {
-      if (statusEl) statusEl.textContent = "🟡 Локальный режим таблицы";
-    };
-    document.body.appendChild(script);
-  }
+      }
 
-  document.getElementById("recordForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const player = document.getElementById("recPlayer").value.trim();
-    const game = document.getElementById("recGame").value;
-    const score = Number(document.getElementById("recScore").value);
-    const note = document.getElementById("recNote").value.trim();
+      function createCardElement(item, isCommunity) {
+        var likes = getLikes();
+        var likeData = likes[item.id] || { count: 0, liked: false };
 
-    if (!player || isNaN(score)) return;
+        var card = document.createElement("div");
+        card.className = "game-card";
 
-    const newRec = {
-      id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-      player,
-      game,
-      score,
-      note
-    };
+        var cover = document.createElement("div");
+        cover.className = "card-cover";
+        cover.style.background = item.gradient;
+        cover.textContent = item.icon;
 
-    records.push(newRec);
-    saveRecords();
-    renderLeaderboard();
-    broadcastP2P({ type: "sync_records", records });
+        var pill = document.createElement("span");
+        pill.className = "author-pill";
+        pill.textContent = "👤 " + item.author;
+        cover.appendChild(pill);
 
-    document.getElementById("recordForm").reset();
-    recordModal.classList.remove("open");
-    showToast("🏆 Рекорд добавлен в таблицу!");
-  });
+        var body = document.createElement("div");
+        body.className = "card-body";
 
-  // Мгновенный запуск интерфейса
-  renderOfficialGames();
-  renderLeaderboard();
-  loadCommunityGames();
-  initP2P();
-})();
-</script>
+        var title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = item.title;
+
+        var authorLine = document.createElement("div");
+        authorLine.className = "card-author-line";
+        authorLine.textContent = "✍️ Автор: " + item.author;
+
+        var desc = document.createElement("div");
+        desc.className = "card-desc";
+        desc.textContent = item.desc;
+
+        var actions = document.createElement("div");
+        actions.className = "card-actions";
+
+        var playBtn = document.createElement("a");
+        playBtn.className = "play-link";
+        playBtn.href = item.file;
+        playBtn.textContent = "Играть ▶";
+
+        var likeBtn = document.createElement("button");
+        likeBtn.type = "button";
+        likeBtn.className = "icon-btn" + (likeData.liked ? " liked" : "");
+        likeBtn.textContent = "❤️ " + likeData.count;
+        likeBtn.onclick = function () {
+          var current = getLikes();
+          var entry = current[item.id] || { count: 0, liked: false };
+          if (entry.liked) {
+            entry.count = Math.max(0, entry.count - 1);
+            entry.liked = false;
+          } else {
+            entry.count += 1;
+            entry.liked = true;
+          }
+          current[item.id] = entry;
+          saveLikes(current);
+          likeBtn.className = "icon-btn" + (entry.liked ? " liked" : "");
+          likeBtn.textContent = "❤️ " + entry.count;
+        };
+
+        var shareBtn = document.createElement("button");
+        shareBtn.type = "button";
+        shareBtn.className = "icon-btn";
+        shareBtn.title = "Пригласить друга";
+        shareBtn.textContent = "🔗";
+        shareBtn.onclick = function () {
+          copyInviteLink(item.title);
+        };
+
+        actions.appendChild(playBtn);
+        actions.appendChild(likeBtn);
+        actions.appendChild(shareBtn);
+
+        body.appendChild(title);
+        body.appendChild(authorLine);
+        body.appendChild(desc);
+        body.appendChild(actions);
+
+        card.appendChild(cover);
+        card.appendChild(body);
+        return card;
+      }
+
+      function renderMainGames() {
+        var grid = document.getElementById("mainGamesGrid");
+        if (!grid) return;
+        grid.innerHTML = "";
+        for (var i = 0; i < MAIN_GAMES.length; i++) {
+          grid.appendChild(createCardElement(MAIN_GAMES[i], false));
+        }
+      }
+
+      function parseCommunityFile(fileName, fileHref, index) {
+        var clean = fileName.replace(/\.html$/i, "");
+        var author = "Участник сообщества";
+        var rawTitle = clean;
+
+        if (clean.indexOf("__") !== -1) {
+          var parts = clean.split("__");
+          author = parts[0].replace(/_/g, " ");
+          rawTitle = parts.slice(1).join(" ").replace(/_/g, " ");
+        } else if (clean.toLowerCase().indexOf("_by_") !== -1) {
+          var idx = clean.toLowerCase().indexOf("_by_");
+          rawTitle = clean.slice(0, idx).replace(/_/g, " ");
+          author = clean.slice(idx + 4).replace(/_/g, " ");
+        } else {
+          rawTitle = clean.replace(/_/g, " ");
+          if (clean.toLowerCase() === "neon_jumper" || clean.toLowerCase() === "neon_dash") {
+            author = "@mityawin98";
+          }
+        }
+
+        var formattedTitle = rawTitle.replace(/\w/g, function (l) {
+          return l.toUpperCase();
+        });
+
+        var cover = COVERS[index % COVERS.length];
+        return {
+          id: "comm_" + fileName,
+          title: formattedTitle,
+          author: author,
+          file: fileHref,
+          icon: cover.icon,
+          gradient: cover.gradient,
+          desc: "Игра из папки community_games (" + fileName + ")"
+        };
+      }
+
+      function renderCommunityList(list) {
+        var grid = document.getElementById("communityGamesGrid");
+        var status = document.getElementById("communityStatus");
+        if (!grid) return;
+        grid.innerHTML = "";
+        if (!list || list.length === 0) {
+          if (status) status.textContent = "Пока пусто";
+          return;
+        }
+        for (var i = 0; i < list.length; i++) {
+          var item = parseCommunityFile(list[i].name, list[i].file, i);
+          grid.appendChild(createCardElement(item, true));
+        }
+        if (status) status.textContent = "Найдено игр: " + list.length;
+      }
+
+      function loadCommunityGames() {
+        renderCommunityList(FALLBACK_COMMUNITY);
+
+        var host = window.location.hostname || "";
+        var pathParts = (window.location.pathname || "").split("/").filter(Boolean);
+        if (host.indexOf("github.io") !== -1 && pathParts.length > 0 && window.fetch) {
+          var owner = host.split(".")[0];
+          var repo = pathParts[0];
+          var apiUrl = "https://api.github.com/repos/" + owner + "/" + repo + "/contents/community_games";
+          fetch(apiUrl)
+            .then(function (res) {
+              if (!res.ok) throw new Error("API error");
+              return res.json();
+            })
+            .then(function (files) {
+              if (!Array.isArray(files)) return;
+              var htmlFiles = [];
+              for (var i = 0; i < files.length; i++) {
+                if (files[i].name && /\.html$/i.test(files[i].name)) {
+                  htmlFiles.push({
+                    name: files[i].name,
+                    file: "community_games/" + files[i].name
+                  });
+                }
+              }
+              if (htmlFiles.length > 0) {
+                renderCommunityList(htmlFiles);
+              }
+            })
+            .catch(function () {});
+        }
+      }
+
+      function getScores() {
+        try {
+          return JSON.parse(localStorage.getItem("vg_scores_v1") || "[]");
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveScores(arr) {
+        try {
+          localStorage.setItem("vg_scores_v1", JSON.stringify(arr));
+        } catch (e) {}
+      }
+
+      function renderLeaderboard() {
+        var tbody = document.getElementById("leaderboardBody");
+        var filterEl = document.getElementById("filterGameSelect");
+        if (!tbody) return;
+        var filter = filterEl ? filterEl.value : "all";
+        var scores = getScores().slice();
+
+        scores.sort(function (a, b) {
+          return Number(b.points) - Number(a.points);
+        });
+
+        var filtered = [];
+        for (var i = 0; i < scores.length; i++) {
+          if (filter === "all" || scores[i].game === filter) {
+            filtered.push(scores[i]);
+          }
+        }
+
+        tbody.innerHTML = "";
+        if (filtered.length === 0) {
+          var emptyRow = document.createElement("tr");
+          var emptyCell = document.createElement("td");
+          emptyCell.colSpan = 5;
+          emptyCell.style.textAlign = "center";
+          emptyCell.style.color = "#a5a2c4";
+          emptyCell.style.padding = "18px";
+          emptyCell.textContent = "Пока нет записей. Нажми «+ Записать результат», чтобы стать первым!";
+          emptyRow.appendChild(emptyCell);
+          tbody.appendChild(emptyRow);
+          return;
+        }
+
+        for (var j = 0; j < filtered.length; j++) {
+          var row = document.createElement("tr");
+          var medal = j === 0 ? "🥇 1" : j === 1 ? "🥈 2" : j === 2 ? "🥉 3" : String(j + 1);
+
+          var c1 = document.createElement("td");
+          c1.textContent = medal;
+          var c2 = document.createElement("td");
+          c2.style.fontWeight = "700";
+          c2.textContent = filtered[j].player;
+          var c3 = document.createElement("td");
+          c3.textContent = filtered[j].game;
+          var c4 = document.createElement("td");
+          c4.style.color = "#a5a2c4";
+          c4.textContent = filtered[j].comment || "—";
+          var c5 = document.createElement("td");
+          c5.style.color = "#ffd000";
+          c5.style.fontWeight = "800";
+          c5.textContent = filtered[j].points;
+
+          row.appendChild(c1);
+          row.appendChild(c2);
+          row.appendChild(c3);
+          row.appendChild(c4);
+          row.appendChild(c5);
+          tbody.appendChild(row);
+        }
+      }
+
+      function setupUI() {
+        renderMainGames();
+        loadCommunityGames();
+        renderLeaderboard();
+
+        var params = new URLSearchParams(window.location.search);
+        if (params.get("invite")) {
+          var g = params.get("game");
+          showToast(g ? "Друг пригласил тебя сыграть в «" + g + "»!" : "Друг пригласил тебя на VIBE GAMES!");
+        }
+
+        var tabBtns = document.querySelectorAll(".tab-btn");
+        for (var i = 0; i < tabBtns.length; i++) {
+          tabBtns[i].addEventListener("click", function () {
+            for (var k = 0; k < tabBtns.length; k++) {
+              tabBtns[k].classList.remove("active");
+            }
+            this.classList.add("active");
+            var tab = this.getAttribute("data-tab");
+            document.getElementById("secMain").classList.toggle("hidden", tab !== "all" && tab !== "main");
+            document.getElementById("secCommunity").classList.toggle("hidden", tab !== "all" && tab !== "community");
+            document.getElementById("secLeaders").classList.toggle("hidden", tab !== "all" && tab !== "leaders");
+          });
+        }
+
+        document.getElementById("btnInviteGlobal").addEventListener("click", function () {
+          copyInviteLink("");
+        });
+
+        document.getElementById("btnOpenSubmit").addEventListener("click", function () {
+          document.getElementById("modalSubmit").classList.add("open");
+        });
+
+        document.getElementById("btnOpenScore").addEventListener("click", function () {
+          document.getElementById("modalScore").classList.add("open");
+        });
+
+        var closeBtns = document.querySelectorAll(".close-modal");
+        for (var c = 0; c < closeBtns.length; c++) {
+          closeBtns[c].addEventListener("click", function () {
+            var targetId = this.getAttribute("data-close");
+            document.getElementById(targetId).classList.remove("open");
+          });
+        }
+
+        document.getElementById("filterGameSelect").addEventListener("change", renderLeaderboard);
+
+        document.getElementById("btnSaveScore").addEventListener("click", function () {
+          var player = document.getElementById("scorePlayer").value.trim();
+          var game = document.getElementById("scoreGame").value;
+          var points = document.getElementById("scorePoints").value.trim();
+          var comment = document.getElementById("scoreComment").value.trim();
+
+          if (!player || !points) {
+            showToast("Укажи никнейм и количество очков!");
+            return;
+          }
+
+          var scores = getScores();
+          scores.push({
+            player: player,
+            game: game,
+            points: Number(points),
+            comment: comment
+          });
+          saveScores(scores);
+          renderLeaderboard();
+
+          document.getElementById("scorePlayer").value = "";
+          document.getElementById("scorePoints").value = "";
+          document.getElementById("scoreComment").value = "";
+          document.getElementById("modalScore").classList.remove("open");
+          showToast("Результат сохранён в таблицу!");
+        });
+
+        function buildMailDetails() {
+          var author = document.getElementById("subAuthor").value.trim();
+          var title = document.getElementById("subTitle").value.trim();
+          var email = document.getElementById("subEmail").value.trim();
+          var fileInput = document.getElementById("subFile");
+          var file = fileInput.files && fileInput.files[0];
+
+          if (!author || !title) {
+            showToast("Введи свой никнейм и название игры!");
+            return null;
+          }
+          if (!file) {
+            showToast("Выбери .html файл с игрой!");
+            return null;
+          }
+          if (!/\.html$/i.test(file.name)) {
+            showToast("Ошибка: поддерживаются только файлы с расширением .html!");
+            return null;
+          }
+
+          var subject = "VIBE GAMES: Новая игра от " + author + " — " + title;
+          var body =
+            "Привет! Хочу предложить свою игру для портала VIBE GAMES.\n\n" +
+            "Автор (никнейм): " + author + "\n" +
+            "Игра и управление: " + title + "\n" +
+            "Почта для ответа: " + (email || "не указана") + "\n" +
+            "Имя файла: " + file.name + "\n\n" +
+            "(Не забудь прикрепить файл " + file.name + " скрепкой к этому письму!)";
+
+          return { subject: subject, body: body, file: file };
+        }
+
+        document.getElementById("btnSendMail").addEventListener("click", function () {
+          var info = buildMailDetails();
+          if (!info) return;
+          var mailtoUrl =
+            "mailto:mitka9486@gmail.com?subject=" +
+            encodeURIComponent(info.subject) +
+            "&body=" +
+            encodeURIComponent(info.body);
+          window.location.href = mailtoUrl;
+          showToast("Открываю почту... Прикрепи файл " + info.file.name + " скрепкой!");
+        });
+
+        document.getElementById("btnOpenGmail").addEventListener("click", function () {
+          var info = buildMailDetails();
+          if (!info) return;
+          var gmailUrl =
+            "https://mail.google.com/mail/?view=cm&fs=1&to=mitka9486@gmail.com&su=" +
+            encodeURIComponent(info.subject) +
+            "&body=" +
+            encodeURIComponent(info.body);
+          window.open(gmailUrl, "_blank");
+          showToast("Открыл Gmail! Прикрепи файл " + info.file.name + " скрепкой.");
+        });
+
+        document.getElementById("btnPreviewGame").addEventListener("click", function () {
+          var fileInput = document.getElementById("subFile");
+          var file = fileInput.files && fileInput.files[0];
+          if (!file || !/\.html$/i.test(file.name)) {
+            showToast("Сначала выбери .html файл игры!");
+            return;
+          }
+          var blobUrl = URL.createObjectURL(file);
+          window.open(blobUrl, "_blank");
+        });
+
+        document.getElementById("localFolderInput").addEventListener("change", function (e) {
+          var files = e.target.files;
+          var found = [];
+          for (var i = 0; i < files.length; i++) {
+            if (/\.html$/i.test(files[i].name)) {
+              found.push({
+                name: files[i].name,
+                file: URL.createObjectURL(files[i])
+              });
+            }
+          }
+          if (found.length > 0) {
+            renderCommunityList(found);
+            showToast("Загружено игр из папки: " + found.length);
+          } else {
+            showToast("В выбранной папке не найдено .html файлов.");
+          }
+        });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupUI);
+      } else {
+        setupUI();
+      }
+    })();
+  </script>
 </body>
 </html>
