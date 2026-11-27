@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rhythm Crisis 4K 📱 — Vibe Games</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  body {
+    background: #080a12;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #topbar {
+    background: #111625;
+    border-bottom: 2px solid #00f0ff;
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+  .back-btn {
+    background: #ff2a5f;
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 13px;
+  }
+  .mobile-badge {
+    background: linear-gradient(90deg, #00f0ff, #3b82f6);
+    color: #050811;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 12px;
+    letter-spacing: 0.5px;
+  }
+  #scene-panel {
+    position: relative;
+    height: 27dvh;
+    min-height: 155px;
+    background: #0d121f;
+    border-bottom: 2px solid #26304d;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  #scene-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+  .scene-hud {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+  #situation-title {
+    background: rgba(8, 10, 18, 0.82);
+    border: 1px solid #00f0ff;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #00f0ff;
+  }
+  #score-box {
+    background: rgba(8, 10, 18, 0.82);
+    border: 1px solid #facc15;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #facc15;
+  }
+  #danger-bar-wrap {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid #475569;
+    border-radius: 8px;
+    height: 16px;
+    overflow: hidden;
+  }
+  #danger-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+    transition: width 0.15s;
+  }
+  #danger-text {
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 14px;
+    text-shadow: 0 1px 2px #000;
+  }
+  #rhythm-area {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: #0a0d17;
+    border-left: 2px solid #1e293b;
+    border-right: 2px solid #1e293b;
+  }
+  #rhythm-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #hit-feedback {
+    position: absolute;
+    top: 38%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 26px;
+    font-weight: 900;
+    pointer-events: none;
+    text-shadow: 0 0 12px currentColor;
+    opacity: 0;
+    transition: opacity 0.15s, transform 0.15s;
+    z-index: 8;
+  }
+  #controls-4btn {
+    height: 17dvh;
+    min-height: 92px;
+    max-width: 520px;
+    width: 100%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 6px;
+    background: #0f1422;
+    border-top: 2px solid #1e293b;
+    flex-shrink: 0;
+  }
+  .lane-btn {
+    border: none;
+    border-radius: 12px;
+    font-size: 24px;
+    font-weight: 900;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.6);
+    transition: transform 0.05s, filter 0.05s;
+  }
+  .lane-btn span {
+    font-size: 11px;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
+  .lane-btn.active {
+    transform: translateY(3px) scale(0.96);
+    filter: brightness(1.45);
+  }
+  .btn-0 { background: linear-gradient(180deg, #ec4899, #be185d); border: 2px solid #f472b6; }
+  .btn-1 { background: linear-gradient(180deg, #06b6d4, #0e7490); border: 2px solid #22d3ee; }
+  .btn-2 { background: linear-gradient(180deg, #22c55e, #15803d); border: 2px solid #4ade80; }
+  .btn-3 { background: linear-gradient(180deg, #f59e0b, #b45309); border: 2px solid #fbbf24; }
+
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 9, 18, 0.94);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+  }
+  #overlay h1 {
+    font-size: 30px;
+    color: #00f0ff;
+    text-shadow: 0 0 16px rgba(0, 240, 255, 0.6);
+    margin-bottom: 10px;
+  }
+  #overlay p {
+    max-width: 420px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: #cbd5e1;
+    margin-bottom: 18px;
+  }
+  .tag-phone {
+    background: #1e293b;
+    border: 1px solid #38bdf8;
+    color: #38bdf8;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 14px;
+  }
+  #start-btn {
+    background: linear-gradient(90deg, #00f0ff, #3b82f6);
+    color: #050811;
+    border: none;
+    padding: 15px 34px;
+    font-size: 19px;
+    font-weight: 900;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a href="../index.html" class="back-btn">← В Меню</a>
+  <div class="mobile-badge">📱 ДЛЯ ТЕЛЕФОНОВ • 4 КНОПКИ</div>
+  <div id="combo-top" style="font-size:13px;font-weight:bold;color:#4ade80;">x1</div>
+</div>
+
+<div id="scene-panel">
+  <canvas id="scene-canvas"></canvas>
+  <div class="scene-hud">
+    <div id="situation-title">💣 РАЗМИНИРОВАНИЕ БОМБЫ</div>
+    <div id="score-box">Очки: 0</div>
+  </div>
+  <div id="danger-bar-wrap">
+    <div id="danger-bar"></div>
+    <div id="danger-text">ОПАСНОСТЬ ОШИБКИ: 0%</div>
+  </div>
+</div>
+
+<div id="rhythm-area">
+  <canvas id="rhythm-canvas"></canvas>
+  <div id="hit-feedback">ИДЕАЛЬНО!</div>
+</div>
+
+<div id="controls-4btn">
+  <button class="lane-btn btn-0" data-lane="0">◀<span>D</span></button>
+  <button class="lane-btn btn-1" data-lane="1">▼<span>F</span></button>
+  <button class="lane-btn btn-2" data-lane="2">▲<span>J</span></button>
+  <button class="lane-btn btn-3" data-lane="3">▶<span>K</span></button>
+</div>
+
+<div id="overlay">
+  <div class="tag-phone">📱 ИГРА ДЛЯ ТЕЛЕФОНОВ • РИТМ-ЭКШН</div>
+  <h1 id="ov-title">RHYTHM CRISIS 4K</h1>
+  <p id="ov-desc">
+    Жми на <b>4 цветные кнопки</b> внизу, когда летящие кубики попадают в зону удара!<br><br>
+    Сценарии постоянно меняются:<br>
+    💣 <b>Разминирование бомбы</b> — ошибёшься, и она рванёт!<br>
+    🏥 <b>Срочная операция</b> — не дай пульсу пациента остановиться!<br>
+    ✈️ <b>Полёт на самолёте</b> — удерживай борт в шторм!
+  </p>
+  <button id="start-btn">ИГРАТЬ</button>
+</div>
+
+<script>
+const sceneCanvas = document.getElementById('scene-canvas');
+const sctx = sceneCanvas.getContext('2d');
+const rhythmCanvas = document.getElementById('rhythm-canvas');
+const rctx = rhythmCanvas.getContext('2d');
+
+const LANE_COLORS = ['#f472b6', '#22d3ee', '#4ade80', '#fbbf24'];
+const SITUATIONS = [
+  { id: 'bomb', name: '💣 РАЗМИНИРОВАНИЕ БОМБЫ', failTitle: '💥 БОМБА ВЗОРВАЛАСЬ!', failText: 'Ты перерезал не те провода слишком много раз!' },
+  { id: 'surgery', name: '🏥 СРОЧНАЯ ОПЕРАЦИЯ', failTitle: '💔 ПАЦИЕНТ НЕ ВЫЖИЛ!', failText: 'Слишком много ошибок во время операции — пульс остановился!' },
+  { id: 'plane', name: '✈️ ПОЛЁТ НА САМОЛЁТЕ', failTitle: '🔥 САМОЛЁТ РАЗБИЛСЯ!', failText: 'Ты потерял управление в грозу и упал!' }
+];
+
+let audioCtx = null;
+function playBeep(freq, type = 'sine', dur = 0.12, vol = 0.15) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+let running = false;
+let score = 0;
+let combo = 0;
+let danger = 0; // 0 .. 100
+let sitIndex = 0;
+let sitTimer = 0;
+let spawnTimer = 0;
+let beatStep = 0;
+let notes = []; // { lane, y, hit, missed }
+let particles = [];
+let shakeTime = 0;
+let planeY = 0;
+let planeTargetY = 0;
+let ecgPhase = 0;
+
+function resizeCanvases() {
+  sceneCanvas.width = sceneCanvas.clientWidth;
+  sceneCanvas.height = sceneCanvas.clientHeight;
+  rhythmCanvas.width = rhythmCanvas.clientWidth;
+  rhythmCanvas.height = rhythmCanvas.clientHeight;
+}
+window.addEventListener('resize', resizeCanvases);
+resizeCanvases();
+
+function showFeedback(text, color) {
+  const el = document.getElementById('hit-feedback');
+  el.textContent = text;
+  el.style.color = color;
+  el.style.opacity = 1;
+  el.style.transform = 'translate(-50%, -50%) scale(1.15)';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => {
+    el.style.opacity = 0;
+    el.style.transform = 'translate(-50%, -50%) scale(0.95)';
+  }, 300);
+}
+
+function addDanger(amount) {
+  danger = Math.max(0, Math.min(100, danger + amount));
+  const bar = document.getElementById('danger-bar');
+  const txt = document.getElementById('danger-text');
+  bar.style.width = danger + '%';
+  txt.textContent = `ОПАСНОСТЬ ПРОВАЛА: ${Math.round(danger)}%`;
+  if (danger >= 100) {
+    triggerFail();
+  }
+}
+
+function triggerFail() {
+  running = false;
+  const sit = SITUATIONS[sitIndex];
+  playBeep(90, 'sawtooth', 0.6, 0.25);
+  document.getElementById('ov-title').textContent = sit.failTitle;
+  document.getElementById('ov-title').style.color = '#ff2a5f';
+  document.getElementById('ov-desc').innerHTML = `${sit.failText}<br><br>Твой счёт: <b style="color:#facc15;font-size:20px;">${score}</b>`;
+  document.getElementById('start-btn').textContent = 'ПОПРОБОВАТЬ СНОВА';
+  document.getElementById('overlay').style.display = 'flex';
+}
+
+function triggerHit(lane) {
+  const btn = document.querySelector(`.btn-${lane}`);
+  if (btn) {
+    btn.classList.add('active');
+    setTimeout(() => btn.classList.remove('active'), 110);
+  }
+  if (!running) return;
+
+  const hitY = rhythmCanvas.height - 34;
+  let bestNote = null;
+  let bestDiff = 999;
+
+  for (let n of notes) {
+    if (n.lane === lane && !n.hit && !n.missed) {
+      let diff = Math.abs(n.y - hitY);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestNote = n;
+      }
+    }
+  }
+
+  if (bestNote && bestDiff <= 58) {
+    bestNote.hit = true;
+    combo++;
+    const notesFreq = [261.63, 329.63, 392.00, 523.25];
+    playBeep(notesFreq[lane], 'triangle', 0.14, 0.16);
+
+    if (bestDiff <= 24) {
+      score += 100 + combo * 5;
+      addDanger(-5);
+      showFeedback('ИДЕАЛЬНО!', '#00f0ff');
+    } else {
+      score += 50 + combo * 2;
+      addDanger(-2.5);
+      showFeedback('ХОРОШО!', '#4ade80');
+    }
+
+    // Реакция сцены на попадание
+    planeTargetY = -12;
+    const laneW = rhythmCanvas.width / 4;
+    for (let i = 0; i < 10; i++) {
+      particles.push({
+        x: lane * laneW + laneW / 2,
+        y: hitY,
+        vx: (Math.random() - 0.5) * 6,
+        vy: -Math.random() * 6 - 1,
+        color: LANE_COLORS[lane],
+        life: 1
+      });
+    }
+  } else {
+    // Нажал мимо кубика!
+    combo = 0;
+    shakeTime = 0.22;
+    playBeep(110, 'sawtooth', 0.18, 0.15);
+    showFeedback('ОШИБКА!', '#ff2a5f');
+    planeTargetY = 18;
+    addDanger(13);
+  }
+
+  document.getElementById('score-box').textContent = `Очки: ${score}`;
+  document.getElementById('combo-top').textContent = `Комбо x${combo}`;
+}
+
+document.querySelectorAll('.lane-btn').forEach(btn => {
+  const lane = parseInt(btn.dataset.lane, 10);
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    triggerHit(lane);
+  });
+});
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyD' || e.code === 'ArrowLeft') triggerHit(0);
+  if (e.code === 'KeyF' || e.code === 'ArrowDown') triggerHit(1);
+  if (e.code === 'KeyJ' || e.code === 'ArrowUp') triggerHit(2);
+  if (e.code === 'KeyK' || e.code === 'ArrowRight') triggerHit(3);
+});
+
+function update(dt) {
+  if (!running) return;
+
+  // Смена ситуации каждые 13 секунд
+  sitTimer += dt;
+  if (sitTimer >= 13) {
+    sitTimer = 0;
+    sitIndex = (sitIndex + 1) % SITUATIONS.length;
+    document.getElementById('situation-title').textContent = SITUATIONS[sitIndex].name;
+    playBeep(660, 'sine', 0.25, 0.15);
+    showFeedback('СМЕНА СИТУАЦИИ!', '#facc15');
+  }
+
+  // Генерация кубиков в ритм (постепенно ускоряется)
+  const interval = Math.max(0.32, 0.62 - Math.min(0.25, score / 25000));
+  spawnTimer += dt;
+  if (spawnTimer >= interval) {
+    spawnTimer = 0;
+    beatStep++;
+    const lane = Math.floor(Math.random() * 4);
+    notes.push({ lane, y: -24, hit: false, missed: false });
+    // Фоновый тик метронома
+    playBeep(beatStep % 4 === 0 ? 180 : 130, 'sine', 0.05, 0.04);
+  }
+
+  const speed = 260 + Math.min(180, score / 80);
+  const hitY = rhythmCanvas.height - 34;
+
+  for (let n of notes) {
+    n.y += speed * dt;
+    if (!n.hit && !n.missed && n.y > hitY + 55) {
+      n.missed = true;
+      combo = 0;
+      shakeTime = 0.2;
+      playBeep(100, 'sawtooth', 0.18, 0.14);
+      showFeedback('ПРОПУСК!', '#ef4444');
+      planeTargetY = 20;
+      addDanger(14);
+      document.getElementById('combo-top').textContent = `Комбо x0`;
+    }
+  }
+  notes = notes.filter(n => n.y < rhythmCanvas.height + 50 && !n.hit);
+
+  for (let p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= dt * 2.5;
+  }
+  particles = particles.filter(p => p.life > 0);
+
+  if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+  planeY += (planeTargetY - planeY) * 6 * dt;
+  planeTargetY *= 0.92;
+  ecgPhase += dt * (4 + danger * 0.08);
+}
+
+function renderScene() {
+  const W = sceneCanvas.width;
+  const H = sceneCanvas.height;
+  sctx.clearRect(0, 0, W, H);
+
+  sctx.save();
+  if (shakeTime > 0) {
+    sctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+  }
+
+  const sit = SITUATIONS[sitIndex].id;
+
+  if (sit === 'bomb') {
+    // Фон бункера и бомба C4
+    sctx.fillStyle = '#131826';
+    sctx.fillRect(0, 0, W, H);
+    const bx = W / 2;
+    const by = H * 0.56;
+    // Провода
+    const wireColors = ['#ec4899', '#06b6d4', '#22c55e', '#f59e0b'];
+    for (let i = 0; i < 4; i++) {
+      sctx.strokeStyle = wireColors[i];
+      sctx.lineWidth = 4;
+      sctx.beginPath();
+      sctx.moveTo(bx - 75, by - 12 + i * 8);
+      sctx.quadraticCurveTo(bx - 105, by - 25 + i * 16, bx - 40, by + 18);
+      sctx.stroke();
+    }
+    // Корпус C4
+    sctx.fillStyle = '#334155';
+    sctx.fillRect(bx - 55, by - 25, 110, 52);
+    sctx.strokeStyle = '#94a3b8';
+    sctx.lineWidth = 2;
+    sctx.strokeRect(bx - 55, by - 25, 110, 52);
+    // Экран таймера
+    sctx.fillStyle = '#090d16';
+    sctx.fillRect(bx - 38, by - 16, 76, 26);
+    const blink = Math.sin(performance.now() * (0.01 + danger * 0.0005)) > 0;
+    sctx.fillStyle = blink ? '#ff2a5f' : '#7f1d1d';
+    sctx.font = 'bold 16px monospace';
+    sctx.textAlign = 'center';
+    const fakeSec = Math.max(1, Math.ceil(30 - (danger / 100) * 29));
+    sctx.fillText(`00:${fakeSec < 10 ? '0' + fakeSec : fakeSec}`, bx, by + 2);
+  } else if (sit === 'surgery') {
+    // Операционная и кардиомонитор
+    sctx.fillStyle = '#071a18';
+    sctx.fillRect(0, 0, W, H);
+    // Сетка монитора
+    sctx.strokeStyle = 'rgba(34, 197, 94, 0.15)';
+    sctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 20) { sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, H); sctx.stroke(); }
+    for (let y = 0; y < H; y += 20) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(W, y); sctx.stroke(); }
+
+    // Линия пульса ЭКГ
+    sctx.strokeStyle = danger > 70 ? '#ff2a5f' : '#22c55e';
+    sctx.lineWidth = 3;
+    sctx.beginPath();
+    for (let x = 0; x < W; x += 4) {
+      let t = (x * 0.04) + ecgPhase;
+      let spike = Math.sin(t) > 0.92 ? -28 : (Math.sin(t) < -0.94 ? 18 : Math.sin(t * 2) * 3);
+      let y = H * 0.55 + spike;
+      if (x === 0) sctx.moveTo(x, y);
+      else sctx.lineTo(x, y);
+    }
+    sctx.stroke();
+  } else if (sit === 'plane') {
+    // Грозовое небо и самолёт
+    sctx.fillStyle = '#0c192c';
+    sctx.fillRect(0, 0, W, H);
+    // Облака / молнии
+    sctx.fillStyle = 'rgba(148, 163, 184, 0.18)';
+    for (let i = 0; i < 5; i++) {
+      let cx = ((W - (performance.now() * 0.12 + i * 140) % (W + 120)));
+      sctx.beginPath();
+      sctx.arc(cx, H * 0.35 + (i % 2) * 35, 28, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    // Самолёт
+    const px = W * 0.45;
+    const py = H * 0.55 + planeY + (danger / 100) * 18;
+    sctx.save();
+    sctx.translate(px, py);
+    sctx.rotate((planeY * 0.025) + (danger / 100) * 0.25);
+    sctx.fillStyle = '#e2e8f0';
+    sctx.beginPath();
+    sctx.moveTo(36, 0);
+    sctx.lineTo(-28, -11);
+    sctx.lineTo(-22, 0);
+    sctx.lineTo(-28, 11);
+    sctx.closePath();
+    sctx.fill();
+    sctx.fillStyle = '#38bdf8';
+    sctx.fillRect(4, -5, 14, 5);
+    if (danger > 55) {
+      // Дым из двигателя при ошибках
+      sctx.fillStyle = 'rgba(239, 68, 68, 0.7)';
+      sctx.beginPath();
+      sctx.arc(-32, 0, 8 + Math.random() * 5, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.restore();
+  }
+
+  sctx.restore();
+}
+
+function renderRhythm() {
+  const W = rhythmCanvas.width;
+  const H = rhythmCanvas.height;
+  const laneW = W / 4;
+  const hitY = H - 34;
+
+  rctx.clearRect(0, 0, W, H);
+
+  // Дорожки
+  for (let i = 0; i < 4; i++) {
+    rctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.045)';
+    rctx.fillRect(i * laneW, 0, laneW, H);
+    rctx.strokeStyle = '#1e293b';
+    rctx.lineWidth = 1;
+    rctx.beginPath();
+    rctx.moveTo(i * laneW, 0);
+    rctx.lineTo(i * laneW, H);
+    rctx.stroke();
+
+    // Кольцо-цель внизу каждой дорожки
+    rctx.strokeStyle = LANE_COLORS[i];
+    rctx.lineWidth = 3;
+    rctx.strokeRect(i * laneW + 10, hitY - 18, laneW - 20, 36);
+  }
+
+  // Летящие кубики
+  for (let n of notes) {
+    if (n.hit) continue;
+    const x = n.lane * laneW + 12;
+    const w = laneW - 24;
+    rctx.fillStyle = n.missed ? '#475569' : LANE_COLORS[n.lane];
+    rctx.shadowColor = LANE_COLORS[n.lane];
+    rctx.shadowBlur = n.missed ? 0 : 12;
+    rctx.fillRect(x, n.y - 16, w, 32);
+    rctx.shadowBlur = 0;
+
+    // Внутренний блик кубика
+    rctx.fillStyle = 'rgba(255,255,255,0.35)';
+    rctx.fillRect(x + 4, n.y - 12, w - 8, 8);
+  }
+
+  // Частицы при попадании
+  for (let p of particles) {
+    rctx.globalAlpha = Math.max(0, p.life);
+    rctx.fillStyle = p.color;
+    rctx.fillRect(p.x - 4, p.y - 4, 8, 8);
+  }
+  rctx.globalAlpha = 1;
+}
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  document.getElementById('overlay').style.display = 'none';
+  score = 0;
+  combo = 0;
+  danger = 0;
+  sitIndex = 0;
+  sitTimer = 0;
+  notes = [];
+  particles = [];
+  document.getElementById('situation-title').textContent = SITUATIONS[0].name;
+  document.getElementById('score-box').textContent = 'Очки: 0';
+  document.getElementById('combo-top').textContent = 'Комбо x0';
+  addDanger(0);
+  running = true;
+  resizeCanvases();
+});
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  renderScene();
+  renderRhythm();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
