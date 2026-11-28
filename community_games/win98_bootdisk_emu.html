@@ -3,947 +3,826 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Windows 98 Boot Disk Emulator [v16] — Vibe Games</title>
+<title>Windows 98 Boot Disk Emulator — Vibe Games</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
+  html, body {
+    width: 100%; height: 100%;
     background: #008080;
-    font-family: 'Tahoma', 'MS Sans Serif', Arial, sans-serif;
-    color: #000;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
+    font-family: "Tahoma", "MS Sans Serif", Arial, sans-serif;
     overflow: hidden;
     user-select: none;
   }
   .top-bar {
+    position: fixed; top: 0; left: 0; right: 0; height: 34px;
     background: #c0c0c0;
     border-bottom: 2px solid #808080;
-    padding: 4px 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    z-index: 10;
+    box-shadow: inset 0 1px 0 #ffffff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 8px; z-index: 1000; gap: 6px;
   }
-  .win-btn {
+  .win98-btn {
     background: #c0c0c0;
+    color: #000;
+    text-decoration: none;
+    font-size: 12px; font-weight: bold;
+    padding: 3px 9px;
     border-top: 2px solid #ffffff;
     border-left: 2px solid #ffffff;
     border-right: 2px solid #404040;
     border-bottom: 2px solid #404040;
-    padding: 3px 10px;
-    font-size: 12px;
-    font-weight: bold;
-    color: #000;
-    text-decoration: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+    cursor: pointer; white-space: nowrap;
   }
-  .win-btn:active {
+  .win98-btn:active {
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
-    padding: 4px 9px 2px 11px;
   }
   .status-box {
+    flex: 1;
     background: #000;
-    color: #00ff66;
-    font-family: 'Consolas', 'Courier New', monospace;
+    color: #33ff33;
+    font-family: "Courier New", Consolas, monospace;
     font-size: 12px;
     padding: 3px 8px;
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
-    flex: 1;
-    min-width: 240px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .btn-group {
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-  }
-  .main-area {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .toolbar-btns { display: flex; gap: 4px; align-items: center; }
+
+  .desktop {
+    position: fixed;
+    top: 34px; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: center;
     padding: 12px;
-    overflow: auto;
   }
-  .window-frame {
+  .win98-window {
+    width: 760px; max-width: 98vw;
     background: #c0c0c0;
     border-top: 2px solid #ffffff;
     border-left: 2px solid #ffffff;
     border-right: 2px solid #404040;
     border-bottom: 2px solid #404040;
+    box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf, 4px 4px 14px rgba(0,0,0,0.45);
     padding: 3px;
-    width: 100%;
-    max-width: 780px;
-    box-shadow: 4px 4px 0 rgba(0,0,0,0.35);
-    display: flex;
-    flex-direction: column;
+    display: flex; flex-direction: column;
   }
   .title-bar {
     background: linear-gradient(90deg, #000080, #1084d0);
-    color: #fff;
-    font-weight: bold;
-    font-size: 13px;
-    padding: 3px 6px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    color: #ffffff;
+    font-size: 12px; font-weight: bold;
+    padding: 4px 8px;
+    display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 3px;
   }
-  .badge {
-    background: #c0c0c0;
-    color: #000;
-    font-family: 'Courier New', monospace;
-    font-size: 11px;
-    padding: 1px 5px;
+  .title-badge {
+    background: #c0c0c0; color: #000;
+    padding: 1px 6px; font-size: 11px;
     border: 1px solid #404040;
   }
-  .crt-wrap {
-    background: #000;
+
+  .crt-frame {
+    position: relative;
+    width: 100%;
+    height: 420px;
+    background: #000000;
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
-    position: relative;
-    height: 410px;
     overflow: hidden;
-    cursor: text;
   }
-  #dos-screen {
-    width: 100%;
-    height: 100%;
-    padding: 10px 12px;
-    color: #d8d8d8;
-    font-family: 'Consolas', 'Courier New', monospace;
-    font-size: 15px;
-    line-height: 1.25;
-    overflow-y: auto;
-    white-space: pre-wrap;
-    word-break: break-all;
-    user-select: text;
-  }
-  .cursor-block {
-    display: inline-block;
-    width: 9px;
-    height: 15px;
-    background: #d8d8d8;
-    vertical-align: text-bottom;
-    animation: blink 0.8s steps(1) infinite;
-  }
-  @keyframes blink { 50% { opacity: 0; } }
-  .menu-item {
-    padding: 1px 6px;
-    display: inline-block;
-  }
-  .menu-item.active {
-    background: #d8d8d8;
-    color: #000;
-    font-weight: bold;
-  }
-  /* Blue TUI overlay for EDIT / SCANDISK / FDISK */
-  #tui-overlay {
-    display: none;
+  #dos_screen {
     position: absolute;
-    inset: 0;
+    top: 0; left: 0; right: 0; bottom: 0;
+    padding: 10px 12px;
+    background: #000000;
+    color: #d8d8d8;
+    font-family: "Courier New", Consolas, "Lucida Console", monospace;
+    font-size: 15px;
+    line-height: 18px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-y: auto;
+    user-select: text;
+    cursor: text;
+    z-index: 2;
+  }
+  #edit_overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
     background: #0000aa;
     color: #ffffff;
-    font-family: 'Consolas', 'Courier New', monospace;
-    font-size: 14px;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 15px;
+    display: none;
     flex-direction: column;
     z-index: 5;
   }
-  .tui-menubar {
-    background: #c0c0c0;
-    color: #000;
-    padding: 2px 8px;
-    display: flex;
-    justify-content: space-between;
-    font-weight: bold;
+  .edit-menu {
+    background: #aaaaaa; color: #000000;
+    padding: 2px 8px; font-weight: bold; font-size: 13px;
+    display: flex; justify-content: space-between;
   }
-  .tui-title {
-    text-align: center;
-    background: #c0c0c0;
-    color: #0000aa;
-    font-weight: bold;
-    padding: 1px 0;
-    border-top: 1px solid #000;
-    border-bottom: 1px solid #000;
+  .edit-title {
+    background: #0000aa; color: #ffff55;
+    text-align: center; border-bottom: 1px solid #ffffff;
+    padding: 2px; font-weight: bold;
   }
-  #tui-textarea {
+  #edit_area {
     flex: 1;
+    width: 100%;
     background: #0000aa;
-    color: #ffff55;
-    border: none;
-    outline: none;
-    padding: 8px 10px;
-    font-family: 'Consolas', 'Courier New', monospace;
-    font-size: 14px;
-    resize: none;
+    color: #ffffff;
+    border: none; outline: none; resize: none;
+    padding: 8px 12px;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 15px; line-height: 18px;
   }
-  #tui-body {
-    flex: 1;
-    padding: 12px 16px;
-    white-space: pre-wrap;
-    overflow-y: auto;
-    line-height: 1.35;
+  .edit-footer {
+    background: #00aaaa; color: #000000;
+    padding: 2px 8px; font-size: 13px; font-weight: bold;
+    display: flex; justify-content: space-between;
   }
-  .tui-footer {
-    background: #00aaaa;
-    color: #000;
-    padding: 2px 8px;
-    font-weight: bold;
-    display: flex;
-    justify-content: space-between;
-  }
-  .input-row {
-    display: flex;
-    gap: 4px;
-    margin-top: 4px;
+
+  .cmd-bar {
+    display: flex; gap: 4px; margin-top: 4px; align-items: center;
   }
   .cmd-input {
     flex: 1;
-    background: #fff;
-    color: #000;
+    background: #ffffff; color: #000000;
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
     padding: 4px 8px;
-    font-family: 'Consolas', 'Courier New', monospace;
+    font-family: "Courier New", Consolas, monospace;
     font-size: 13px;
     outline: none;
   }
-  .footer-bar {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #222;
-    padding: 3px 4px 1px;
+  .bottom-status {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 3px; font-size: 11px; color: #222;
   }
+  .status-pill {
+    background: #c0c0c0;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+    padding: 2px 6px;
+  }
+  .hl-white { color: #ffffff; font-weight: bold; }
+  .hl-cyan { color: #55ffff; }
+  .hl-yellow { color: #ffff55; }
+  .hl-green { color: #55ff55; }
+  .hl-red { color: #ff5555; }
+  .menu-active { background: #aaaaaa; color: #000000; padding: 0 4px; font-weight: bold; }
+  .cursor-blink {
+    display: inline-block;
+    width: 9px; height: 15px;
+    background: #d8d8d8;
+    vertical-align: middle;
+    animation: blink 0.8s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
 </style>
 </head>
 <body>
 
 <div class="top-bar">
-  <a href="../index.html" class="win-btn">← В Vibe Games</a>
-  <div class="status-box" id="status-line">Готово [v16]: Автономный эмулятор Windows 98 Boot Disk (MS-DOS 7.1)</div>
-  <div class="btn-group">
-    <button class="win-btn" onclick="sendQuickKey('1')">1</button>
-    <button class="win-btn" onclick="sendQuickKey('2')">2</button>
-    <button class="win-btn" onclick="sendQuickKey('Enter')">Enter</button>
-    <button class="win-btn" onclick="runCommand('dir')">DIR</button>
-    <button class="win-btn" onclick="runCommand('ver')">VER</button>
-    <button class="win-btn" onclick="runCommand('edit readme.txt')">EDIT</button>
-    <button class="win-btn" onclick="runCommand('scandisk')">SCANDISK</button>
-    <button class="win-btn" onclick="rebootMachine()">Перезагрузка</button>
+  <a href="../index.html" class="win98-btn">← В Vibe Games</a>
+  <div class="status-box" id="top_status">Готово [v17]: Автономный эмулятор Windows 98 Boot Disk (MS-DOS 7.1)</div>
+  <div class="toolbar-btns">
+    <button class="win98-btn" onclick="pressMenuKey('1')">1</button>
+    <button class="win98-btn" onclick="pressMenuKey('2')">2</button>
+    <button class="win98-btn" onclick="pressEnter()">Enter</button>
+    <button class="win98-btn" onclick="runQuickCmd('dir')">DIR</button>
+    <button class="win98-btn" onclick="runQuickCmd('ver')">VER</button>
+    <button class="win98-btn" onclick="runQuickCmd('edit readme.txt')">EDIT</button>
+    <button class="win98-btn" onclick="runQuickCmd('scandisk')">SCANDISK</button>
+    <button class="win98-btn" onclick="rebootSystem()">Перезагрузка</button>
   </div>
 </div>
 
-<div class="main-area">
-  <div class="window-frame">
+<div class="desktop">
+  <div class="win98-window">
     <div class="title-bar">
-      <span>🖥️ x86 PC Emulator — Windows 98 Boot Disk (MS-DOS 7.1) [v16]</span>
-      <span class="badge">A:\windows.98.bootdisk.ima (1.44 MB)</span>
+      <span>🖥️ x86 PC Emulator — Windows 98 Boot Disk (MS-DOS 7.1) [v17]</span>
+      <span class="title-badge">A:\windows.98.bootdisk.ima (1.44 МБ)</span>
     </div>
 
-    <div class="crt-wrap" id="crt-wrap" onclick="focusTerminal()">
-      <div id="dos-screen"></div>
-
-      <div id="tui-overlay">
-        <div class="tui-menubar">
-          <span id="tui-menu-left">File  Edit  Search  View  Options  Help</span>
-          <span id="tui-menu-right">MS-DOS 7.1</span>
+    <div class="crt-frame">
+      <div id="dos_screen" tabindex="0"></div>
+      <div id="edit_overlay">
+        <div class="edit-menu">
+          <span>File   Edit   Search   View   Options   Help</span>
+          <span>MS-DOS Editor v2.0</span>
         </div>
-        <div class="tui-title" id="tui-title">MS-DOS Editor</div>
-        <textarea id="tui-textarea" spellcheck="false"></textarea>
-        <div id="tui-body" style="display:none;"></div>
-        <div class="tui-footer">
-          <span id="tui-hint">F2=Сохранить  ESC=Выход в DOS</span>
-          <span>A:\></span>
+        <div class="edit-title" id="edit_filename">README.TXT</div>
+        <textarea id="edit_area" spellcheck="false"></textarea>
+        <div class="edit-footer">
+          <span>[Сохранить: Ctrl+S или F2]   [Выход в DOS: Esc или F10]</span>
+          <span id="edit_pos">Ln 1  Col 1</span>
         </div>
       </div>
     </div>
 
-    <div class="input-row">
-      <input type="text" id="cmd-box" class="cmd-input" placeholder="Введи команду MS-DOS (dir, ver, edit, scandisk, fdisk, type readme.txt, help, cls) и нажми Enter..." autocomplete="off">
-      <button class="win-btn" onclick="submitInputBox()">Отправить в DOS</button>
+    <div class="cmd-bar">
+      <input type="text" id="cmd_input" class="cmd-input" placeholder="Введи команду MS-DOS (dir, ver, help, edit, scandisk, fdisk, cls) и нажми Enter...">
+      <button class="win98-btn" onclick="submitInput()">Отправить в DOS</button>
     </div>
 
-    <div class="footer-bar">
-      <span>💡 Работает автономно без внешних файлов! Кликни по экрану и печатай или используй кнопки сверху.</span>
-      <span id="kbd-indicator">Режим: ГОТОВ (EN/RU)</span>
+    <div class="bottom-status">
+      <span class="status-pill">💡 Работает автономно без внешних файлов! Кликни по экрану и печатай или используй кнопки сверху.</span>
+      <span class="status-pill" id="kb_state">Режим: ГОТОВ (EN/RU)</span>
     </div>
   </div>
 </div>
 
 <script>
 (function() {
-  const screenEl = document.getElementById('dos-screen');
-  const statusEl = document.getElementById('status-line');
-  const cmdBox = document.getElementById('cmd-box');
-  const tuiOverlay = document.getElementById('tui-overlay');
-  const tuiTitle = document.getElementById('tui-title');
-  const tuiTextarea = document.getElementById('tui-textarea');
-  const tuiBody = document.getElementById('tui-body');
-  const tuiHint = document.getElementById('tui-hint');
+  var screenEl = document.getElementById("dos_screen");
+  var cmdInput = document.getElementById("cmd_input");
+  var editOverlay = document.getElementById("edit_overlay");
+  var editArea = document.getElementById("edit_area");
+  var editFilenameEl = document.getElementById("edit_filename");
+  var editPosEl = document.getElementById("edit_pos");
 
-  let state = 'BOOTING'; // BOOTING | MENU | SHELL | TUI_EDIT | TUI_VIEW
-  let menuChoice = 1;
-  let menuTimer = null;
-  let countdown = 15;
-  let currentDrive = 'A';
-  let currentInput = '';
-  let editingFileName = '';
-  let history = [];
-  let histIdx = -1;
-
-  // Embedded authentic Windows 98 SE EBD (windows.98.bootdisk.ima) filesystem
-  const initialFS = {
-    A: {
-      'IO.SYS': { size: 222390, date: '04-23-99  10:22p', sys: true, content: '[Binary System File: Windows 98 SE IO.SYS v4.10.2222]' },
-      'MSDOS.SYS': { size: 1689, date: '04-23-99  10:22p', sys: true, content: '[Paths]
-WinDir=C:\WINDOWS
-WinBootDir=C:\WINDOWS
-HostWinBootDrv=C
-
-[Options]
-BootMulti=1
-BootGUI=1
-DoubleBuffer=1
-AutoScan=1
-WinVer=4.10.2222' },
-      'COMMAND.COM': { size: 93890, date: '04-23-99  10:22p', content: '[MS-DOS 7.1 Command Interpreter]' },
-      'CONFIG.SYS': { size: 653, date: '04-23-99  10:22p', content: '[menu]
-menuitem=CD, Start computer with CD-ROM support.
-menuitem=NOCD, Start computer without CD-ROM support.
-menuitem=HELP, View the Help file.
-menudefault=CD,30
-menucolor=7,0
-
-[CD]
-device=himem.sys /testmem:off
-device=oakcdrom.sys /D:mscd001
-device=btdosm.sys
-device=flashpt.sys
-
-[NOCD]
-device=himem.sys /testmem:off
-
-[COMMON]
-files=10
-buffers=10
-dos=high,umb
-stacks=9,256
-devicehigh=ramdrive.sys /E 2048
-lastdrive=z' },
-      'AUTOEXEC.BAT': { size: 1126, date: '04-23-99  10:22p', content: '@ECHO OFF
-set EXPAND=YES
-SET DIRCMD=/O:N
-set LglDrv=27 * 26 Z 25 Y 24 X 23 W 22 V 21 U 20 T 19 S 18 R 17 Q 16 P 15
-cls
-if "%config%"=="NOCD" GOTO QUIT
-LH %ramd%:\MSCDEX.EXE /D:mscd001 /L:%CDROM%
-:QUIT
-echo The diagnostic tools were successfully loaded to drive C.
-echo.' },
-      'HIMEM.SYS': { size: 33191, date: '04-23-99  10:22p', content: '[Extended Memory Manager HIMEM.SYS]' },
-      'OAKCDROM.SYS': { size: 41302, date: '04-23-99  10:22p', content: '[ATAPI CD-ROM Device Driver]' },
-      'RAMDRIVE.SYS': { size: 12663, date: '04-23-99  10:22p', content: '[Microsoft RAMDrive virtual disk driver]' },
-      'FDISK.EXE': { size: 63916, date: '04-23-99  10:22p', content: '[Fixed Disk Setup Program]' },
-      'FORMAT.COM': { size: 49575, date: '04-23-99  10:22p', content: '[Disk Format Utility]' },
-      'SCANDISK.EXE': { size: 143818, date: '04-23-99  10:22p', content: '[Microsoft ScanDisk Utility]' },
-      'EDIT.COM': { size: 69886, date: '04-23-99  10:22p', content: '[MS-DOS Editor v2.0.026]' },
-      'SYS.COM': { size: 18967, date: '04-23-99  10:22p', content: '[System Transfer Utility]' },
-      'EBD.CAB': { size: 272206, date: '04-23-99  10:22p', content: '[Emergency Boot Disk Cabinet Archive]' },
-      'README.TXT': { size: 1542, date: '04-23-99  10:22p', content: '====================================================================
-   ЗАГРУЗОЧНЫЙ ДИСК MICROSOFT WINDOWS 98 (MS-DOS 7.1)
-====================================================================
-
-Вы успешно загрузились с образа windows.98.bootdisk.ima!
-Диагностические утилиты распакованы на виртуальный диск C:\ (RAMDrive).
-
-Доступные команды и программы:
-  DIR              - список файлов на текущем диске
-  VER              - показать версию Windows 98 / MS-DOS
-  EDIT <файл>      - открыть синий текстовый редактор MS-DOS
-  SCANDISK         - проверка диска на ошибки
-  FDISK            - просмотр разделов жёсткого диска
-  TYPE README.TXT  - прочитать этот файл
-  C: / A:          - переключиться между дискетой A: и диском C:
-  CLS              - очистить экран
-  HELP             - справка по всем командам
-' }
-    },
-    C: {
-      'ATTRIB.EXE': { size: 15252, date: '04-23-99  10:22p', content: '[File Attribute Utility]' },
-      'CHKDSK.EXE': { size: 28096, date: '04-23-99  10:22p', content: '[Check Disk Utility]' },
-      'DEBUG.EXE': { size: 20554, date: '04-23-99  10:22p', content: '[MS-DOS Debugger]' },
-      'EXT.EXE': { size: 13299, date: '04-23-99  10:22p', content: '[Cabinet Extract Utility]' },
-      'MEM.EXE': { size: 32502, date: '04-23-99  10:22p', content: '[Memory Status Utility]' },
-      'MSCDEX.EXE': { size: 25473, date: '04-23-99  10:22p', content: '[Microsoft CD-ROM Extensions]' },
-      'RESTART.COM': { size: 20, date: '04-23-99  10:22p', content: '[Warm Reboot Utility]' }
-    }
+  var state = {
+    mode: "boot", // boot | menu | loading | prompt | edit
+    selectedMenu: 1,
+    menuTimer: 15,
+    timerId: null,
+    drive: "A",
+    typed: "",
+    history: [],
+    histIdx: -1,
+    editingFile: "README.TXT",
+    cdromEnabled: true
   };
 
-  let fs = JSON.parse(JSON.stringify(initialFS));
+  var defaultFilesA = {
+    "IO.SYS": { size: 222390, date: "05-11-98  8:01p", sys: true, content: "[BINARY SYSTEM FILE IO.SYS]" },
+    "MSDOS.SYS": { size: 1690, date: "05-11-98  8:01p", sys: true, content: "[Paths]\nWinDir=C:\\WINDOWS\nWinBootDir=C:\\WINDOWS\nHostWinBootDrv=C\n\n[Options]\nBootMulti=1\nBootGUI=1\nDoubleBuffer=1\nAutoScan=1" },
+    "COMMAND.COM": { size: 93890, date: "05-11-98  8:01p", content: "[BINARY COMMAND INTERPRETER]" },
+    "CONFIG.SYS": { size: 653, date: "05-11-98  8:01p", content: "[menu]\nmenuitem=CD, Start computer with CD-ROM support.\nmenuitem=NOCD, Start computer without CD-ROM support.\nmenuitem=HELP, View the Help file.\nmenudefault=CD,30\nmenucolor=7,0\n\n[CD]\ndevice=himem.sys /testmem:off\ndevice=oakcdrom.sys /D:mscd001\ndevice=btdosm.sys\ndevice=flashpt.sys\ndevice=btcdrom.sys /D:mscd001\ndevice=aspi2dos.sys\ndevice=aspi8dos.sys\ndevice=aspi4dos.sys\ndevice=aspi8u2.sys\ndevice=aspicd.sys /D:mscd001\n\n[NOCD]\ndevice=himem.sys /testmem:off\n\n[HELP]\ndevice=himem.sys /testmem:off\n\n[COMMON]\nfiles=10\nbuffers=10\ndos=high,umb\nstacks=9,256\ndevicehigh=ramdrive.sys /E 2048\nlastdrive=z" },
+    "AUTOEXEC.BAT": { size: 1126, date: "05-11-98  8:01p", content: "@ECHO OFF\nset EXPAND=YES\nSET DIRCMD=/O:N\nset LglDrv=27 * 26 Z 25 Y 24 X 23 W 22 V 21 U 20 T 19 S 18 R 17 Q 16 P 15\nset LglDrv=%LglDrv% O 14 N 13 M 12 L 11 K 10 J 9 I 8 H 7 G 6 F 5 E 4 D 3 C\ncls\ncall setramd.bat %LglDrv%\nset temp=c:\\\nset tmp=c:\\\npath=%RAMD%:\\;a:\\;%CDROM%:\\\ncopy command.com %RAMD%:\\ > NUL\nset comspec=%RAMD%:\\command.com\ncopy extract.exe %RAMD%:\\ > NUL\ncopy readme.txt %RAMD%:\\ > NUL\ncls\nIF \"%config%\"==\"NOCD\" GOTO QUIT\nLH %ramd%:\\MSCDEX.EXE /D:mscd001 /L:%CDROM%\n:QUIT\necho The diagnostic tools were successfully loaded to drive %RAMD%.\necho." },
+    "HIMEM.SYS": { size: 33191, date: "05-11-98  8:01p", content: "[BINARY XMS MEMORY MANAGER]" },
+    "OAKCDROM.SYS": { size: 41302, date: "05-11-98  8:01p", content: "[BINARY ATAPI CD-ROM DRIVER]" },
+    "RAMDRIVE.SYS": { size: 12663, date: "05-11-98  8:01p", content: "[BINARY VIRTUAL RAM DISK DRIVER]" },
+    "FDISK.EXE": { size: 63916, date: "05-11-98  8:01p", content: "[BINARY FDISK PARTITION UTILITY]" },
+    "FORMAT.COM": { size: 49575, date: "05-11-98  8:01p", content: "[BINARY FORMAT UTILITY]" },
+    "SYS.COM": { size: 18967, date: "05-11-98  8:01p", content: "[BINARY SYS TRANSFER UTILITY]" },
+    "EXTRACT.EXE": { size: 93242, date: "05-11-98  8:01p", content: "[BINARY CAB EXTRACTOR]" },
+    "EBD.CAB": { size: 272206, date: "05-11-98  8:01p", content: "[CAB ARCHIVE: SCANDISK.EXE, EDIT.COM, ATTRIB.EXE, CHKDSK.EXE, DEBUG.EXE, UNINSTAL.EXE]" },
+    "README.TXT": { size: 14820, date: "05-11-98  8:01p", content: "====================================================================\n     Загрузочный диск Microsoft Windows 98 (MS-DOS 7.1)\n====================================================================\n\nДобро пожаловать в эмулятор загрузочной дискеты Windows 98!\n\nДоступные команды в командной строке A:\\> :\n  DIR       - список всех файлов на диске\n  VER       - версия операционной системы\n  EDIT      - открыть текстовый редактор (например: edit readme.txt)\n  SCANDISK  - проверка и диагностика дисков A: и C:\n  FDISK     - просмотр разделов жёсткого диска\n  MEM       - информация об оперативной памяти (640 КБ + XMS)\n  TYPE      - вывести содержимое файла (например: type config.sys)\n  C: / A:   - переключиться между дискетой A: и RAM-диском C:\n  CLS       - очистить экран\n  HELP      - список всех команд\n" }
+  };
 
-  function clearScreen() {
-    screenEl.innerHTML = '';
+  var filesA = {};
+  var filesC = {
+    "COMMAND.COM": { size: 93890, date: "11-28-26 10:21p", content: "[BINARY COMMAND INTERPRETER]" },
+    "EXTRACT.EXE": { size: 93242, date: "11-28-26 10:21p", content: "[BINARY CAB EXTRACTOR]" },
+    "SCANDISK.EXE": { size: 143818, date: "05-11-98  8:01p", content: "[BINARY SCANDISK UTILITY]" },
+    "EDIT.COM": { size: 69886, date: "05-11-98  8:01p", content: "[BINARY MS-DOS EDITOR]" },
+    "README.TXT": { size: 14820, date: "11-28-26 10:21p", content: defaultFilesA["README.TXT"].content }
+  };
+
+  function cloneFiles() {
+    filesA = {};
+    for (var k in defaultFilesA) {
+      filesA[k] = {
+        size: defaultFilesA[k].size,
+        date: defaultFilesA[k].date,
+        sys: !!defaultFilesA[k].sys,
+        content: defaultFilesA[k].content
+      };
+    }
   }
 
-  function printLine(text = '', color = '#d8d8d8') {
-    const div = document.createElement('div');
-    div.style.color = color;
-    div.textContent = text === '' ? ' ' : text;
+  function escHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function appendLine(html) {
+    var div = document.createElement("div");
+    div.innerHTML = html || "&nbsp;";
     screenEl.appendChild(div);
     screenEl.scrollTop = screenEl.scrollHeight;
   }
 
-  function renderPrompt() {
-    const oldPrompt = document.getElementById('active-prompt-line');
-    if (oldPrompt) oldPrompt.remove();
-    if (state !== 'SHELL') return;
+  function clearScreen() {
+    screenEl.innerHTML = "";
+  }
 
-    const line = document.createElement('div');
-    line.id = 'active-prompt-line';
-    line.style.color = '#d8d8d8';
-    line.innerHTML = `${currentDrive}:\&gt;${escapeHtml(currentInput)}<span class="cursor-block"></span>`;
-    screenEl.appendChild(line);
+  function updatePromptLine() {
+    var old = document.getElementById("active_prompt_line");
+    if (old) old.remove();
+    if (state.mode !== "prompt") return;
+    var div = document.createElement("div");
+    div.id = "active_prompt_line";
+    div.innerHTML = escHtml(state.drive + ":\>" + state.typed) + '<span class="cursor-blink"></span>';
+    screenEl.appendChild(div);
     screenEl.scrollTop = screenEl.scrollHeight;
-  }
-
-  function escapeHtml(str) {
-    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  function startBootSequence() {
-    clearInterval(menuTimer);
-    closeTUI();
-    state = 'BOOTING';
-    currentInput = '';
-    currentDrive = 'A';
-    clearScreen();
-    statusEl.textContent = 'Загрузка [v16]: инициализация SeaBIOS и floppy A:...';
-
-    const steps = [
-      { t: 100, text: 'SeaBIOS (version 1.16.2-vibe98)', c: '#aaaaaa' },
-      { t: 300, text: 'Machine UUID 95eca482-3190-4e03-acbd-9d3aadba5b27', c: '#aaaaaa' },
-      { t: 550, text: 'CPU: Intel(R) 80486DX2 / Pentium MMX Compatible @ 133 MHz', c: '#d8d8d8' },
-      { t: 800, text: 'Memory Test: 32768K OK', c: '#d8d8d8' },
-      { t: 1050, text: 'Booting from Floppy (A:\windows.98.bootdisk.ima)...', c: '#ffffff' },
-      { t: 1350, text: 'Starting Windows 98...', c: '#ffffff' }
-    ];
-
-    steps.forEach(s => {
-      setTimeout(() => {
-        if (state === 'BOOTING') printLine(s.text, s.c);
-      }, s.t);
-    });
-
-    setTimeout(() => {
-      if (state === 'BOOTING') showStartupMenu();
-    }, 1700);
-  }
-
-  function showStartupMenu() {
-    state = 'MENU';
-    menuChoice = 1;
-    countdown = 15;
-    statusEl.textContent = 'Меню запуска Windows 98 [v16]: нажми 1, 2 или Enter';
-    renderStartupMenu();
-
-    clearInterval(menuTimer);
-    menuTimer = setInterval(() => {
-      if (state !== 'MENU') {
-        clearInterval(menuTimer);
-        return;
-      }
-      countdown--;
-      if (countdown <= 0) {
-        clearInterval(menuTimer);
-        finishBootWithChoice(menuChoice);
-      } else {
-        renderStartupMenu();
-      }
-    }, 1000);
   }
 
   function renderStartupMenu() {
     clearScreen();
-    printLine('Microsoft Windows 98 Startup Menu', '#ffffff');
-    printLine('=================================', '#aaaaaa');
-    printLine('');
-
-    const items = [
-      '1. Start computer with CD-ROM support.',
-      '2. Start computer without CD-ROM support.',
-      '3. View the Help file.'
+    appendLine('<span class="hl-white">Microsoft Windows 98 Startup Menu</span>');
+    appendLine('=================================');
+    appendLine('');
+    var items = [
+      "1. Start computer with CD-ROM support.",
+      "2. Start computer without CD-ROM support.",
+      "3. View the Help file."
     ];
-
-    items.forEach((label, idx) => {
-      const div = document.createElement('div');
-      div.className = 'menu-item' + (menuChoice === idx + 1 ? ' active' : '');
-      div.textContent = '    ' + label;
-      div.style.cursor = 'pointer';
-      div.onclick = () => {
-        menuChoice = idx + 1;
-        finishBootWithChoice(menuChoice);
-      };
-      screenEl.appendChild(div);
-      screenEl.appendChild(document.createElement('br'));
-    });
-
-    printLine('');
-    printLine(`Enter a choice: ${menuChoice}        Time remaining: ${String(countdown).padStart(2, '0')}`, '#d8d8d8');
-    printLine('');
-    printLine('F5=Safe mode   Shift+F5=Command prompt   Shift+F8=Step-by-step confirmation [N]', '#888888');
+    for (var i = 0; i < items.length; i++) {
+      var idx = i + 1;
+      if (state.selectedMenu === idx) {
+        appendLine('    <span class="menu-active">' + items[i] + '</span>');
+      } else {
+        appendLine('    ' + items[i]);
+      }
+    }
+    appendLine('');
+    appendLine('');
+    appendLine('Enter a choice: <span class="hl-white">' + state.selectedMenu + '</span>    Time remaining: <span class="hl-yellow">' + (state.menuTimer < 10 ? "0" + state.menuTimer : state.menuTimer) + '</span>');
+    appendLine('');
+    appendLine('<span class="hl-cyan">F5=Safe mode   Shift+F5=Command prompt   (Нажми 1, 2, 3 или Enter)</span>');
   }
 
-  function finishBootWithChoice(choice) {
-    clearInterval(menuTimer);
-    state = 'BOOTING';
+  function startBootSequence() {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+    cloneFiles();
+    state.mode = "boot";
+    state.selectedMenu = 1;
+    state.menuTimer = 15;
+    state.drive = "A";
+    state.typed = "";
+    editOverlay.style.display = "none";
     clearScreen();
 
-    if (choice === 3) {
-      printLine('Loading Windows 98 Boot Disk Help (README.TXT)...', '#ffffff');
-      setTimeout(() => {
-        enterShell();
-        executeCommand('type readme.txt');
-      }, 400);
-      return;
-    }
+    appendLine('<span class="hl-white">SeaBIOS (version 1.16.2-vibe98)</span>');
+    appendLine('Machine UUID: 981105-VIBE-GAMES-PC');
+    appendLine('');
+    appendLine('CPU: Intel Pentium II 350 MHz (x86 Protected Mode)');
+    appendLine('Memory Test: <span class="hl-white">65536K OK</span>');
+    appendLine('');
+    appendLine('Booting from Floppy... <span class="hl-green">windows.98.bootdisk.ima [1.44 MB]</span>');
+    appendLine('Starting Windows 98...');
 
-    const bootLines = [
-      'HIMEM is testing extended memory...done.',
-      'Microsoft (R) RAMDrive version 3.06 virtual disk C:',
-      '    Disk size: 2,048k',
-      '    Sector size: 512 bytes',
-      '    Allocation unit: 2 sectors',
-      '    Directory entries: 64',
-      ''
-    ];
-
-    if (choice === 1) {
-      bootLines.push('Device Name           : MSCD001');
-      bootLines.push('Transfer Mode         : Programmed I/O');
-      bootLines.push('Drive D: = Driver MSCD001 unit 0');
-      bootLines.push('');
-    }
-
-    bootLines.push('The diagnostic tools were successfully loaded to drive C.');
-    bootLines.push('Type HELP for available commands or DIR to view disk files.');
-    bootLines.push('');
-
-    let delay = 80;
-    bootLines.forEach(line => {
-      setTimeout(() => printLine(line, '#d8d8d8'), delay);
-      delay += 90;
-    });
-
-    setTimeout(() => {
-      enterShell();
-    }, delay + 100);
-  }
-
-  function enterShell() {
-    state = 'SHELL';
-    statusEl.textContent = 'Эмулятор активен [v16]: MS-DOS 7.1 (A:\windows.98.bootdisk.ima)';
-    renderPrompt();
-  }
-
-  function executeCommand(rawCmd) {
-    const oldPrompt = document.getElementById('active-prompt-line');
-    if (oldPrompt) oldPrompt.remove();
-
-    printLine(`${currentDrive}:\>${rawCmd}`, '#d8d8d8');
-    const trimmed = rawCmd.trim();
-    if (!trimmed) {
-      renderPrompt();
-      return;
-    }
-
-    history.unshift(trimmed);
-    histIdx = -1;
-
-    const parts = trimmed.split(/\s+/);
-    const cmd = parts[0].toLowerCase();
-    const arg = parts.slice(1).join(' ');
-
-    if (cmd === 'a:' || cmd === 'c:') {
-      currentDrive = cmd[0].toUpperCase();
-      printLine('');
-    } else if (cmd === 'd:') {
-      printLine('CDR101: Not ready reading drive D');
-      printLine('Abort, Retry, Fail? F');
-    } else if (cmd === 'cls') {
-      clearScreen();
-    } else if (cmd === 'ver') {
-      printLine('');
-      printLine('Windows 98 [Version 4.10.2222]');
-      printLine('');
-    } else if (cmd === 'help' || cmd === '?') {
-      printLine('Доступные команды MS-DOS 7.1 (Windows 98 Boot Disk):', '#55ffff');
-      printLine('  DIR              - показать содержимое текущего диска');
-      printLine('  VER              - показать версию Windows 98');
-      printLine('  EDIT [файл]      - открыть синий текстовый редактор MS-DOS');
-      printLine('  TYPE <файл>      - вывести содержимое текстового файла');
-      printLine('  SCANDISK         - запустить проверку диска ScanDisk');
-      printLine('  FDISK            - запустить утилиту разделов FDISK');
-      printLine('  MEM              - информация об оперативной памяти');
-      printLine('  DEL <файл>       - удалить файл');
-      printLine('  C: / A:          - сменить текущий диск');
-      printLine('  CLS              - очистить экран');
-      printLine('  REBOOT           - перезагрузить виртуальный ПК');
-      printLine('');
-    } else if (cmd === 'dir') {
-      const files = fs[currentDrive];
-      const volName = currentDrive === 'A' ? 'BOOTDISK   ' : 'MS-RAMDRIVE';
-      printLine(` Volume in drive ${currentDrive} is ${volName}`);
-      printLine(` Volume Serial Number is 1998-0625`);
-      printLine(` Directory of ${currentDrive}:\`);
-      printLine('');
-      let count = 0;
-      let totalBytes = 0;
-      for (const [name, info] of Object.entries(files)) {
-        const dotIdx = name.lastIndexOf('.');
-        const base = (dotIdx >= 0 ? name.slice(0, dotIdx) : name).padEnd(9, ' ');
-        const ext = (dotIdx >= 0 ? name.slice(dotIdx + 1) : '').padEnd(4, ' ');
-        const sz = String(info.size).padStart(10, ' ');
-        printLine(`${base}${ext}${sz}  ${info.date}`);
-        count++;
-        totalBytes += info.size;
-      }
-      const freeBytes = (currentDrive === 'A' ? 1457664 : 2097152) - totalBytes;
-      printLine(`        ${count} file(s)      ${totalBytes.toLocaleString('en-US')} bytes`);
-      printLine(`        0 dir(s)       ${Math.max(0, freeBytes).toLocaleString('en-US')} bytes free`);
-      printLine('');
-    } else if (cmd === 'type') {
-      if (!arg) {
-        printLine('Required parameter missing');
-      } else {
-        const fname = arg.toUpperCase();
-        const file = fs[currentDrive][fname];
-        if (!file) {
-          printLine(`File not found - ${fname}`);
-        } else {
-          printLine('');
-          file.content.split(/?
-/).forEach(l => printLine(l, '#ffffff'));
-          printLine('');
+    setTimeout(function() {
+      if (state.mode !== "boot") return;
+      state.mode = "menu";
+      renderStartupMenu();
+      state.timerId = setInterval(function() {
+        if (state.mode !== "menu") {
+          clearInterval(state.timerId);
+          state.timerId = null;
+          return;
         }
-      }
-    } else if (cmd === 'del' || cmd === 'erase') {
-      const fname = arg.toUpperCase();
-      if (!fname) {
-        printLine('Required parameter missing');
-      } else if (!fs[currentDrive][fname]) {
-        printLine(`File not found`);
-      } else if (fs[currentDrive][fname].sys) {
-        printLine(`Access denied - ${fname} is a system file`);
-      } else {
-        delete fs[currentDrive][fname];
-        printLine('');
-      }
-    } else if (cmd === 'mem') {
-      printLine('');
-      printLine('Memory Type        Total       Used       Free');
-      printLine('----------------  --------   --------   --------');
-      printLine('Conventional          640K        48K       592K');
-      printLine('Upper                  64K        28K        36K');
-      printLine('Extended (XMS)     31,744K     2,112K    29,632K');
-      printLine('----------------  --------   --------   --------');
-      printLine('Total memory       32,448K     2,188K    30,260K');
-      printLine('');
-    } else if (cmd === 'edit' || cmd === 'edit.com') {
-      openEditor(arg ? arg.toUpperCase() : 'UNTITLED.TXT');
-      return;
-    } else if (cmd === 'scandisk' || cmd === 'scandisk.exe') {
-      openScanDisk();
-      return;
-    } else if (cmd === 'fdisk' || cmd === 'fdisk.exe') {
-      openFdisk();
-      return;
-    } else if (cmd === 'format' || cmd === 'format.com') {
-      if (!arg) {
-        printLine('Required parameter missing - drive letter (e.g. FORMAT C:)');
-      } else if (arg.toUpperCase().startsWith('A')) {
-        printLine('Cannot format current boot drive A:!');
-      } else {
-        printLine(`Checking existing disk format on ${arg.toUpperCase()}...`);
-        printLine('QuickFormatting 2.00M');
-        printLine('Format complete. 2,095,104 bytes total disk space.');
-      }
-    } else if (cmd === 'reboot' || cmd === 'restart' || cmd === 'restart.com') {
-      startBootSequence();
-      return;
-    } else {
-      printLine('Bad command or file name');
-    }
-
-    renderPrompt();
+        state.menuTimer--;
+        if (state.menuTimer <= 0) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+          bootWithChoice(state.selectedMenu);
+        } else {
+          renderStartupMenu();
+        }
+      }, 1000);
+    }, 900);
   }
 
-  function openEditor(filename) {
-    state = 'TUI_EDIT';
-    editingFileName = filename;
-    const existing = fs[currentDrive][filename];
-    tuiTitle.textContent = `MS-DOS Editor — ${currentDrive}:\${filename}`;
-    tuiHint.textContent = 'F2 или Ctrl+S = Сохранить файл   |   ESC = Выйти в DOS';
-    tuiTextarea.style.display = 'block';
-    tuiBody.style.display = 'none';
-    tuiTextarea.value = existing ? existing.content : '';
-    tuiOverlay.style.display = 'flex';
-    tuiTextarea.focus();
+  function bootWithChoice(choice) {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+    state.mode = "loading";
+    state.cdromEnabled = (choice === 1);
+    clearScreen();
+
+    appendLine('HIMEM is testing extended memory...<span class="hl-green">done.</span>');
+    if (choice === 1) {
+      appendLine('OAKCDROM.SYS: ATAPI CD-ROM Device Driver v2.12');
+      appendLine('Device Name        : MSCD001');
+      appendLine('Transfer Mode      : Programmed I/O');
+      appendLine('Number of drives   : 1');
+    } else if (choice === 2) {
+      appendLine('Booting without CD-ROM support...');
+    }
+
+    setTimeout(function() {
+      appendLine('');
+      appendLine('Microsoft RAMDrive version 3.06 virtual disk C:');
+      appendLine('    Disk size: 2,048k');
+      appendLine('    Sector size: 512 bytes');
+      appendLine('    Allocation unit: 2 sectors');
+      appendLine('    Directory entries: 64');
+      appendLine('');
+      appendLine('Extracting diagnostic utilities from EBD.CAB to C:\... <span class="hl-green">100% OK</span>');
+      if (choice === 1) {
+        appendLine('MSCDEX Version 2.25');
+        appendLine('Copyright (C) Microsoft Corp. 1986-1995. All rights reserved.');
+        appendLine('       Drive D: = Driver MSCD001 unit 0');
+      }
+      appendLine('');
+      appendLine('<span class="hl-white">The diagnostic tools were successfully loaded to drive C.</span>');
+      appendLine('');
+
+      if (choice === 3) {
+        openEditor("README.TXT", filesA["README.TXT"].content);
+        state.mode = "edit";
+      } else {
+        appendLine('Введите <span class="hl-yellow">HELP</span> для списка команд или <span class="hl-yellow">DIR</span> для просмотра файлов.');
+        appendLine('');
+        state.mode = "prompt";
+        updatePromptLine();
+      }
+    }, 650);
+  }
+
+  function openEditor(filename, text) {
+    state.editingFile = filename.toUpperCase();
+    editFilenameEl.textContent = state.editingFile + "  [" + state.drive + ":\" + state.editingFile + "]";
+    editArea.value = text;
+    editOverlay.style.display = "flex";
+    editArea.focus();
+    updateEditCursor();
+  }
+
+  function updateEditCursor() {
+    var pos = editArea.selectionStart || 0;
+    var lines = editArea.value.slice(0, pos).split("
+");
+    editPosEl.textContent = "Ln " + lines.length + "  Col " + (lines[lines.length - 1].length + 1);
   }
 
   function saveEditorFile() {
-    if (state !== 'TUI_EDIT') return;
-    const text = tuiTextarea.value;
-    fs[currentDrive][editingFileName] = {
-      size: new Blob([text]).size,
-      date: '11-28-26  10:20p',
-      content: text
+    var store = state.drive === "C" ? filesC : filesA;
+    var txt = editArea.value;
+    store[state.editingFile] = {
+      size: txt.length,
+      date: "11-28-26 10:21p",
+      content: txt
     };
-    tuiHint.textContent = `СОХРАНЕНО: ${currentDrive}:\${editingFileName} (${fs[currentDrive][editingFileName].size} байт)! Нажми ESC для выхода.`;
+    editFilenameEl.textContent = state.editingFile + " — СОХРАНЕНО НА ДИСК " + state.drive + ":!";
+    setTimeout(function() {
+      if (editOverlay.style.display === "flex") {
+        editFilenameEl.textContent = state.editingFile + "  [" + state.drive + ":\" + state.editingFile + "]";
+      }
+    }, 1200);
   }
 
-  function openScanDisk() {
-    state = 'TUI_VIEW';
-    tuiTitle.textContent = `Microsoft ScanDisk — Проверка диска ${currentDrive}:`;
-    tuiHint.textContent = 'ESC или Enter = Вернуться в командную строку DOS';
-    tuiTextarea.style.display = 'none';
-    tuiBody.style.display = 'block';
-    tuiOverlay.style.display = 'flex';
-    tuiBody.textContent =
-      `ScanDisk is now checking the following areas of drive ${currentDrive}:
-
-` +
-      `  [✓] Media descriptor
-` +
-      `  [✓] File allocation tables (FAT12/FAT16)
-` +
-      `  [✓] Directory structure
-` +
-      `  [✓] File system
-` +
-      `  [✓] Free space
-` +
-      `  [✓] Surface scan (2,880 sectors checked)
-
-` +
-      `==========================================================
-` +
-      `  ScanDisk did not find any errors on drive ${currentDrive}:.
-` +
-      `==========================================================
-
-` +
-      `Нажми ESC или Enter для выхода...`;
+  function closeEditor() {
+    editOverlay.style.display = "none";
+    state.mode = "prompt";
+    updatePromptLine();
+    screenEl.focus();
   }
 
-  function openFdisk() {
-    state = 'TUI_VIEW';
-    tuiTitle.textContent = 'Microsoft Windows 98 Fixed Disk Setup Program (FDISK)';
-    tuiHint.textContent = 'ESC или Enter = Выйти из FDISK';
-    tuiTextarea.style.display = 'none';
-    tuiBody.style.display = 'block';
-    tuiOverlay.style.display = 'flex';
-    tuiBody.textContent =
-      `Current fixed disk drive: 1 (Virtual Hard Disk 2048 MB)
-
-` +
-      `Choose one of the following:
-
-` +
-      `  1. Create DOS partition or Logical DOS Drive
-` +
-      `  2. Set active partition
-` +
-      `  3. Delete partition or Logical DOS Drive
-` +
-      `  4. Display partition information
-
-` +
-      `Partition  Status   Type    Volume Label  Mbytes   System   Usage
-` +
-      ` C: 1        A    PRI DOS   MS-RAMDRIVE      2    FAT16     100%
-
-` +
-      `Нажми ESC или Enter для возврата в A:\>...`;
-  }
-
-  function closeTUI() {
-    tuiOverlay.style.display = 'none';
-    if (state === 'TUI_EDIT' || state === 'TUI_VIEW') {
-      state = 'SHELL';
-      renderPrompt();
-    }
-  }
-
-  window.focusTerminal = function() {
-    if (state === 'TUI_EDIT') {
-      tuiTextarea.focus();
+  function runCommand(raw) {
+    var oldPrompt = document.getElementById("active_prompt_line");
+    if (oldPrompt) {
+      oldPrompt.innerHTML = escHtml(state.drive + ":\>" + raw);
+      oldPrompt.removeAttribute("id");
     } else {
-      cmdBox.focus();
+      appendLine(escHtml(state.drive + ":\>" + raw));
     }
-  };
 
-  window.sendQuickKey = function(key) {
-    if (state === 'MENU') {
-      if (key === '1' || key === '2' || key === '3') {
-        menuChoice = Number(key);
-        finishBootWithChoice(menuChoice);
-      } else if (key === 'Enter') {
-        finishBootWithChoice(menuChoice);
-      }
-    } else if (state === 'TUI_VIEW' || state === 'TUI_EDIT') {
-      if (key === 'Enter' && state === 'TUI_VIEW') closeTUI();
-    } else if (state === 'SHELL') {
-      if (key === 'Enter') {
-        const toRun = currentInput;
-        currentInput = '';
-        executeCommand(toRun);
+    var trimmed = raw.trim();
+    if (!trimmed) {
+      appendLine('');
+      updatePromptLine();
+      return;
+    }
+
+    state.history.push(trimmed);
+    state.histIdx = state.history.length;
+
+    var parts = trimmed.split(/\s+/);
+    var cmd = parts[0].toLowerCase();
+    var arg = parts.slice(1).join(" ");
+    var store = state.drive === "C" ? filesC : filesA;
+
+    if (cmd === "cls") {
+      clearScreen();
+      updatePromptLine();
+      return;
+    }
+
+    if (cmd === "a:" || cmd === "c:") {
+      state.drive = cmd[0].toUpperCase();
+      appendLine('');
+      updatePromptLine();
+      return;
+    }
+
+    if (cmd === "d:") {
+      if (state.cdromEnabled) {
+        appendLine('CDR101: Not ready reading drive D');
+        appendLine('Abort, Retry, Fail? F');
       } else {
-        currentInput += key;
-        renderPrompt();
+        appendLine('Invalid drive specification');
       }
-    }
-  };
-
-  window.runCommand = function(cmdText) {
-    if (state === 'MENU') {
-      finishBootWithChoice(2);
-      setTimeout(() => executeCommand(cmdText), 950);
+      appendLine('');
+      updatePromptLine();
       return;
     }
-    if (state === 'TUI_VIEW' || state === 'TUI_EDIT') {
-      closeTUI();
-    }
-    if (state === 'SHELL') {
-      currentInput = '';
-      executeCommand(cmdText);
-    }
-  };
 
-  window.submitInputBox = function() {
-    const val = cmdBox.value;
-    cmdBox.value = '';
-    if (state === 'MENU') {
-      if (val === '1' || val === '2' || val === '3') {
-        finishBootWithChoice(Number(val));
+    if (cmd === "ver") {
+      appendLine('');
+      appendLine('Windows 98 [Version 4.10.2222]');
+      appendLine('');
+      updatePromptLine();
+      return;
+    }
+
+    if (cmd === "dir") {
+      appendLine(' Volume in drive ' + state.drive + ' is ' + (state.drive === "A" ? "WIN98_BOOT " : "MS-RAMDRIVE"));
+      appendLine(' Volume Serial Number is ' + (state.drive === "A" ? "1998-0511" : "2026-1128"));
+      appendLine(' Directory of ' + state.drive + ':\');
+      appendLine('');
+      var count = 0;
+      var totalBytes = 0;
+      for (var fname in store) {
+        var f = store[fname];
+        if (f.sys) continue;
+        count++;
+        totalBytes += f.size;
+        var dot = fname.lastIndexOf(".");
+        var base = dot >= 0 ? fname.slice(0, dot) : fname;
+        var ext = dot >= 0 ? fname.slice(dot + 1) : "";
+        var nameCol = base.padEnd(9, " ") + ext.padEnd(4, " ");
+        var sizeCol = String(f.size).padStart(10, " ");
+        appendLine(escHtml(nameCol + sizeCol + "  " + f.date + " " + fname));
+      }
+      var freeSpace = state.drive === "A" ? "148,992 bytes free" : "1,654,784 bytes free";
+      appendLine("        " + count + " file(s)      " + totalBytes.toLocaleString("en-US") + " bytes");
+      appendLine("        0 dir(s)       " + freeSpace);
+      appendLine('');
+      updatePromptLine();
+      return;
+    }
+
+    if (cmd === "help") {
+      appendLine('<span class="hl-white">Доступные команды загрузочного диска Windows 98:</span>');
+      appendLine('  <span class="hl-yellow">DIR</span>            - показать список файлов на диске ' + state.drive + ':');
+      appendLine('  <span class="hl-yellow">VER</span>            - показать версию MS-DOS / Windows 98');
+      appendLine('  <span class="hl-yellow">EDIT [файл]</span>    - открыть текстовый редактор MS-DOS');
+      appendLine('  <span class="hl-yellow">TYPE [файл]</span>    - вывести текст файла в консоль');
+      appendLine('  <span class="hl-yellow">SCANDISK</span>       - проверка поверхности и файловой системы');
+      appendLine('  <span class="hl-yellow">FDISK</span>          - утилита разметки жёстких дисков');
+      appendLine('  <span class="hl-yellow">MEM</span>            - таблица распределения оперативной памяти');
+      appendLine('  <span class="hl-yellow">A: / C:</span>        - переключение между дискетой и RAM-диском');
+      appendLine('  <span class="hl-yellow">CLS</span>            - очистить экран');
+      appendLine('  <span class="hl-yellow">REBOOT</span>         - перезагрузить виртуальный ПК');
+      appendLine('');
+      updatePromptLine();
+      return;
+    }
+
+    if (cmd === "type") {
+      if (!arg) {
+        appendLine('Required parameter missing (укажи имя файла, например: TYPE README.TXT)');
       } else {
-        finishBootWithChoice(2);
-        if (val.trim()) setTimeout(() => executeCommand(val), 950);
+        var key = arg.toUpperCase();
+        if (store[key]) {
+          var lines = store[key].content.split("
+");
+          for (var i = 0; i < lines.length; i++) {
+            appendLine(escHtml(lines[i]));
+          }
+        } else {
+          appendLine('File not found - ' + escHtml(arg));
+        }
       }
+      appendLine('');
+      updatePromptLine();
       return;
     }
-    if (state === 'TUI_VIEW') {
-      closeTUI();
+
+    if (cmd === "edit" || cmd === "edit.com") {
+      var target = (arg || "UNTITLED.TXT").toUpperCase();
+      var initialText = store[target] ? store[target].content : "";
+      state.mode = "edit";
+      openEditor(target, initialText);
       return;
     }
-    if (state === 'SHELL') {
-      currentInput = '';
-      executeCommand(val);
+
+    if (cmd === "scandisk" || cmd === "scandisk.exe") {
+      appendLine('<span class="hl-cyan">Microsoft ScanDisk v4.10.2222</span>');
+      appendLine('ScanDisk is now checking drive ' + state.drive + ':');
+      appendLine('  [✔] Checking media descriptor............ OK');
+      appendLine('  [✔] Checking file allocation tables...... OK');
+      appendLine('  [✔] Checking directory structure......... OK');
+      appendLine('  [✔] Checking file system................. OK');
+      appendLine('  [✔] Checking surface scan................ OK (0 bad sectors)');
+      appendLine('<span class="hl-green">ScanDisk did not find any problems on drive ' + state.drive + ':.</span>');
+      appendLine('');
+      updatePromptLine();
+      return;
+    }
+
+    if (cmd === "fdisk" || cmd === "fdisk.exe") {
+      appendLine('<span class="hl-white">Microsoft Windows 98 Fixed Disk Setup Program</span>');
+      appendLine('Current fixed disk drive: 1 (Virtual RAMDrive 2 MB)');
+      appendLine('Partition  Status   Type    Volume Label  Mbytes   System   Usage');
+      appendLine(' C: 1        A    PRI DOS   MS-RAMDRIVE        2   FAT16     100%');
+      appendLine('Total disk space is 2 Mbytes (1 Mbyte = 1048576 bytes)');
+      appendLine('');
+      updatePromptLine();
+      return;
+    }
+
+    if (cmd === "mem" || cmd === "mem.exe") {
+      appendLine('Memory Type        Total       Used       Free');
+      appendLine('----------------  --------   --------   --------');
+      appendLine('Conventional          640K        46K       594K');
+      appendLine('Upper                 128K        52K        76K');
+      appendLine('Reserved              256K       256K         0K');
+      appendLine('Extended (XMS)     64,512K     2,140K    62,372K');
+      appendLine('----------------  --------   --------   --------');
+      appendLine('Total memory       65,536K     2,494K    63,042K');
+      appendLine('');
+      updatePromptLine();
+      return;
+    }
+
+    if (cmd === "format" || cmd === "format.com") {
+      if (arg.toLowerCase().indexOf("a:") !== -1) {
+        appendLine('<span class="hl-red">Write protect error writing drive A:</span>');
+        appendLine('Загрузочная дискета Windows 98 защищена от форматирования!');
+      } else {
+        appendLine('Укажи безопасный диск (например, дискету защищено от стирания).');
+      }
+      appendLine('');
+      updatePromptLine();
+      return;
+    }
+
+    if (cmd === "reboot" || cmd === "restart") {
+      startBootSequence();
+      return;
+    }
+
+    appendLine('Bad command or file name');
+    appendLine('');
+    updatePromptLine();
+  }
+
+  window.pressMenuKey = function(numStr) {
+    var n = parseInt(numStr, 10);
+    if (state.mode === "menu" && (n === 1 || n === 2 || n === 3)) {
+      state.selectedMenu = n;
+      bootWithChoice(n);
+    } else if (state.mode === "prompt") {
+      state.typed += numStr;
+      updatePromptLine();
     }
   };
 
-  window.rebootMachine = function() {
-    fs = JSON.parse(JSON.stringify(initialFS));
+  window.pressEnter = function() {
+    if (state.mode === "menu") {
+      bootWithChoice(state.selectedMenu);
+    } else if (state.mode === "prompt") {
+      var toRun = state.typed;
+      state.typed = "";
+      runCommand(toRun);
+    }
+  };
+
+  window.runQuickCmd = function(commandText) {
+    if (state.mode === "menu") {
+      bootWithChoice(2);
+      setTimeout(function() {
+        if (state.mode === "prompt") {
+          state.typed = "";
+          runCommand(commandText);
+        }
+      }, 750);
+    } else if (state.mode === "prompt") {
+      state.typed = "";
+      runCommand(commandText);
+    } else if (state.mode === "edit") {
+      closeEditor();
+      state.typed = "";
+      runCommand(commandText);
+    }
+  };
+
+  window.submitInput = function() {
+    var val = cmdInput.value;
+    cmdInput.value = "";
+    if (state.mode === "menu") {
+      if (val.trim() === "1" || val.trim() === "2" || val.trim() === "3") {
+        bootWithChoice(parseInt(val.trim(), 10));
+      } else {
+        bootWithChoice(2);
+        setTimeout(function() {
+          if (state.mode === "prompt" && val.trim()) {
+            runCommand(val);
+          }
+        }, 750);
+      }
+      return;
+    }
+    if (state.mode === "prompt") {
+      state.typed = "";
+      runCommand(val);
+    }
+  };
+
+  window.rebootSystem = function() {
     startBootSequence();
   };
 
-  document.addEventListener('keydown', function(e) {
-    if (state === 'TUI_EDIT') {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closeTUI();
-      } else if (e.key === 'F2' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's')) {
-        e.preventDefault();
-        saveEditorFile();
-      }
-      return;
+  cmdInput.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      window.submitInput();
     }
+  });
 
-    if (state === 'TUI_VIEW') {
-      if (e.key === 'Escape' || e.key === 'Enter') {
-        e.preventDefault();
-        closeTUI();
-      }
-      return;
-    }
+  screenEl.addEventListener("click", function() {
+    screenEl.focus();
+  });
 
-    if (state === 'MENU') {
-      if (e.key === 'ArrowUp') {
+  screenEl.addEventListener("keydown", function(e) {
+    if (state.mode === "menu") {
+      if (e.key === "ArrowUp") {
         e.preventDefault();
-        menuChoice = menuChoice > 1 ? menuChoice - 1 : 3;
+        state.selectedMenu = state.selectedMenu > 1 ? state.selectedMenu - 1 : 3;
         renderStartupMenu();
-      } else if (e.key === 'ArrowDown') {
+      } else if (e.key === "ArrowDown") {
         e.preventDefault();
-        menuChoice = menuChoice < 3 ? menuChoice + 1 : 1;
+        state.selectedMenu = state.selectedMenu < 3 ? state.selectedMenu + 1 : 1;
         renderStartupMenu();
-      } else if (e.key === '1' || e.key === '2' || e.key === '3') {
+      } else if (e.key === "1" || e.key === "2" || e.key === "3") {
         e.preventDefault();
-        finishBootWithChoice(Number(e.key));
-      } else if (e.key === 'Enter') {
+        bootWithChoice(parseInt(e.key, 10));
+      } else if (e.key === "Enter") {
         e.preventDefault();
-        finishBootWithChoice(menuChoice);
+        bootWithChoice(state.selectedMenu);
       }
       return;
     }
 
-    if (document.activeElement === cmdBox) {
-      if (e.key === 'Enter') {
+    if (state.mode === "prompt") {
+      if (e.key === "Enter") {
         e.preventDefault();
-        submitInputBox();
-      }
-      return;
-    }
-
-    if (state === 'SHELL') {
-      if (e.key === 'Enter') {
+        var cmdToRun = state.typed;
+        state.typed = "";
+        runCommand(cmdToRun);
+      } else if (e.key === "Backspace") {
         e.preventDefault();
-        const toRun = currentInput;
-        currentInput = '';
-        executeCommand(toRun);
-      } else if (e.key === 'Backspace') {
+        state.typed = state.typed.slice(0, -1);
+        updatePromptLine();
+      } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        currentInput = currentInput.slice(0, -1);
-        renderPrompt();
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (history.length > 0) {
-          histIdx = Math.min(history.length - 1, histIdx + 1);
-          currentInput = history[histIdx];
-          renderPrompt();
+        if (state.history.length > 0 && state.histIdx > 0) {
+          state.histIdx--;
+          state.typed = state.history[state.histIdx];
+          updatePromptLine();
         }
-      } else if (e.key === 'ArrowDown') {
+      } else if (e.key === "ArrowDown") {
         e.preventDefault();
-        if (histIdx > 0) {
-          histIdx--;
-          currentInput = history[histIdx];
+        if (state.histIdx < state.history.length - 1) {
+          state.histIdx++;
+          state.typed = state.history[state.histIdx];
         } else {
-          histIdx = -1;
-          currentInput = '';
+          state.histIdx = state.history.length;
+          state.typed = "";
         }
-        renderPrompt();
-      } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        updatePromptLine();
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
-        currentInput += e.key;
-        renderPrompt();
+        state.typed += e.key;
+        updatePromptLine();
       }
+    }
+  });
+
+  editArea.addEventListener("keyup", updateEditCursor);
+  editArea.addEventListener("click", updateEditCursor);
+  editArea.addEventListener("keydown", function(e) {
+    if ((e.ctrlKey && e.key.toLowerCase() === "s") || e.key === "F2") {
+      e.preventDefault();
+      saveEditorFile();
+    } else if (e.key === "Escape" || e.key === "F10") {
+      e.preventDefault();
+      closeEditor();
     }
   });
 
