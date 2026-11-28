@@ -1,446 +1,338 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Windows 98 Boot Disk Emulator — Vibe Games</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%; height: 100%;
-      background: #008080;
-      font-family: "Tahoma", "MS Sans Serif", Arial, sans-serif;
-      overflow: hidden;
-      user-select: none;
-    }
-    .topbar {
-      height: 36px;
-      background: #c0c0c0;
-      border-bottom: 2px solid #808080;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 8px;
-      gap: 6px;
-    }
-    .win-btn {
-      background: #c0c0c0;
-      border-top: 2px solid #ffffff;
-      border-left: 2px solid #ffffff;
-      border-right: 2px solid #404040;
-      border-bottom: 2px solid #404040;
-      padding: 3px 9px;
-      font-size: 12px;
-      font-weight: bold;
-      color: #000;
-      text-decoration: none;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .win-btn:active {
-      border-top: 2px solid #404040;
-      border-left: 2px solid #404040;
-      border-right: 2px solid #ffffff;
-      border-bottom: 2px solid #ffffff;
-    }
-    .status-box {
-      flex: 1;
-      background: #000000;
-      color: #39ff14;
-      font-family: "Courier New", monospace;
-      font-size: 12px;
-      padding: 4px 8px;
-      border-top: 2px solid #404040;
-      border-left: 2px solid #404040;
-      border-right: 2px solid #ffffff;
-      border-bottom: 2px solid #ffffff;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .btn-group {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-    }
-    .desktop {
-      width: 100%;
-      height: calc(100% - 36px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px;
-    }
-    .window {
-      background: #c0c0c0;
-      border-top: 2px solid #ffffff;
-      border-left: 2px solid #ffffff;
-      border-right: 2px solid #404040;
-      border-bottom: 2px solid #404040;
-      padding: 3px;
-      box-shadow: 4px 4px 0 rgba(0,0,0,0.45);
-      display: flex;
-      flex-direction: column;
-      max-width: 100%;
-      max-height: 100%;
-    }
-    .titlebar {
-      background: linear-gradient(90deg, #000080, #1084d0);
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: bold;
-      padding: 4px 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 3px;
-    }
-    .title-badge {
-      background: #c0c0c0;
-      color: #000;
-      padding: 1px 6px;
-      font-size: 11px;
-      border: 1px solid #404040;
-    }
-    .crt-frame {
-      position: relative;
-      background: #000000;
-      border-top: 2px solid #404040;
-      border-left: 2px solid #404040;
-      border-right: 2px solid #ffffff;
-      border-bottom: 2px solid #ffffff;
-      width: 720px;
-      height: 400px;
-      overflow: hidden;
-      cursor: text;
-    }
-    /* Контейнер для v86: первый div — текстовый рендерер v86, первый canvas — VGA */
-    #screen_container {
-      width: 720px;
-      height: 400px;
-      background: #000;
-      position: relative;
-    }
-    #v86_text_layer {
-      font-family: "Courier New", Consolas, monospace !important;
-      font-size: 16px !important;
-      line-height: 16px !important;
-      color: #e5e5e5 !important;
-      white-space: pre !important;
-      position: relative;
-      z-index: 2;
-    }
-    #v86_text_layer div {
-      height: 16px !important;
-      line-height: 16px !important;
-      white-space: pre !important;
-    }
-    #v86_canvas {
-      display: none;
-      width: 720px;
-      height: 400px;
-      image-rendering: pixelated;
-      position: relative;
-      z-index: 3;
-    }
-    /* Гарантированный зеркальный текстовый буфер 80x25 поверх на случай пустого рендера v86 */
-    #mirror_console {
-      position: absolute;
-      inset: 0;
-      padding: 6px 8px;
-      font-family: "Courier New", Consolas, monospace;
-      font-size: 15px;
-      line-height: 15.5px;
-      color: #e8e8e8;
-      background: transparent;
-      white-space: pre;
-      pointer-events: none;
-      z-index: 4;
-      display: none;
-    }
-    .cmd-bar {
-      display: flex;
-      gap: 4px;
-      margin-top: 4px;
-    }
-    .cmd-input {
-      flex: 1;
-      background: #ffffff;
-      color: #000000;
-      font-family: "Courier New", monospace;
-      font-size: 13px;
-      padding: 3px 6px;
-      border-top: 2px solid #404040;
-      border-left: 2px solid #404040;
-      border-right: 2px solid #ffffff;
-      border-bottom: 2px solid #ffffff;
-      outline: none;
-    }
-    .footerbar {
-      margin-top: 3px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: #000;
-      gap: 6px;
-    }
-    .pill {
-      background: #ffffff;
-      border: 1px solid #808080;
-      padding: 2px 6px;
-    }
-    .pill-ok {
-      color: #006400;
-      font-weight: bold;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Windows 98 Boot Disk Emulator [v8] — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #008080;
+    color: #fff;
+    font-family: 'Tahoma', 'MS Sans Serif', Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .top-bar {
+    background: #c0c0c0;
+    border-bottom: 2px solid #808080;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 10;
+  }
+  .win-btn {
+    background: #c0c0c0;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    color: #000;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 10px;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  .win-btn:active {
+    border-top: 2px solid #404040;
+    border-left: 2px solid #404040;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+  }
+  .status-box {
+    background: #000000;
+    color: #00ff00;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    padding: 4px 8px;
+    border: 2px inset #808080;
+    flex: 1;
+    min-width: 220px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .controls {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .desktop {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+  .window {
+    background: #c0c0c0;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    padding: 3px;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+  }
+  .title-bar {
+    background: linear-gradient(90deg, #000080, #1084d0);
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 3px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+  }
+  .badge {
+    background: #c0c0c0;
+    color: #000;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    padding: 1px 5px;
+    border: 1px inset #808080;
+  }
+  #screen_container {
+    background: #000;
+    border: 2px inset #808080;
+    width: 724px;
+    height: 404px;
+    max-width: 96vw;
+    position: relative;
+    overflow: hidden;
+    cursor: text;
+  }
+  #screen_container > div {
+    font-family: 'Courier New', Consolas, monospace !important;
+    font-size: 15px !important;
+    line-height: 16px !important;
+    color: #e5e5e5 !important;
+    white-space: pre !important;
+    padding: 2px 4px;
+  }
+  #screen_container > canvas {
+    display: none;
+  }
+  .cmd-bar {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .cmd-input {
+    flex: 1;
+    background: #fff;
+    color: #000;
+    border: 2px inset #808080;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    padding: 4px 6px;
+  }
+  .footer-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 3px;
+    padding: 2px 4px;
+    border: 1px inset #808080;
+    font-size: 11px;
+    color: #000;
+    gap: 8px;
+  }
+  .kbd-indicator {
+    background: #d4ffd4;
+    border: 1px solid #008000;
+    color: #005000;
+    padding: 1px 6px;
+    font-weight: bold;
+  }
+</style>
 </head>
 <body>
-  <div class="topbar">
-    <a class="win-btn" href="../index.html">← В Vibe Games</a>
-    <div class="status-box" id="status_text">Загрузка [v7]: подготовка эмулятора...</div>
-    <div class="btn-group">
-      <button class="win-btn" onclick="sendKeySequence('1\n')">1</button>
-      <button class="win-btn" onclick="sendKeySequence('2\n')">2</button>
-      <button class="win-btn" onclick="sendEnter()">Enter</button>
-      <button class="win-btn" onclick="sendKeySequence('dir\n')">DIR</button>
-      <button class="win-btn" onclick="sendKeySequence('ver\n')">VER</button>
-      <button class="win-btn" onclick="sendCAD()">Ctrl+Alt+Del</button>
-      <button class="win-btn" onclick="location.reload()">Перезагрузка</button>
+
+<div class="top-bar">
+  <a href="../index.html" class="win-btn">← В Vibe Games</a>
+  <div id="status" class="status-box">Загрузка [v8]: подключение ../emulator/libv86.js ...</div>
+  <div class="controls">
+    <button class="win-btn" onclick="sendKeyCode(0x02, '1')">1</button>
+    <button class="win-btn" onclick="sendKeyCode(0x03, '2')">2</button>
+    <button class="win-btn" onclick="sendKeyCode(0x1C, '\n')">Enter</button>
+    <button class="win-btn" onclick="sendTextCommand('dir')">DIR</button>
+    <button class="win-btn" onclick="sendTextCommand('ver')">VER</button>
+    <button class="win-btn" onclick="sendCAD()">Ctrl+Alt+Del</button>
+    <button class="win-btn" onclick="location.reload()">Перезагрузка</button>
+  </div>
+</div>
+
+<div class="desktop">
+  <div class="window">
+    <div class="title-bar">
+      <span>🖥 x86 PC Emulator — Windows 98 Boot Disk (MS-DOS 7.1) [v8]</span>
+      <span class="badge">A:\windows.98.bootdisk.ima</span>
+    </div>
+
+    <div id="screen_container" tabindex="0" onclick="focusEmu()">
+      <div id="text_screen"></div>
+      <canvas id="vga_canvas"></canvas>
+    </div>
+
+    <div class="cmd-bar">
+      <input id="cmd_input" class="cmd-input" type="text" placeholder="Введи команду MS-DOS (например: dir, ver, edit, scandisk) и нажми Enter..." onkeydown="if(event.key==='Enter'){runInputCmd();}">
+      <button class="win-btn" onclick="runInputCmd()">Отправить в DOS</button>
+    </div>
+
+    <div class="footer-bar">
+      <span id="diag_text">💡 Кликни по черному экрану или используй строку ввода выше</span>
+      <span id="kbd_state" class="kbd-indicator">Клавиатура: АКТИВНА (EN)</span>
     </div>
   </div>
+</div>
 
-  <div class="desktop">
-    <div class="window">
-      <div class="titlebar">
-        <span>🖥️ x86 PC Emulator — Windows 98 Boot Disk (MS-DOS 7.1) [v7]</span>
-        <span class="title-badge">A:\windows.98.bootdisk.ima</span>
-      </div>
+<script src="../emulator/libv86.js"></script>
+<script>
+(function() {
+  const statusEl = document.getElementById("status");
+  const diagEl = document.getElementById("diag_text");
+  const screenEl = document.getElementById("screen_container");
+  const textDiv = document.getElementById("text_screen");
+  const canvasEl = document.getElementById("vga_canvas");
 
-      <div class="crt-frame" id="crt_frame" tabindex="0">
-        <div id="screen_container">
-          <div id="v86_text_layer"></div>
-          <canvas id="v86_canvas"></canvas>
-        </div>
-        <pre id="mirror_console"></pre>
-      </div>
+  let emulator = null;
+  let started = false;
 
-      <div class="cmd-bar">
-        <input class="cmd-input" id="cmd_input" type="text" placeholder="Введи команду MS-DOS (например: dir, ver, edit, scandisk) и нажми Enter..." autocomplete="off" />
-        <button class="win-btn" onclick="submitCmdInput()">Отправить в DOS</button>
-      </div>
+  function setStatus(msg, isError) {
+    statusEl.textContent = msg;
+    statusEl.style.color = isError ? "#ff5555" : "#00ff00";
+  }
 
-      <div class="footerbar">
-        <span class="pill" id="diag_line">💡 Кликни по чёрному экрану или используй строку ввода выше</span>
-        <span class="pill pill-ok" id="kbd_state">Клавиатура: АКТИВНА (EN)</span>
-      </div>
-    </div>
-  </div>
+  window.focusEmu = function() {
+    screenEl.focus();
+    if (emulator && emulator.keyboard_set_status) {
+      emulator.keyboard_set_status(true);
+    }
+  };
 
-  <script>
-    const statusEl = document.getElementById("status_text");
-    const diagEl = document.getElementById("diag_line");
-    const textLayer = document.getElementById("v86_text_layer");
-    const canvasLayer = document.getElementById("v86_canvas");
-    const mirrorConsole = document.getElementById("mirror_console");
-    const cmdInput = document.getElementById("cmd_input");
-    const crtFrame = document.getElementById("crt_frame");
+  window.sendKeyCode = function(scancode, ch) {
+    if (!emulator) return;
+    focusEmu();
+    if (emulator.keyboard_send_scancodes) {
+      emulator.keyboard_send_scancodes([scancode, scancode | 0x80]);
+    } else if (ch && emulator.keyboard_send_text) {
+      emulator.keyboard_send_text(ch);
+    }
+  };
 
-    let emulator = null;
-    let isGraphical = false;
+  window.sendTextCommand = function(txt) {
+    if (!emulator) return;
+    focusEmu();
+    if (emulator.keyboard_send_text) {
+      emulator.keyboard_send_text(txt + "\n");
+    }
+  };
 
-    // Буфер 80x25 на случай, если v86 отдаёт символы только через событие screen-put-char
-    const COLS = 80, ROWS = 25;
-    const charGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(" "));
-    let gotAnyScreenChar = false;
+  window.runInputCmd = function() {
+    const inp = document.getElementById("cmd_input");
+    const val = inp.value;
+    sendTextCommand(val);
+    inp.value = "";
+  };
 
-    function renderMirror() {
-      if (isGraphical) {
-        mirrorConsole.style.display = "none";
+  window.sendCAD = function() {
+    if (!emulator) return;
+    focusEmu();
+    if (emulator.keyboard_send_scancodes) {
+      emulator.keyboard_send_scancodes([0x1D, 0x38, 0x53, 0xD3, 0xB8, 0x9D]);
+    }
+  };
+
+  function getV86Constructor() {
+    if (typeof window.V86 === "function") return window.V86;
+    if (typeof window.V86Starter === "function") return window.V86Starter;
+    if (typeof V86 === "function") return V86;
+    if (typeof V86Starter === "function") return V86Starter;
+    return null;
+  }
+
+  async function initEmulator() {
+    const V86Ctor = getV86Constructor();
+    if (!V86Ctor) {
+      setStatus("Ошибка [v8]: конструктор V86 не найден в ../emulator/libv86.js", true);
+      return;
+    }
+
+    setStatus("Запуск [v8]: загрузка BIOS и образа дискеты...");
+
+    try {
+      const [wasmRes, biosRes, vgaRes, fdaRes] = await Promise.all([
+        fetch("../emulator/v86.wasm"),
+        fetch("../emulator/seabios.bin"),
+        fetch("../emulator/vgabios.bin"),
+        fetch("../emulator/windows.98.bootdisk.ima")
+      ]);
+
+      if (!wasmRes.ok || !biosRes.ok || !vgaRes.ok || !fdaRes.ok) {
+        setStatus("Ошибка загрузки файлов из ../emulator/ (проверь наличие всех 5 файлов)", true);
         return;
       }
-      // Если родной текстовый слой v86 пуст, включаем зеркальный вывод
-      const nativeText = (textLayer.innerText || "").trim();
-      if (nativeText.length === 0 && gotAnyScreenChar) {
-        mirrorConsole.style.display = "block";
-        mirrorConsole.textContent = charGrid.map(r => r.join("")).join("
-");
-      } else if (nativeText.length > 0) {
-        mirrorConsole.style.display = "none";
-      }
-    }
 
-    function setStatus(msg, isErr = false) {
-      statusEl.textContent = msg;
-      statusEl.style.color = isErr ? "#ff5555" : "#39ff14";
-    }
+      const [biosBuf, vgaBuf, fdaBuf] = await Promise.all([
+        biosRes.arrayBuffer(),
+        vgaRes.arrayBuffer(),
+        fdaRes.arrayBuffer()
+      ]);
 
-    // Маппинг символов в скан-коды PC AT Set 1 для надёжной отправки в v86
-    const SCANCODES = {
-      '1': [0x02], '2': [0x03], '3': [0x04], '4': [0x05], '5': [0x06],
-      '6': [0x07], '7': [0x08], '8': [0x09], '9': [0x0A], '0': [0x0B],
-      '-': [0x0C], '=': [0x0D], '': [0x0E], '	': [0x0F],
-      'q': [0x10], 'w': [0x11], 'e': [0x12], 'r': [0x13], 't': [0x14],
-      'y': [0x15], 'u': [0x16], 'i': [0x17], 'o': [0x18], 'p': [0x19],
-      '[': [0x1A], ']': [0x1B], '
-': [0x1C], '': [0x1C],
-      'a': [0x1E], 's': [0x1F], 'd': [0x20], 'f': [0x21], 'g': [0x22],
-      'h': [0x23], 'j': [0x24], 'k': [0x25], 'l': [0x26], ';': [0x27],
-      "'": [0x28], '`': [0x29], '\': [0x2B],
-      'z': [0x2C], 'x': [0x2D], 'c': [0x2E], 'v': [0x2F], 'b': [0x30],
-      'n': [0x31], 'm': [0x32], ',': [0x33], '.': [0x34], '/': [0x35],
-      ' ': [0x39],
-      ':': [0x2A, 0x27], '_': [0x2A, 0x0C], '+': [0x2A, 0x0D],
-      '?': [0x2A, 0x35], '"': [0x2A, 0x28], '~': [0x2A, 0x29],
-      '!': [0x2A, 0x02], '@': [0x2A, 0x03], '#': [0x2A, 0x04],
-      '$': [0x2A, 0x05], '%': [0x2A, 0x06], '^': [0x2A, 0x07],
-      '&': [0x2A, 0x08], '*': [0x2A, 0x09], '(': [0x2A, 0x0A], ')': [0x2A, 0x0B]
-    };
+      setStatus("Инициализация процессора x86 [v8]...");
 
-    function sendScancodePress(seq) {
-      if (!emulator || !emulator.keyboard_send_scancodes) return;
-      const codes = [];
-      for (const c of seq) codes.push(c);
-      for (let i = seq.length - 1; i >= 0; i--) codes.push(seq[i] | 0x80);
-      emulator.keyboard_send_scancodes(codes);
-    }
-
-    function sendKeySequence(str) {
-      if (!emulator) return;
-      if (typeof emulator.keyboard_send_text === "function") {
-        emulator.keyboard_send_text(str);
-      }
-      // Дублируем скан-кодами с небольшой задержкой, чтобы BIOS/DOS гарантированно принял нажатия
-      let delay = 0;
-      for (const ch of str) {
-        const lower = ch.toLowerCase();
-        const isUpper = ch !== lower && /[A-Z]/.test(ch);
-        const base = SCANCODES[lower];
-        if (base) {
-          const fullSeq = isUpper ? [0x2A, ...base] : base;
-          setTimeout(() => sendScancodePress(fullSeq), delay);
-          delay += 35;
-        }
-      }
-      crtFrame.focus();
-    }
-
-    function sendEnter() {
-      sendKeySequence("
-");
-    }
-
-    function sendCAD() {
-      if (!emulator) return;
-      if (typeof emulator.keyboard_send_scancodes === "function") {
-        emulator.keyboard_send_scancodes([0x1D, 0x38, 0xE0, 0x53, 0xE0, 0xD3, 0xB8, 0x9D]);
-      }
-    }
-
-    function submitCmdInput() {
-      const val = cmdInput.value;
-      sendKeySequence(val + "
-");
-      cmdInput.value = "";
-    }
-
-    cmdInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitCmdInput();
-      }
-    });
-
-    crtFrame.addEventListener("click", () => {
-      crtFrame.focus();
-      if (emulator && emulator.keyboard_set_status) {
-        emulator.keyboard_set_status(true);
-      }
-    });
-
-    function loadScript(src) {
-      return new Promise((resolve, reject) => {
-        const s = document.createElement("script");
-        s.src = src + "?v=" + Date.now();
-        s.onload = resolve;
-        s.onerror = () => reject(new Error("Не удалось загрузить " + src));
-        document.head.appendChild(s);
+      emulator = new V86Ctor({
+        wasm_path: "../emulator/v86.wasm",
+        memory_size: 32 * 1024 * 1024,
+        vga_memory_size: 2 * 1024 * 1024,
+        screen_container: screenEl,
+        bios: { buffer: biosBuf },
+        vga_bios: { buffer: vgaBuf },
+        fda: { buffer: fdaBuf },
+        autostart: true
       });
-    }
 
-    async function boot() {
-      try {
-        setStatus("Инициализация [v7]: загрузка ../emulator/libv86.js ...");
-        await loadScript("../emulator/libv86.js");
+      emulator.add_listener("emulator-ready", function() {
+        started = true;
+        setStatus("Эмулятор запущен [v8]: A:\\windows.98.bootdisk.ima (нажми 1 или 2 в меню)");
+        focusEmu();
+      });
 
-        const V86Ctor = window.V86 || window.V86Starter || (window.v86 && window.v86.V86);
-        if (!V86Ctor) {
-          throw new Error("Конструктор V86 не найден в libv86.js");
+      emulator.add_listener("screen-set-mode", function(isGraphical) {
+        if (isGraphical) {
+          textDiv.style.display = "none";
+          canvasEl.style.display = "block";
+        } else {
+          canvasEl.style.display = "none";
+          textDiv.style.display = "block";
         }
+      });
 
-        setStatus("Инициализация [v7]: запуск x86 и подключение A:\windows.98.bootdisk.ima ...");
+      setTimeout(function() {
+        if (!started) {
+          setStatus("Эмулятор активен [v8]: A:\\windows.98.bootdisk.ima (кликни по экрану)");
+          focusEmu();
+        }
+      }, 2500);
 
-        emulator = new V86Ctor({
-          wasm_path: "../emulator/v86.wasm",
-          memory_size: 32 * 1024 * 1024,
-          vga_memory_size: 2 * 1024 * 1024,
-          screen_container: document.getElementById("screen_container"),
-          bios: { url: "../emulator/seabios.bin" },
-          vga_bios: { url: "../emulator/vgabios.bin" },
-          fda: { url: "../emulator/windows.98.bootdisk.ima" },
-          autostart: true,
-          disable_keyboard: false,
-          disable_mouse: true
-        });
-
-        emulator.add_listener("emulator-ready", () => {
-          setStatus("Эмулятор запущен [v7]: A:\windows.98.bootdisk.ima (нажми 1 или 2 в меню)");
-          diagEl.textContent = "✅ Процессор x86 работает! Если меню ждёт выбор — нажми кнопку [2] или [Enter] сверху";
-          crtFrame.focus();
-        });
-
-        emulator.add_listener("screen-set-mode", (graphical) => {
-          isGraphical = !!graphical;
-          if (isGraphical) {
-            textLayer.style.display = "none";
-            mirrorConsole.style.display = "none";
-            canvasLayer.style.display = "block";
-          } else {
-            canvasLayer.style.display = "none";
-            textLayer.style.display = "block";
-            renderMirror();
-          }
-        });
-
-        emulator.add_listener("screen-put-char", (data) => {
-          // data = [row, col, char_code, bg_color, fg_color]
-          if (!Array.isArray(data) || data.length < 3) return;
-          const [row, col, code] = data;
-          if (row >= 0 && row < ROWS && col >= 0 && col < COLS) {
-            charGrid[row][col] = code >= 32 && code <= 126 ? String.fromCharCode(code) : " ";
-            gotAnyScreenChar = true;
-          }
-        });
-
-        // Периодическая проверка вывода на экран и статуса процессора
-        setInterval(() => {
-          renderMirror();
-          if (emulator && emulator.v86 && emulator.v86.cpu) {
-            const ticks = emulator.v86.cpu.timestamp_counter ? emulator.v86.cpu.timestamp_counter() : 0;
-            if (ticks > 0 && !gotAnyScreenChar && (textLayer.innerText || "").trim().length === 0) {
-              diagEl.textContent = "⏳ Идёт загрузка BIOS/дискеты (тактов CPU: " + ticks + ")... Подожди 3–5 сек или нажми [Enter]";
-            }
-          }
-        }, 400);
-
-      } catch (err) {
-        setStatus("Ошибка [v7]: " + err.message, true);
-        diagEl.textContent = "❌ " + err.message;
-      }
+    } catch (err) {
+      setStatus("Ошибка [v8]: " + (err && err.message ? err.message : String(err)), true);
     }
+  }
 
-    boot();
-  </script>
+  window.addEventListener("load", initEmulator);
+})();
+</script>
 </body>
 </html>
