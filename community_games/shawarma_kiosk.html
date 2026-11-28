@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Симулятор Шаурмичной: Мини-Ларёк — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #120d0a;
+    color: #fef3c7;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  #topbar {
+    background: #29180e;
+    border-bottom: 3px solid #f59e0b;
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn-back {
+    background: #ef4444;
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 13px;
+  }
+  .stat {
+    background: #1c1008;
+    border: 1px solid #b45309;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 14px;
+  }
+  main {
+    flex: 1;
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #window-box {
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    border: 4px solid #d97706;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  #customer-avatar {
+    font-size: 60px;
+    background: #334155;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid #f59e0b;
+    flex-shrink: 0;
+  }
+  #order-bubble {
+    flex: 1;
+    background: #fffbeb;
+    color: #1c1917;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 3px solid #f59e0b;
+  }
+  #order-title { font-weight: 800; font-size: 16px; color: #b45309; margin-bottom: 4px; }
+  #order-list { font-size: 14px; line-height: 1.45; }
+  #patience-bar {
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  #patience-fill { height: 100%; width: 100%; background: #22c55e; transition: width 0.2s, background 0.3s; }
+  .work-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) { .work-grid { grid-template-columns: 1fr; } }
+  .station {
+    background: #1f140d;
+    border: 2px solid #78350f;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .station h3 { font-size: 15px; color: #fbbf24; margin-bottom: 8px; }
+  #spit-meat {
+    width: 68px;
+    height: 105px;
+    margin: 0 auto 10px;
+    background: repeating-linear-gradient(0deg, #9a3412, #9a3412 10px, #c2410c 10px, #c2410c 20px);
+    border-radius: 24px;
+    border: 3px solid #fdba74;
+    box-shadow: 0 0 18px rgba(249, 115, 22, 0.45);
+  }
+  .ing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  button.act {
+    background: #b45309;
+    color: #fff;
+    border: none;
+    padding: 9px 6px;
+    border-radius: 7px;
+    font-weight: bold;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button.act:hover { background: #d97706; }
+  button.act:active { transform: scale(0.96); }
+  button.green { background: #15803d; }
+  button.green:hover { background: #16a34a; }
+  button.red { background: #b91c1c; }
+  #board-preview {
+    min-height: 62px;
+    background: #291d16;
+    border: 2px dashed #92400e;
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 13px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: center;
+    align-items: center;
+  }
+  .tag { background: #78350f; padding: 3px 8px; border-radius: 12px; font-size: 12px; }
+  #grill-bar {
+    height: 16px;
+    background: #0c0a09;
+    border: 1px solid #78350f;
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+  #grill-fill { height: 100%; width: 0%; background: #f59e0b; }
+  #toast {
+    text-align: center;
+    font-weight: bold;
+    min-height: 22px;
+    color: #4ade80;
+    font-size: 14px;
+  }
+  .upgrades {
+    background: #1c1008;
+    border: 2px solid #92400e;
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a href="../index.html" class="btn-back">← В Vibe Games</a>
+  <div style="font-weight:800; color:#fbbf24;">🌯 ШАУРМИЧНАЯ: МИНИ-ЛАРЁК</div>
+  <div style="display:flex; gap:8px;">
+    <div class="stat">💰 Касса: <span id="money">0</span> ₽</div>
+    <div class="stat">⭐ Рейтинг: <span id="rating">5.0</span></div>
+  </div>
+</div>
+
+<main>
+  <div id="window-box">
+    <div id="customer-avatar">🧑</div>
+    <div id="order-bubble">
+      <div id="order-title">Заказ #1</div>
+      <div id="order-list">Загрузка клиента...</div>
+      <div id="patience-bar"><div id="patience-fill"></div></div>
+    </div>
+  </div>
+
+  <div id="toast">Срежь мясо с вертела и положи лаваш на стол!</div>
+
+  <div class="work-grid">
+    <div class="station">
+      <h3>🔥 Вертел с мясом</h3>
+      <div id="spit-meat"></div>
+      <div style="font-size:13px; margin-bottom:8px;">Нарезано мяса: <b id="meat-stock">3</b> порц.</div>
+      <button class="act" onclick="cutMeat()">🔪 Срезать мясо (+<span id="cut-power">1</span>)</button>
+    </div>
+
+    <div class="station">
+      <h3>🥙 Стол сборки</h3>
+      <div id="board-preview">Пустой стол — положи лаваш</div>
+      <div class="ing-grid">
+        <button class="act" onclick="addItem('Лаваш')">🫓 Лаваш</button>
+        <button class="act" onclick="addItem('Мясо')">🍖 Мясо</button>
+        <button class="act" onclick="addItem('Чесночный соус')">🧄 Чесночный</button>
+        <button class="act" onclick="addItem('Острый соус')">🌶️ Острый</button>
+        <button class="act" onclick="addItem('Овощи')">🥗 Овощи</button>
+        <button class="act" onclick="addItem('Сыр')">🧀 Сыр</button>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="act green" style="flex:1;" onclick="wrapToGrill()">🌯 На гриль</button>
+        <button class="act red" onclick="trashBoard()">🗑️ Выкинуть</button>
+      </div>
+    </div>
+
+    <div class="station">
+      <h3>♨️ Контактный гриль</h3>
+      <div id="grill-status" style="font-size:13px; color:#cbd5e1;">Гриль свободен</div>
+      <div id="grill-bar"><div id="grill-fill"></div></div>
+      <div style="font-size:11px; color:#fbbf24; margin-bottom:8px;">Снимай на 65–100%, иначе сгорит!</div>
+      <button class="act green" onclick="serveOrder()">✅ Выдать клиенту!</button>
+    </div>
+  </div>
+
+  <div class="upgrades">
+    <span style="font-size:13px; font-weight:bold; color:#fbbf24;">🛠️ Улучшения ларька:</span>
+    <button class="act" id="upg-knife" onclick="buyUpgrade('knife')">🔪 Острый нож (500 ₽)</button>
+    <button class="act" id="upg-grill" onclick="buyUpgrade('grill')">⚡ Турбо-гриль (750 ₽)</button>
+    <button class="act" id="upg-neon" onclick="buyUpgrade('neon')">✨ Неон-вывеска +чаевые (1000 ₽)</button>
+  </div>
+</main>
+
+<script>
+const AVATARS = ['🧑', '🧔', '👩', '👷', '🕵️', '👵', '🧑‍🎤', '👮'];
+const RECIPES = [
+  { name: 'Классическая шаурма', items: ['Лаваш', 'Мясо', 'Чесночный соус', 'Овощи'], price: 250 },
+  { name: 'Сырная шаурма', items: ['Лаваш', 'Мясо', 'Чесночный соус', 'Овощи', 'Сыр'], price: 320 },
+  { name: 'Острая Мега-шаурма', items: ['Лаваш', 'Мясо', 'Острый соус', 'Овощи'], price: 290 },
+  { name: 'Двойное мясо (без овощей)', items: ['Лаваш', 'Мясо', 'Мясо', 'Чесночный соус', 'Сыр'], price: 380 }
+];
+
+let money = 0;
+let rating = 5.0;
+let orderNum = 0;
+let meatStock = 3;
+let cutPower = 1;
+let grillSpeed = 3.2;
+let tipBonus = 1;
+let board = [];
+let onGrill = null;
+let currentOrder = null;
+let patience = 100;
+
+function msg(text, color = '#4ade80') {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.style.color = color;
+}
+
+function nextCustomer() {
+  orderNum++;
+  const rec = RECIPES[Math.floor(Math.random() * RECIPES.length)];
+  currentOrder = rec;
+  patience = 100;
+  document.getElementById('customer-avatar').textContent = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+  document.getElementById('order-title').textContent = `Заказ #${orderNum}: ${rec.name} (${rec.price} ₽)`;
+  document.getElementById('order-list').innerHTML = `Состав: <b>${rec.items.join(' + ')}</b>`;
+}
+
+function cutMeat() {
+  meatStock += cutPower;
+  document.getElementById('meat-stock').textContent = meatStock;
+  msg(`Срезано мясо (+${cutPower} порц.)!`);
+}
+
+function renderBoard() {
+  const el = document.getElementById('board-preview');
+  if (board.length === 0) {
+    el.innerHTML = 'Пустой стол — положи лаваш';
+    return;
+  }
+  el.innerHTML = board.map(i => `<span class="tag">${i}</span>`).join('');
+}
+
+function addItem(item) {
+  if (board.length === 0 && item !== 'Лаваш') {
+    msg('Сначала положи на стол Лаваш!', '#f87171');
+    return;
+  }
+  if (item === 'Мясо') {
+    if (meatStock <= 0) {
+      msg('Мясо закончилось! Срежь с вертела!', '#f87171');
+      return;
+    }
+    meatStock--;
+    document.getElementById('meat-stock').textContent = meatStock;
+  }
+  board.push(item);
+  renderBoard();
+}
+
+function trashBoard() {
+  board = [];
+  renderBoard();
+  msg('Заготовка выброшена.', '#fbbf24');
+}
+
+function wrapToGrill() {
+  if (board.length < 2) {
+    msg('Слишком пусто! Добавь начинку в лаваш.', '#f87171');
+    return;
+  }
+  if (onGrill) {
+    msg('На гриле уже жарится шаурма!', '#f87171');
+    return;
+  }
+  onGrill = { items: [...board], cook: 0 };
+  board = [];
+  renderBoard();
+  msg('Шаурма завернута и отправлена на гриль!');
+}
+
+function serveOrder() {
+  if (!onGrill) {
+    msg('Сначала заверни шаурму и поджарь её на гриле!', '#f87171');
+    return;
+  }
+  if (onGrill.cook > 100) {
+    msg('🔥 Шаурма сгорела в уголь! Клиент ушёл в ярости (-0.3 ⭐)', '#ef4444');
+    rating = Math.max(1.0, +(rating - 0.3).toFixed(1));
+    onGrill = null;
+    updateStats();
+    nextCustomer();
+    return;
+  }
+  if (onGrill.cook < 55) {
+    msg('❄️ Шаурма ещё сырая! Дождись 65%!', '#fbbf24');
+    return;
+  }
+
+  const need = [...currentOrder.items].sort().join('|');
+  const got = [...onGrill.items].sort().join('|');
+  onGrill = null;
+
+  if (need === got) {
+    const tip = Math.round(patience * 0.5 * tipBonus);
+    const total = currentOrder.price + tip;
+    money += total;
+    rating = Math.min(5.0, +(rating + 0.1).toFixed(1));
+    msg(`🎉 Идеально! Получено ${total} ₽ (чаевые ${tip} ₽)!`, '#4ade80');
+  } else {
+    const half = Math.round(currentOrder.price * 0.4);
+    money += half;
+    rating = Math.max(1.0, +(rating - 0.2).toFixed(1));
+    msg(`😕 Не тот состав! Клиент дал только ${half} ₽ (-0.2 ⭐)`, '#fbbf24');
+  }
+  updateStats();
+  nextCustomer();
+}
+
+function buyUpgrade(type) {
+  if (type === 'knife' && money >= 500 && cutPower === 1) {
+    money -= 500;
+    cutPower = 3;
+    document.getElementById('cut-power').textContent = '3';
+    document.getElementById('upg-knife').disabled = true;
+    document.getElementById('upg-knife').textContent = '✅ Острый нож куплен';
+    msg('Нож заточен! Теперь срезается по 3 порции мяса!');
+  } else if (type === 'grill' && money >= 750 && grillSpeed < 5) {
+    money -= 750;
+    grillSpeed = 5.5;
+    document.getElementById('upg-grill').disabled = true;
+    document.getElementById('upg-grill').textContent = '✅ Турбо-гриль куплен';
+    msg('Турбо-гриль установлен!');
+  } else if (type === 'neon' && money >= 1000 && tipBonus === 1) {
+    money -= 1000;
+    tipBonus = 2;
+    document.getElementById('upg-neon').disabled = true;
+    document.getElementById('upg-neon').textContent = '✅ Вывеска горит';
+    msg('Неоновая вывеска повешена! Чаевые удвоены!');
+  } else {
+    msg('Не хватает денег в кассе!', '#f87171');
+  }
+  updateStats();
+}
+
+function updateStats() {
+  document.getElementById('money').textContent = money;
+  document.getElementById('rating').textContent = rating.toFixed(1);
+}
+
+setInterval(() => {
+  if (onGrill) {
+    onGrill.cook += grillSpeed;
+    const fill = document.getElementById('grill-fill');
+    const st = document.getElementById('grill-status');
+    fill.style.width = Math.min(100, onGrill.cook) + '%';
+    if (onGrill.cook < 65) {
+      fill.style.background = '#f59e0b';
+      st.textContent = `Подрумянивается: ${Math.floor(onGrill.cook)}%`;
+    } else if (onGrill.cook <= 100) {
+      fill.style.background = '#22c55e';
+      st.textContent = `✅ ГОТОВО! Снимай (${Math.floor(onGrill.cook)}%)`;
+    } else {
+      fill.style.background = '#ef4444';
+      st.textContent = '💀 СГОРЕЛА!';
+    }
+  } else {
+    document.getElementById('grill-fill').style.width = '0%';
+    document.getElementById('grill-status').textContent = 'Гриль свободен';
+  }
+
+  if (currentOrder) {
+    patience -= 0.4;
+    const pf = document.getElementById('patience-fill');
+    pf.style.width = Math.max(0, patience) + '%';
+    pf.style.background = patience > 50 ? '#22c55e' : (patience > 25 ? '#f59e0b' : '#ef4444');
+    if (patience <= 0) {
+      msg('😡 Клиент устал ждать и ушёл! (-0.2 ⭐)', '#ef4444');
+      rating = Math.max(1.0, +(rating - 0.2).toFixed(1));
+      updateStats();
+      nextCustomer();
+    }
+  }
+}, 200);
+
+nextCustomer();
+</script>
+</body>
+</html>
