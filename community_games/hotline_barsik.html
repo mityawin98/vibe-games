@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HOTLINE BARSIK: Спасение котика — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    background: #070510;
+    color: #f8fafc;
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  #topbar {
+    height: 50px;
+    background: linear-gradient(90deg, #1a092b 0%, #0f172a 50%, #2a0826 100%);
+    border-bottom: 2px solid #ff007f;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    z-index: 30;
+    box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);
+  }
+  .btn-back {
+    background: #ff007f;
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 13px;
+    box-shadow: 0 0 8px #ff007f;
+  }
+  .top-controls { display: flex; gap: 8px; align-items: center; }
+  button {
+    background: #1e1b4b;
+    color: #00f0ff;
+    border: 1px solid #00f0ff;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button:hover { background: #00f0ff; color: #070510; }
+  #game-wrap {
+    position: relative;
+    flex: 1;
+    width: 100vw;
+    overflow: hidden;
+    background: #090614;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(10, 6, 24, 0.88);
+    border: 2px solid #00f0ff;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    pointer-events: none;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+  }
+  #rad-warning {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 45, 10, 0.95);
+    border: 2px solid #84cc16;
+    color: #bef264;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 15px;
+    display: none;
+    z-index: 15;
+    box-shadow: 0 0 20px #84cc16;
+  }
+  #prompt-box {
+    position: absolute;
+    bottom: 85px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 0, 127, 0.9);
+    color: #fff;
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 13px;
+    display: none;
+    pointer-events: none;
+    z-index: 12;
+  }
+  .modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 3, 14, 0.92);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    z-index: 40;
+    text-align: center;
+  }
+  .card {
+    background: #120b29;
+    border: 2px solid #ff007f;
+    box-shadow: 0 0 25px rgba(255, 0, 127, 0.45);
+    border-radius: 10px;
+    padding: 22px;
+    max-width: 480px;
+    width: 100%;
+  }
+  .card h1 { color: #ff007f; text-shadow: 0 0 10px #ff007f; margin-bottom: 12px; font-size: 26px; }
+  .card p { color: #cbd5e1; font-size: 14px; line-height: 1.5; margin-bottom: 14px; }
+  input[type="text"] {
+    width: 100%;
+    padding: 10px;
+    background: #090517;
+    border: 2px solid #00f0ff;
+    color: #fff;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 16px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .colors { display: flex; justify-content: center; gap: 10px; margin-bottom: 16px; }
+  .color-opt {
+    width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+    border: 3px solid transparent; transition: transform 0.15s;
+  }
+  .color-opt.active { border-color: #00f0ff; transform: scale(1.18); box-shadow: 0 0 10px #00f0ff; }
+  .btn-big {
+    background: #00f0ff; color: #070510; border: none; padding: 12px 24px;
+    font-size: 16px; border-radius: 6px; width: 100%; margin-top: 6px;
+  }
+  .btn-big:hover { background: #67e8f9; }
+  .note-paper {
+    background: #fef08a;
+    color: #1e293b;
+    padding: 20px;
+    border-radius: 4px;
+    max-width: 420px;
+    box-shadow: 0 0 30px rgba(250, 204, 21, 0.5);
+    transform: rotate(-1.5deg);
+  }
+  .note-paper h2 { color: #dc2626; margin-bottom: 10px; font-size: 20px; }
+  .note-paper p { color: #0f172a; font-weight: bold; font-size: 14px; line-height: 1.5; margin-bottom: 14px; }
+
+  /* Мобильное управление */
+  #mobile-pad {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+    z-index: 25;
+  }
+  .dpad {
+    position: absolute;
+    bottom: 18px;
+    left: 18px;
+    width: 135px;
+    height: 135px;
+    pointer-events: auto;
+  }
+  .m-btn {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    background: rgba(0, 240, 255, 0.22);
+    border: 2px solid #00f0ff;
+    color: #fff;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: bold;
+    touch-action: none;
+  }
+  .m-btn:active { background: rgba(0, 240, 255, 0.6); }
+  .act-pad {
+    position: absolute;
+    bottom: 18px;
+    right: 18px;
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .a-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: rgba(255, 0, 127, 0.28);
+    border: 2px solid #ff007f;
+    color: #fff;
+    font-weight: bold;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    touch-action: none;
+  }
+  .a-btn:active { background: rgba(255, 0, 127, 0.7); }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a href="../index.html" class="btn-back">← В Vibe Games</a>
+  <div style="font-weight:bold; color:#00f0ff; font-size:14px;">🌴 HOTLINE BARSIK</div>
+  <div class="top-controls">
+    <button id="replay-intro-btn" title="Пересмотреть сюжетную сцену дома">🎬 Пролог</button>
+    <button id="toggle-mob-btn">📱 Кнопки</button>
+    <button id="restart-btn">🔄 Заново (R)</button>
+  </div>
+</div>
+
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+  <div id="hud"></div>
+  <div id="rad-warning">☢️ ГРАФИТ В РУКАХ! БРОСЬ (ПКМ / Q) ЧЕРЕЗ: <span id="rad-sec">5.0</span>с!</div>
+  <div id="prompt-box">Нажми [E]</div>
+
+  <!-- Стартовое окно настройки котика -->
+  <div class="modal" id="start-modal">
+    <div class="card">
+      <h1>🌴 HOTLINE BARSIK</h1>
+      <p>Назови своего котика и выбери его окрас перед началом истории:</p>
+      <input type="text" id="cat-name-input" value="Барсик" maxlength="16" placeholder="Имя котика">
+      <div class="colors">
+        <div class="color-opt active" data-color="#f97316" style="background:#f97316;" title="Рыжий"></div>
+        <div class="color-opt" data-color="#f8fafc" style="background:#f8fafc;" title="Белый"></div>
+        <div class="color-opt" data-color="#334155" style="background:#334155;" title="Чёрный"></div>
+        <div class="color-opt" data-color="#94a3b8" style="background:#94a3b8;" title="Серый"></div>
+      </div>
+      <p style="font-size:12px; color:#94a3b8;">
+        WASD — ход | ЛКМ / Пробел — удар | ПКМ / Q — бросить предмет | E — взять / действие
+      </p>
+      <button class="btn-big" id="play-btn">ИГРАТЬ ▶</button>
+    </div>
+  </div>
+
+  <!-- Записка похитителей -->
+  <div class="modal" id="note-modal" style="display:none;">
+    <div class="note-paper">
+      <h2>✉️ ЗАПИСКА НА ПОЛУ</h2>
+      <p id="note-text">«Мы забрали твоего котика на нашу неоновую базу. Даже не пытайся его вернуть!»</p>
+      <button class="btn-big" style="background:#dc2626; color:#fff;" id="start-raid-btn">В ШТУРМ! СПАСТИ КОТИКА ⚔️</button>
+    </div>
+  </div>
+
+  <!-- Финал / Поражение -->
+  <div class="modal" id="end-modal" style="display:none;">
+    <div class="card">
+      <h1 id="end-title">ПОБЕДА!</h1>
+      <p id="end-desc">Котик спасён!</p>
+      <button class="btn-big" id="end-restart-btn">СЫГРАТЬ ЕЩЁ РАЗ 🔄</button>
+    </div>
+  </div>
+
+  <!-- Мобильный геймпад -->
+  <div id="mobile-pad">
+    <div class="dpad">
+      <div class="m-btn" data-key="KeyW" style="top:0; left:45px;">▲</div>
+      <div class="m-btn" data-key="KeyS" style="bottom:0; left:45px;">▼</div>
+      <div class="m-btn" data-key="KeyA" style="top:45px; left:0;">◀</div>
+      <div class="m-btn" data-key="KeyD" style="top:45px; right:0;">▶</div>
+    </div>
+    <div class="act-pad">
+      <div class="a-btn" id="m-act-e">ВЗЯТЬ<br>[E]</div>
+      <div class="a-btn" id="m-act-throw" style="border-color:#facc15;">БРОСОК<br>[Q]</div>
+      <div class="a-btn" id="m-act-hit" style="border-color:#00f0ff;">УДАР<br>[ATK]</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const hud = document.getElementById('hud');
+const radWarn = document.getElementById('rad-warning');
+const radSec = document.getElementById('rad-sec');
+const promptBox = document.getElementById('prompt-box');
+
+let W = 1000, H = 650;
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  W = canvas.width = Math.max(400, r.width);
+  H = canvas.height = Math.max(300, r.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const INTRO_SEEN_KEY = 'vibe_hotline_barsik_intro_seen_v1';
+const CAT_SAVE_KEY = 'vibe_hotline_barsik_cat_v1';
+
+let catName = 'Барсик';
+let catColor = '#f97316';
+
+// Загружаем сохранённое имя и окрас, если игрок уже заходил
+try {
+  const savedCat = JSON.parse(localStorage.getItem(CAT_SAVE_KEY) || 'null');
+  if (savedCat) {
+    catName = savedCat.name || 'Барсик';
+    catColor = savedCat.color || '#f97316';
+    document.getElementById('cat-name-input').value = catName;
+    document.querySelectorAll('.color-opt').forEach(el => {
+      el.classList.toggle('active', el.dataset.color === catColor);
+    });
+  }
+} catch(e) {}
+
+document.querySelectorAll('.color-opt').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.color-opt').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    catColor = el.dataset.color;
+  });
+});
+
+// Авто-включение мобильных кнопок на тач-экране
+const mobPad = document.getElementById('mobile-pad');
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  mobPad.style.display = 'block';
+}
+document.getElementById('toggle-mob-btn').addEventListener('click', () => {
+  mobPad.style.display = (mobPad.style.display === 'block') ? 'none' : 'block';
+});
+
+const ITEM_TYPES = {
+  graphite: { name: '☢️ Кусок графита (4-й блок)', color: '#1e293b', glow: '#84cc16', dmg: 100, rad: true },
+  nokia:    { name: '📱 Кирпич Nokia 3310', color: '#3b82f6', glow: '#60a5fa', dmg: 100, rad: false },
+  pan:      { name: '🍳 Чугунная сковорода', color: '#475569', glow: '#94a3b8', dmg: 85, rad: false },
+  keyboard: { name: '⌨️ Офисная клавиатура', color: '#e2e8f0', glow: '#38bdf8', dmg: 70, rad: false },
+  cactus:   { name: '🌵 Колючий кактус', color: '#16a34a', glow: '#4ade80', dmg: 75, rad: false },
+  monitor:  { name: '🖥️ Старый ЭЛТ-монитор', color: '#cbd5e1', glow: '#facc15', dmg: 100, rad: false }
+};
+
+let scene = 'menu'; // 'menu' | 'prologue_evening' | 'prologue_morning' | 'raid' | 'gameover'
+let lightsOn = true;
+let catPetted = false;
+let sleepingFade = 0;
+
+let player = { x: 200, y: 200, angle: 0, hp: 100, heldItem: null, graphiteTimer: 0, swing: 0 };
+let walls = [];
+let items = [];
+let thrown = [];
+let enemies = [];
+let particles = [];
+let cage = { x: 1180, y: 180, opened: false };
+
+const keys = {};
+let mouse = { x: W / 2, y: H / 2 };
+
+function saveCatPrefs() {
+  const val = document.getElementById('cat-name-input').value.trim();
+  if (val) catName = val;
+  try {
+    localStorage.setItem(CAT_SAVE_KEY, JSON.stringify({ name: catName, color: catColor }));
+  } catch(e) {}
+}
+
+function hasSeenIntro() {
+  try {
+    return localStorage.getItem(INTRO_SEEN_KEY) === '1';
+  } catch(e) {
+    return false;
+  }
+}
+
+function markIntroSeen() {
+  try {
+    localStorage.setItem(INTRO_SEEN_KEY, '1');
+  } catch(e) {}
+}
+
+function setupPrologue(morning = false) {
+  scene = morning ? 'prologue_morning' : 'prologue_evening';
+  lightsOn = !morning;
+  catPetted = false;
+  sleepingFade = 0;
+  player = { x: 220, y: 260, angle: 0, hp: 100, heldItem: null, graphiteTimer: 0, swing: 0 };
+  walls = [
+    { x: 80, y: 80, w: 520, h: 18 },
+    { x: 80, y: 420, w: 520, h: 18 },
+    { x: 80, y: 80, w: 18, h: 358 },
+    { x: 582, y: 80, w: 18, h: 358 }
+  ];
+  items = [];
+  thrown = [];
+  enemies = [];
+  particles = [];
+}
+
+function setupRaid() {
+  markIntroSeen();
+  scene = 'raid';
+  lightsOn = true;
+  player = { x: 140, y: 340, angle: 0, hp: 100, heldItem: null, graphiteTimer: 0, swing: 0 };
+  cage = { x: 1240, y: 170, opened: false };
+
+  // Неоновая база похитителей
+  walls = [
+    // Внешний периметр
+    { x: 60, y: 60, w: 1300, h: 20 },
+    { x: 60, y: 620, w: 1300, h: 20 },
+    { x: 60, y: 60, w: 20, h: 580 },
+    { x: 1340, y: 60, w: 20, h: 580 },
+    // Внутренние перегородки и комнаты
+    { x: 320, y: 60, w: 20, h: 210 },
+    { x: 320, y: 390, w: 20, h: 230 },
+    { x: 620, y: 180, w: 20, h: 280 },
+    { x: 620, y: 180, w: 240, h: 20 },
+    { x: 960, y: 60, w: 20, h: 260 },
+    { x: 960, y: 440, w: 20, h: 180 }
+  ];
+
+  // Странные предметы для боя
+  items = [
+    { x: 210, y: 220, type: 'graphite' },
+    { x: 230, y: 480, type: 'pan' },
+    { x: 470, y: 150, type: 'nokia' },
+    { x: 490, y: 510, type: 'keyboard' },
+    { x: 760, y: 310, type: 'graphite' },
+    { x: 820, y: 520, type: 'cactus' },
+    { x: 1070, y: 210, type: 'monitor' },
+    { x: 1090, y: 480, type: 'graphite' }
+  ];
+
+  thrown = [];
+  particles = [];
+
+  // Охрана базы
+  enemies = [
+    { x: 460, y: 310, hp: 100, state: 'patrol', dir: 1, stunTimer: 0, radTimer: 0, burned: false, shootCd: 1.2 },
+    { x: 740, y: 120, hp: 100, state: 'patrol', dir: -1, stunTimer: 0, radTimer: 0, burned: false, shootCd: 1.2 },
+    { x: 780, y: 480, hp: 100, state: 'patrol', dir: 1, stunTimer: 0, radTimer: 0, burned: false, shootCd: 1.2 },
+    { x: 1120, y: 340, hp: 100, state: 'patrol', dir: -1, stunTimer: 0, radTimer: 0, burned: false, shootCd: 1.0 },
+    { x: 1210, y: 250, hp: 100, state: 'patrol', dir: 1, stunTimer: 0, radTimer: 0, burned: false, shootCd: 1.0 }
+  ];
+}
+
+function startGameFlow(forcePrologue = false) {
+  saveCatPrefs();
+  document.getElementById('start-modal').style.display = 'none';
+  document.getElementById('note-modal').style.display = 'none';
+  document.getElementById('end-modal').style.display = 'none';
+
+  // Если игрок уже видел пролог и записку — сразу начинаем штурм без повтора сцены!
+  if (!forcePrologue && hasSeenIntro()) {
+    setupRaid();
+  } else {
+    setupPrologue(false);
+  }
+}
+
+document.getElementById('play-btn').addEventListener('click', () => startGameFlow(false));
+document.getElementById('replay-intro-btn').addEventListener('click', () => {
+  document.getElementById('start-modal').style.display = 'none';
+  document.getElementById('note-modal').style.display = 'none';
+  document.getElementById('end-modal').style.display = 'none';
+  setupPrologue(false);
+});
+document.getElementById('start-raid-btn').addEventListener('click', () => {
+  document.getElementById('note-modal').style.display = 'none';
+  setupRaid();
+});
+document.getElementById('restart-btn').addEventListener('click', () => {
+  document.getElementById('end-modal').style.display = 'none';
+  document.getElementById('note-modal').style.display = 'none';
+  setupRaid();
+});
+document.getElementById('end-restart-btn').addEventListener('click', () => {
+  document.getElementById('end-modal').style.display = 'none';
+  setupRaid();
+});
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyE') interact();
+  if (e.code === 'KeyQ') throwItem();
+  if (e.code === 'Space') attackMelee();
+  if (e.code === 'KeyR' && scene === 'raid') setupRaid();
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+canvas.addEventListener('mousemove', e => {
+  const r = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - r.left;
+  mouse.y = e.clientY - r.top;
+});
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 0) attackMelee();
+  if (e.button === 2) throwItem();
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// Мобильные кнопки
+document.querySelectorAll('.m-btn').forEach(btn => {
+  const k = btn.dataset.key;
+  btn.addEventListener('touchstart', e => { e.preventDefault(); keys[k] = true; });
+  btn.addEventListener('touchend', e => { e.preventDefault(); keys[k] = false; });
+});
+document.getElementById('m-act-e').addEventListener('touchstart', e => { e.preventDefault(); interact(); });
+document.getElementById('m-act-throw').addEventListener('touchstart', e => { e.preventDefault(); throwItem(); });
+document.getElementById('m-act-hit').addEventListener('touchstart', e => { e.preventDefault(); attackMelee(); });
+
+function spawnParticles(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    let a = Math.random() * Math.PI * 2;
+    let s = 50 + Math.random() * 140;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45, color });
+  }
+}
+
+function interact() {
+  if (scene === 'prologue_evening') {
+    // Котик (x: 340, y: 200)
+    if (Math.hypot(player.x - 340, player.y - 200) < 65 && !catPetted) {
+      catPetted = true;
+      spawnParticles(340, 200, '#ff007f', 15);
+    }
+    // Выключатель света у двери (x: 560, y: 140)
+    if (Math.hypot(player.x - 560, player.y - 140) < 65) {
+      lightsOn = !lightsOn;
+    }
+    // Кровать (x: 160, y: 150)
+    if (Math.hypot(player.x - 160, player.y - 150) < 75 && catPetted && !lightsOn) {
+      sleepingFade = 0.01;
+    }
+    return;
+  }
+
+  if (scene === 'prologue_morning') {
+    // Записка на полу (x: 340, y: 200)
+    if (Math.hypot(player.x - 340, player.y - 200) < 70) {
+      markIntroSeen();
+      document.getElementById('note-text').textContent =
+        `«Мы похитили котика по имени ${catName} и увезли на нашу неоновую базу. Даже не пытайся его спасти!»`;
+      document.getElementById('note-modal').style.display = 'flex';
+    }
+    return;
+  }
+
+  if (scene === 'raid') {
+    // Открыть клетку с котиком
+    if (Math.hypot(player.x - cage.x, player.y - cage.y) < 75) {
+      cage.opened = true;
+      scene = 'gameover';
+      document.getElementById('end-title').textContent = `🎉 ${catName.toUpperCase()} СПАСЁН!`;
+      document.getElementById('end-title').style.color = '#00f0ff';
+      document.getElementById('end-desc').textContent =
+        `Ты разгромил базу похитителей необычными предметами и освободил своего котика!`;
+      document.getElementById('end-modal').style.display = 'flex';
+      return;
+    }
+
+    // Подобрать предмет с пола
+    if (!player.heldItem) {
+      for (let i = 0; i < items.length; i++) {
+        if (Math.hypot(player.x - items[i].x, player.y - items[i].y) < 52) {
+          player.heldItem = items[i].type;
+          player.graphiteTimer = (player.heldItem === 'graphite') ? 5.0 : 0;
+          items.splice(i, 1);
+          break;
+        }
+      }
+    }
+  }
+}
+
+function attackMelee() {
+  if (scene !== 'raid' || player.swing > 0) return;
+  player.swing = 0.22;
+  let reach = player.heldItem ? 68 : 52;
+  let dmg = player.heldItem ? ITEM_TYPES[player.heldItem].dmg : 45;
+
+  for (let en of enemies) {
+    if (en.hp <= 0) continue;
+    let d = Math.hypot(en.x - player.x, en.y - player.y);
+    if (d < reach) {
+      if (player.heldItem === 'graphite') {
+        en.stunTimer = 12;
+        en.radTimer = 10.0;
+        spawnParticles(en.x, en.y, '#84cc16', 16);
+        player.heldItem = null;
+        player.graphiteTimer = 0;
+      } else {
+        en.hp -= dmg;
+        spawnParticles(en.x, en.y, '#ff007f', 14);
+      }
+    }
+  }
+}
+
+function throwItem() {
+  if (scene !== 'raid' || !player.heldItem) return;
+  thrown.push({
+    x: player.x + Math.cos(player.angle) * 24,
+    y: player.y + Math.sin(player.angle) * 24,
+    vx: Math.cos(player.angle) * 580,
+    vy: Math.sin(player.angle) * 580,
+    type: player.heldItem,
+    rot: 0
+  });
+  player.heldItem = null;
+  player.graphiteTimer = 0;
+}
+
+function rectCircleCollide(rx, ry, rw, rh, cx, cy, cr) {
+  let testX = Math.max(rx, Math.min(cx, rx + rw));
+  let testY = Math.max(ry, Math.min(cy, ry + rh));
+  return Math.hypot(cx - testX, cy - testY) < cr;
+}
+
+function moveWithWalls(obj, dx, dy, radius = 15) {
+  obj.x += dx;
+  for (let w of walls) {
+    if (rectCircleCollide(w.x, w.y, w.w, w.h, obj.x, obj.y, radius)) {
+      obj.x -= dx;
+      break;
+    }
+  }
+  obj.y += dy;
+  for (let w of walls) {
+    if (rectCircleCollide(w.x, w.y, w.w, w.h, obj.x, obj.y, radius)) {
+      obj.y -= dy;
+      break;
+    }
+  }
+}
+
+function triggerFail(reason) {
+  scene = 'gameover';
+  radWarn.style.display = 'none';
+  document.getElementById('end-title').textContent = '☠️ ПРОВАЛ МИССИИ';
+  document.getElementById('end-title').style.color = '#ff007f';
+  document.getElementById('end-desc').textContent = reason;
+  document.getElementById('end-modal').style.display = 'flex';
+}
+
+function update(dt) {
+  if (scene === 'menu' || scene === 'gameover') return;
+
+  if (sleepingFade > 0) {
+    sleepingFade += dt * 1.4;
+    if (sleepingFade >= 1) {
+      setupPrologue(true);
+    }
+    return;
+  }
+
+  // Движение игрока
+  let mx = 0, my = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+  if (mx !== 0 || my !== 0) {
+    let len = Math.hypot(mx, my);
+    mx /= len; my /= len;
+    moveWithWalls(player, mx * 240 * dt, my * 240 * dt, 15);
+    if (mobPad.style.display === 'block') {
+      player.angle = Math.atan2(my, mx);
+    }
+  }
+
+  let camX = (scene === 'raid') ? Math.max(0, Math.min(1420 - W, player.x - W / 2)) : 0;
+  let camY = (scene === 'raid') ? Math.max(0, Math.min(700 - H, player.y - H / 2)) : 0;
+
+  if (mobPad.style.display !== 'block') {
+    player.angle = Math.atan2((mouse.y + camY) - player.y, (mouse.x + camX) - player.x);
+  }
+
+  if (player.swing > 0) player.swing = Math.max(0, player.swing - dt);
+
+  // Таймер радиации куска графита в руках (5 секунд)
+  if (player.heldItem === 'graphite') {
+    player.graphiteTimer -= dt;
+    radWarn.style.display = 'block';
+    radSec.textContent = Math.max(0, player.graphiteTimer).toFixed(1);
+    if (player.graphiteTimer <= 0) {
+      triggerFail('Ты держал кусок графита из 4-го энергоблока дольше 5 секунд и получил смертельную дозу радиации!');
+      return;
+    }
+  } else {
+    radWarn.style.display = 'none';
+  }
+
+  // Подсказки взаимодействия в прологе
+  promptBox.style.display = 'none';
+  if (scene === 'prologue_evening') {
+    if (!catPetted && Math.hypot(player.x - 340, player.y - 200) < 65) {
+      promptBox.textContent = `Нажми [E], чтобы погладить ${catName}`;
+      promptBox.style.display = 'block';
+    } else if (Math.hypot(player.x - 560, player.y - 140) < 65) {
+      promptBox.textContent = lightsOn ? 'Нажми [E], чтобы выключить свет' : 'Свет выключен (нажми [E], чтобы включить)';
+      promptBox.style.display = 'block';
+    } else if (Math.hypot(player.x - 160, player.y - 150) < 75) {
+      promptBox.textContent = (catPetted && !lightsOn)
+        ? 'Нажми [E], чтобы лечь спать'
+        : 'Сначала погладь котика и выключи свет у двери!';
+      promptBox.style.display = 'block';
+    }
+  } else if (scene === 'prologue_morning') {
+    if (Math.hypot(player.x - 340, player.y - 200) < 75) {
+      promptBox.textContent = 'Нажми [E], чтобы прочитать записку';
+      promptBox.style.display = 'block';
+    }
+  } else if (scene === 'raid') {
+    if (Math.hypot(player.x - cage.x, player.y - cage.y) < 75) {
+      promptBox.textContent = `Нажми [E], чтобы открыть клетку и спасти ${catName}!`;
+      promptBox.style.display = 'block';
+    } else if (!player.heldItem) {
+      for (let it of items) {
+        if (Math.hypot(player.x - it.x, player.y - it.y) < 52) {
+          promptBox.textContent = `Нажми [E], чтобы подобрать: ${ITEM_TYPES[it.type].name}`;
+          promptBox.style.display = 'block';
+          break;
+        }
+      }
+    }
+  }
+
+  // Полёт брошенных предметов
+  for (let i = thrown.length - 1; i >= 0; i--) {
+    let t = thrown[i];
+    t.x += t.vx * dt;
+    t.y += t.vy * dt;
+    t.rot += 14 * dt;
+
+    let hitWall = false;
+    for (let w of walls) {
+      if (rectCircleCollide(w.x, w.y, w.w, w.h, t.x, t.y, 10)) {
+        hitWall = true;
+        break;
+      }
+    }
+
+    let hitEnemy = false;
+    for (let en of enemies) {
+      if (en.hp <= 0) continue;
+      if (Math.hypot(en.x - t.x, en.y - t.y) < 26) {
+        hitEnemy = true;
+        if (t.type === 'graphite') {
+          en.stunTimer = 15;
+          en.radTimer = 10.0;
+          spawnParticles(en.x, en.y, '#84cc16', 18);
+        } else {
+          en.hp -= ITEM_TYPES[t.type].dmg;
+          spawnParticles(en.x, en.y, '#ff007f', 15);
+        }
+        break;
+      }
+    }
+
+    if (hitWall || hitEnemy) {
+      // Если графит упал — его можно снова подобрать или он остаётся лежать
+      if (t.type === 'graphite') {
+        items.push({ x: t.x - t.vx * dt, y: t.y - t.vy * dt, type: 'graphite' });
+      }
+      thrown.splice(i, 1);
+    }
+  }
+
+  // Враги и радиационные ожоги через 10 секунд
+  for (let en of enemies) {
+    if (en.hp <= 0) continue;
+
+    if (en.radTimer > 0) {
+      en.radTimer -= dt;
+      if (en.radTimer <= 0 && !en.burned) {
+        en.burned = true;
+        en.hp = 0;
+        spawnParticles(en.x, en.y, '#84cc16', 25);
+      }
+    }
+
+    if (en.stunTimer > 0) {
+      en.stunTimer -= dt;
+      continue;
+    }
+
+    let distToPlayer = Math.hypot(player.x - en.x, player.y - en.y);
+    if (distToPlayer < 260) {
+      let ang = Math.atan2(player.y - en.y, player.x - en.x);
+      moveWithWalls(en, Math.cos(ang) * 115 * dt, Math.sin(ang) * 115 * dt, 15);
+      en.shootCd -= dt;
+      if (en.shootCd <= 0 && distToPlayer < 210) {
+        en.shootCd = 1.3;
+        player.hp -= 25;
+        spawnParticles(player.x, player.y, '#ef4444', 10);
+        if (player.hp <= 0) {
+          triggerFail('Охрана базы подстрелила тебя! Попробуй действовать быстрее и кидать предметы с угла.');
+          return;
+        }
+      }
+    } else {
+      moveWithWalls(en, en.dir * 80 * dt, 0, 15);
+      if (Math.random() < 0.015) en.dir *= -1;
+    }
+  }
+
+  // Частицы
+  for (let i = particles.length - 1; i >= 0; i--) {
+    particles[i].x += particles[i].vx * dt;
+    particles[i].y += particles[i].vy * dt;
+    particles[i].life -= dt;
+    if (particles[i].life <= 0) particles.splice(i, 1);
+  }
+
+  // HUD
+  if (scene === 'prologue_evening') {
+    hud.innerHTML = `
+      <div><b>Сцена:</b> Вечер дома</div>
+      <div>1. Погладить ${catName}: ${catPetted ? '✅' : '❌'}</div>
+      <div>2. Выключить свет: ${!lightsOn ? '✅' : '❌'}</div>
+      <div>3. Лечь спать в кровать</div>
+    `;
+  } else if (scene === 'prologue_morning') {
+    hud.innerHTML = `
+      <div><b>Сцена:</b> Утро...</div>
+      <div style="color:#facc15;">Котик исчез! Подойди к жёлтой записке на полу и нажми [E]</div>
+    `;
+  } else if (scene === 'raid') {
+    let aliveCount = enemies.filter(e => e.hp > 0).length;
+    hud.innerHTML = `
+      <div><b>Здоровье:</b> <span style="color:#ff007f;">${player.hp}%</span> | <b>Охрана:</b> ${aliveCount}</div>
+      <div><b>В руках:</b> <span style="color:#00f0ff;">${player.heldItem ? ITEM_TYPES[player.heldItem].name : 'Пусто (подбери на [E])'}</span></div>
+      <div><b>Цель:</b> Доберись до клетки в правом верхнем углу и спаси ${catName}!</div>
+    `;
+  }
+}
+
+function drawCat(x, y, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, 11, 0, Math.PI * 2);
+  ctx.fill();
+  // Ушки
+  ctx.beginPath();
+  ctx.moveTo(x - 9, y - 5); ctx.lineTo(x - 11, y - 16); ctx.lineTo(x - 2, y - 9);
+  ctx.moveTo(x + 9, y - 5); ctx.lineTo(x + 11, y - 16); ctx.lineTo(x + 2, y - 9);
+  ctx.fill();
+  // Глаза
+  ctx.fillStyle = '#00f0ff';
+  ctx.fillRect(x - 5, y - 3, 3, 3);
+  ctx.fillRect(x + 2, y - 3, 3, 3);
+}
+
+function render() {
+  ctx.fillStyle = '#090614';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  if (scene === 'raid') {
+    let camX = Math.max(0, Math.min(1420 - W, player.x - W / 2));
+    let camY = Math.max(0, Math.min(700 - H, player.y - H / 2));
+    ctx.translate(-camX, -camY);
+
+    // Неоновая сетка пола базы
+    ctx.strokeStyle = 'rgba(255, 0, 127, 0.14)';
+    ctx.lineWidth = 1;
+    for (let gx = 60; gx <= 1360; gx += 40) {
+      ctx.beginPath(); ctx.moveTo(gx, 60); ctx.lineTo(gx, 640); ctx.stroke();
+    }
+    for (let gy = 60; gy <= 640; gy += 40) {
+      ctx.beginPath(); ctx.moveTo(60, gy); ctx.lineTo(1360, gy); ctx.stroke();
+    }
+
+    // Клетка с котиком
+    drawCat(cage.x, cage.y, catColor);
+    if (!cage.opened) {
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(cage.x - 22, cage.y - 22, 44, 44);
+      for (let bx = -14; bx <= 14; bx += 7) {
+        ctx.beginPath();
+        ctx.moveTo(cage.x + bx, cage.y - 22);
+        ctx.lineTo(cage.x + bx, cage.y + 22);
+        ctx.stroke();
+      }
+    }
+  } else {
+    // Пол квартиры в прологе
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(80, 80, 520, 358);
+
+    // Кровать
+    ctx.fillStyle = '#312e81';
+    ctx.fillRect(110, 110, 95, 65);
+    ctx.fillStyle = '#e0e7ff';
+    ctx.fillRect(115, 115, 28, 55);
+
+    // Выключатель у двери
+    ctx.fillStyle = lightsOn ? '#facc15' : '#475569';
+    ctx.fillRect(565, 130, 14, 22);
+
+    if (scene === 'prologue_evening') {
+      drawCat(340, 200, catColor);
+    } else if (scene === 'prologue_morning') {
+      // Жёлтая записка на полу
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(330, 192, 22, 16);
+    }
+  }
+
+  // Стены
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#00f0ff';
+  ctx.lineWidth = 2;
+  for (let w of walls) {
+    ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.strokeRect(w.x, w.y, w.w, w.h);
+  }
+
+  // Предметы на полу
+  for (let it of items) {
+    let spec = ITEM_TYPES[it.type];
+    ctx.fillStyle = spec.color;
+    ctx.strokeStyle = spec.glow;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(it.x, it.y, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Летящие брошенные предметы
+  for (let t of thrown) {
+    let spec = ITEM_TYPES[t.type];
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.rotate(t.rot);
+    ctx.fillStyle = spec.glow;
+    ctx.fillRect(-10, -6, 20, 12);
+    ctx.restore();
+  }
+
+  // Враги
+  for (let en of enemies) {
+    ctx.save();
+    ctx.translate(en.x, en.y);
+    if (en.hp <= 0 || en.stunTimer > 0) {
+      ctx.fillStyle = en.burned ? '#84cc16' : '#64748b';
+      ctx.fillRect(-18, -10, 36, 20);
+      if (en.stunTimer > 0 && en.hp > 0) {
+        ctx.fillStyle = '#bef264';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText(`☢️ Ожоги: ${Math.ceil(en.radTimer)}с`, -36, -16);
+      }
+    } else {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Игрок
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.rotate(player.angle);
+  ctx.fillStyle = '#00f0ff';
+  ctx.beginPath();
+  ctx.arc(0, 0, 15, 0, Math.PI * 2);
+  ctx.fill();
+  // Руки и предмет
+  if (player.heldItem) {
+    let spec = ITEM_TYPES[player.heldItem];
+    ctx.fillStyle = spec.glow;
+    ctx.fillRect(12, -7, 14, 14);
+  } else {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(10, -8, 8, 5);
+    ctx.fillRect(10, 3, 8, 5);
+  }
+  ctx.restore();
+
+  // Частицы
+  for (let p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life * 2);
+    ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+
+  // Затемнение комнаты при выключенном свете
+  if (scene === 'prologue_evening' && !lightsOn) {
+    ctx.fillStyle = 'rgba(2, 4, 12, 0.72)';
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (sleepingFade > 0) {
+    ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(1, sleepingFade)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  let dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
