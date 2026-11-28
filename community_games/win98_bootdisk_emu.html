@@ -8,36 +8,37 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     background: #008080;
-    font-family: "Tahoma", "MS Sans Serif", Arial, sans-serif;
-    color: #000;
+    color: #fff;
+    font-family: 'Tahoma', 'MS Sans Serif', Arial, sans-serif;
     height: 100vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     user-select: none;
   }
-  .top-bar {
+  .topbar {
     background: #c0c0c0;
+    color: #000;
     border-bottom: 2px solid #808080;
     padding: 4px 8px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    flex-wrap: wrap;
-    z-index: 10;
+    font-size: 13px;
+    z-index: 20;
   }
   .btn-98 {
     background: #c0c0c0;
     color: #000;
     text-decoration: none;
-    font-size: 13px;
-    font-weight: bold;
-    padding: 4px 10px;
-    border-top: 2px solid #ffffff;
-    border-left: 2px solid #ffffff;
+    border-top: 2px solid #fff;
+    border-left: 2px solid #fff;
     border-right: 2px solid #404040;
     border-bottom: 2px solid #404040;
+    padding: 3px 10px;
+    font-weight: bold;
+    font-size: 12px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -46,283 +47,253 @@
   .btn-98:active {
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
-    border-right: 2px solid #ffffff;
-    border-bottom: 2px solid #ffffff;
-    padding: 5px 9px 3px 11px;
+    border-right: 2px solid #fff;
+    border-bottom: 2px solid #fff;
   }
-  .status-box {
-    background: #000;
-    color: #00ff66;
-    font-family: "Consolas", "Courier New", monospace;
-    font-size: 12px;
-    padding: 4px 10px;
-    border-top: 2px solid #404040;
-    border-left: 2px solid #404040;
-    border-right: 2px solid #ffffff;
-    border-bottom: 2px solid #ffffff;
+  .status-bar {
     flex: 1;
-    min-width: 220px;
+    background: #000;
+    color: #33ff33;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 12px;
+    padding: 4px 8px;
+    border: 2px inset #808080;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .main-wrap {
+  .controls {
+    display: flex;
+    gap: 6px;
+  }
+  .workspace {
     flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 10px;
-    overflow: hidden;
+    padding: 12px;
   }
-  .monitor-window {
+  .window-98 {
     background: #c0c0c0;
-    border-top: 2px solid #ffffff;
-    border-left: 2px solid #ffffff;
+    border-top: 2px solid #fff;
+    border-left: 2px solid #fff;
     border-right: 2px solid #404040;
     border-bottom: 2px solid #404040;
     padding: 3px;
     box-shadow: 4px 4px 0 rgba(0,0,0,0.45);
-    display: flex;
-    flex-direction: column;
     max-width: 100%;
     max-height: 100%;
+    display: flex;
+    flex-direction: column;
   }
-  .title-bar {
+  .titlebar {
     background: linear-gradient(90deg, #000080, #1084d0);
     color: #fff;
     font-weight: bold;
     font-size: 13px;
     padding: 3px 6px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 3px;
+    justify-content: space-between;
+  }
+  .badge {
+    background: #c0c0c0;
+    color: #000;
+    font-family: monospace;
+    font-size: 11px;
+    padding: 1px 6px;
+    border: 1px inset #808080;
   }
   #screen_container {
     background: #000;
-    border-top: 2px solid #404040;
-    border-left: 2px solid #404040;
-    border-right: 2px solid #ffffff;
-    border-bottom: 2px solid #ffffff;
+    border: 2px inset #808080;
+    margin-top: 3px;
+    position: relative;
     min-width: 640px;
     min-height: 400px;
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
-    overflow: hidden;
+    cursor: text;
   }
-  #screen_container div {
+  #screen_container > div {
     white-space: pre;
-    font: 15px monospace;
-    line-height: 15px;
+    font: 16px/1.15 'Consolas', 'Lucida Console', monospace;
+    color: #c0c0c0;
+    padding: 8px;
   }
   #screen_container canvas {
     display: block;
-    max-width: 100%;
-    max-height: calc(100vh - 110px);
     image-rendering: pixelated;
   }
-  .diag-panel {
-    padding: 18px;
-    color: #e0e0e0;
-    font-family: "Consolas", "Courier New", monospace;
+  #diag_box {
+    position: absolute;
+    inset: 0;
+    background: #050505;
+    color: #d4d4d4;
+    font-family: 'Consolas', 'Courier New', monospace;
     font-size: 13px;
+    padding: 18px;
     line-height: 1.55;
-    max-width: 640px;
-    white-space: normal;
+    overflow-y: auto;
+    z-index: 10;
   }
-  .diag-panel h3 {
-    color: #55ffff;
-    margin-bottom: 10px;
-    font-size: 15px;
-  }
-  .file-list {
-    background: #111;
-    border: 1px solid #444;
-    padding: 10px 12px;
-    margin: 10px 0;
-  }
-  .file-item {
-    display: flex;
-    justify-content: space-between;
-    border-bottom: 1px dashed #333;
-    padding: 3px 0;
-  }
-  .file-item:last-child { border-bottom: none; }
-  .ok { color: #55ff55; font-weight: bold; }
+  .ok { color: #33ff33; font-weight: bold; }
   .err { color: #ff5555; font-weight: bold; }
-  .hint {
-    color: #ffff55;
-    margin-top: 8px;
-    font-size: 12px;
-  }
-  @media (max-width: 680px) {
-    #screen_container { min-width: 310px; min-height: 240px; }
+  .warn { color: #ffff55; font-weight: bold; }
+  @media (max-width: 700px) {
+    #screen_container { min-width: 94vw; min-height: 60vh; }
   }
 </style>
 </head>
 <body>
-
-<div class="top-bar">
-  <a href="../index.html" class="btn-98">← В Vibe Games</a>
-  <div class="status-box" id="status_text">Автоподключение к ../emulator/ ...</div>
-  <div style="display:flex; gap:6px;">
-    <button class="btn-98" id="btn_ctrl_alt_del" title="Отправить Ctrl+Alt+Del">Ctrl+Alt+Del</button>
-    <button class="btn-98" id="btn_restart" title="Перезагрузить эмулятор">Перезагрузка</button>
-  </div>
-</div>
-
-<div class="main-wrap">
-  <div class="monitor-window">
-    <div class="title-bar">
-      <span>🖥️ x86 PC Emulator — Windows 98 Boot Disk (Auto-Mount)</span>
-      <span id="drive_badge">A:\ windows.98.bootdisk.ima</span>
-    </div>
-    <div id="screen_container">
-      <div style="white-space: pre; font: 15px monospace; line-height: 15px"></div>
-      <canvas style="display: none"></canvas>
+  <div class="topbar">
+    <a href="../index.html" class="btn-98">← В Vibe Games</a>
+    <div id="status" class="status-bar">Инициализация эмулятора x86 (V86)...</div>
+    <div class="controls">
+      <button class="btn-98" onclick="sendCtrlAltDel()">Ctrl+Alt+Del</button>
+      <button class="btn-98" onclick="restartEmu()">Перезагрузка</button>
     </div>
   </div>
-</div>
+
+  <div class="workspace">
+    <div class="window-98">
+      <div class="titlebar">
+        <span>🖥 x86 PC Emulator — Windows 98 Boot Disk (Auto-Mount)</span>
+        <span class="badge">A:\ windows.98.bootdisk.ima</span>
+      </div>
+      <div id="screen_container" onclick="focusKeyboard()">
+        <div></div>
+        <canvas style="display:none"></canvas>
+        <div id="diag_box">Проверка файлов в папке <b>../emulator/</b> ...</div>
+      </div>
+    </div>
+  </div>
 
 <script>
-(function() {
-  const EMU_DIR = "../emulator/";
-  const REQUIRED_FILES = [
-    { key: "lib", name: "libv86.js", desc: "Движок эмулятора v86" },
-    { key: "wasm", name: "v86.wasm", desc: "WebAssembly модуль процессора" },
-    { key: "bios", name: "seabios.bin", desc: "Основной BIOS" },
-    { key: "vgabios", name: "vgabios.bin", desc: "Видео BIOS (VGA)" },
-    { key: "fda", name: "windows.98.bootdisk.ima", desc: "Образ дискеты Windows 98" }
-  ];
+const BASE = "../emulator/";
+const REQUIRED_FILES = [
+  { name: "libv86.js", desc: "Движок эмулятора V86" },
+  { name: "v86.wasm", desc: "WebAssembly модуль процессора" },
+  { name: "seabios.bin", desc: "Основной BIOS" },
+  { name: "vgabios.bin", desc: "Видео BIOS (VGA)" },
+  { name: "windows.98.bootdisk.ima", desc: "Образ дискеты Windows 98" }
+];
 
-  const statusEl = document.getElementById("status_text");
-  const screenEl = document.getElementById("screen_container");
-  let emulator = null;
+let emulator = null;
 
-  function setStatus(msg) {
-    statusEl.textContent = msg;
-  }
+function setStatus(text, isErr = false) {
+  const el = document.getElementById("status");
+  el.textContent = text;
+  el.style.color = isErr ? "#ff5555" : "#33ff33";
+}
 
-  function showDiagnostics(results, extraNote) {
-    let rows = results.map(r => {
-      const badge = r.ok
-        ? '<span class="ok">[НАЙДЕН]</span>'
-        : '<span class="err">[НЕТ ФАЙЛА]</span>';
-      return `<div class="file-item"><span>${EMU_DIR}${r.name} <small style="color:#888">(${r.desc})</small></span>${badge}</div>`;
-    }).join("");
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error("Не удалось загрузить скрипт " + src));
+    document.head.appendChild(s);
+  });
+}
 
-    screenEl.innerHTML = `
-      <div class="diag-panel">
-        <h3>⚠️ Не удалось автоматически запустить образ из папки ${EMU_DIR}</h3>
-        <p>Страница настроена на <b>автоматическое подключение без выбора файлов</b>. Проверь наличие всех 5 файлов в папке <b>emulator/</b> в корне репозитория:</p>
-        <div class="file-list">${rows}</div>
-        <div class="hint">${extraNote}</div>
-      </div>
-    `;
-  }
-
-  async function checkFile(url) {
+async function checkFiles() {
+  const results = [];
+  for (const f of REQUIRED_FILES) {
     try {
-      const res = await fetch(url, { method: "HEAD", cache: "no-store" });
-      return res.ok;
+      const res = await fetch(BASE + f.name, { method: "HEAD", cache: "no-store" });
+      results.push({ ...f, ok: res.ok, status: res.status });
     } catch (e) {
-      return false;
+      results.push({ ...f, ok: false, status: "ERR" });
     }
   }
+  return results;
+}
 
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.onload = () => resolve(true);
-      s.onerror = () => reject(new Error("Ошибка загрузки " + src));
-      document.head.appendChild(s);
+function showDiagnostic(results, techError) {
+  const diag = document.getElementById("diag_box");
+  diag.style.display = "block";
+  let lines = results.map(r => {
+    const mark = r.ok ? `<span class="ok">[НАЙДЕН]</span>` : `<span class="err">[НЕТ (${r.status})]</span>`;
+    return `${BASE}${r.name} (${r.desc}) .... ${mark}`;
+  }).join("<br>");
+
+  diag.innerHTML = `
+    <div class="warn">⚠ Не удалось запустить эмулятор из папки ../emulator/</div><br>
+    <div>Статус проверки файлов:</div><br>
+    <div>${lines}</div><br>
+    <div class="warn">Техническая информация: ${techError}</div>
+  `;
+}
+
+function focusKeyboard() {
+  if (emulator && emulator.keyboard_set_status) {
+    emulator.keyboard_set_status(true);
+  }
+}
+
+function sendCtrlAltDel() {
+  if (emulator && emulator.keyboard_send_scancodes) {
+    emulator.keyboard_send_scancodes([0x1d, 0x38, 0x53, 0x9d, 0xb8, 0xd3]);
+    setStatus("Отправлено Ctrl+Alt+Del");
+  }
+}
+
+function restartEmu() {
+  if (emulator && emulator.restart) {
+    emulator.restart();
+    setStatus("Перезагрузка виртуального ПК...");
+  } else {
+    location.reload();
+  }
+}
+
+async function boot() {
+  setStatus("Проверка файлов в ../emulator/ ...");
+  const checks = await checkFiles();
+  const missing = checks.filter(c => !c.ok);
+
+  if (missing.length > 0) {
+    setStatus("Ошибка: не найдены файлы в ../emulator/", true);
+    showDiagnostic(checks, "Отсутствуют или недоступны файлы. Убедитесь, что открыли страницу через GitHub Pages.");
+    return;
+  }
+
+  try {
+    setStatus("Загрузка движка libv86.js...");
+    await loadScript(BASE + "libv86.js");
+
+    const V86Ctor = window.V86 || window.V86Starter || (window.v86 && (window.v86.V86 || window.v86.V86Starter));
+    if (typeof V86Ctor !== "function") {
+      throw new Error("Конструктор V86 / V86Starter не найден внутри libv86.js");
+    }
+
+    document.getElementById("diag_box").style.display = "none";
+    setStatus("Запуск BIOS и загрузка дискеты A:\windows.98.bootdisk.ima...");
+
+    emulator = new V86Ctor({
+      wasm_path: BASE + "v86.wasm",
+      memory_size: 32 * 1024 * 1024,
+      vga_memory_size: 2 * 1024 * 1024,
+      screen_container: document.getElementById("screen_container"),
+      bios: { url: BASE + "seabios.bin" },
+      vga_bios: { url: BASE + "vgabios.bin" },
+      fda: { url: BASE + "windows.98.bootdisk.ima" },
+      boot_order: 0x312,
+      autostart: true
     });
+
+    emulator.add_listener("emulator-ready", () => {
+      setStatus("ПК запущен! Кликни по экрану для ввода с клавиатуры (A:\>)");
+    });
+  } catch (err) {
+    setStatus("Сбой запуска эмулятора: " + err.message, true);
+    showDiagnostic(checks, err.message);
   }
+}
 
-  async function bootAuto() {
-    if (window.location.protocol === "file:") {
-      setStatus("Ошибка: открыто через file:// — нужен GitHub Pages или локальный сервер");
-      showDiagnostics(
-        REQUIRED_FILES.map(f => ({ ...f, ok: false })),
-        "Браузер блокирует автозагрузку из ../emulator/ при открытии файла двойным кликом (file://). Залей папку emulator/ и эту страницу на GitHub Pages — там автозапуск сработает сразу!"
-      );
-      return;
-    }
-
-    setStatus("Проверка файлов в " + EMU_DIR + " ...");
-    const checks = [];
-    for (const f of REQUIRED_FILES) {
-      const ok = await checkFile(EMU_DIR + f.name);
-      checks.push({ ...f, ok });
-    }
-
-    if (checks.some(c => !c.ok)) {
-      setStatus("Ошибка: в папке ../emulator/ не хватает файлов");
-      showDiagnostics(
-        checks,
-        "Положи недостающие файлы в папку emulator/ на GitHub и обнови страницу — загрузка начнётся автоматически."
-      );
-      return;
-    }
-
-    try {
-      setStatus("Загрузка движка libv86.js ...");
-      await loadScript(EMU_DIR + "libv86.js");
-
-      if (typeof V86Starter === "undefined" && typeof V86 === "undefined") {
-        throw new Error("Класс V86Starter не найден в libv86.js");
-      }
-
-      const V86Class = typeof V86Starter !== "undefined" ? V86Starter : V86;
-      setStatus("Запуск Windows 98 Boot Disk (A:\) ...");
-
-      emulator = new V86Class({
-        wasm_path: EMU_DIR + "v86.wasm",
-        memory_size: 32 * 1024 * 1024,
-        vga_memory_size: 2 * 1024 * 1024,
-        screen_container: screenEl,
-        bios: { url: EMU_DIR + "seabios.bin" },
-        vga_bios: { url: EMU_DIR + "vgabios.bin" },
-        fda: { url: EMU_DIR + "windows.98.bootdisk.ima" },
-        autostart: true
-      });
-
-      emulator.add_listener("emulator-ready", function() {
-        setStatus("Работает: A:\windows.98.bootdisk.ima (кликни по экрану для ввода)");
-      });
-
-      screenEl.addEventListener("click", function() {
-        if (emulator && emulator.lock_mouse) {
-          emulator.lock_mouse();
-        }
-      });
-
-    } catch (err) {
-      setStatus("Сбой запуска эмулятора: " + err.message);
-      showDiagnostics(checks, "Техническая ошибка: " + err.message);
-    }
-  }
-
-  document.getElementById("btn_ctrl_alt_del").addEventListener("click", function() {
-    if (emulator) {
-      emulator.keyboard_send_scancodes([0x1d, 0x38, 0x53, 0x9d, 0xb8, 0xd3]);
-    }
-  });
-
-  document.getElementById("btn_restart").addEventListener("click", function() {
-    if (emulator && emulator.restart) {
-      emulator.restart();
-      setStatus("Перезагрузка виртуального ПК...");
-    } else {
-      window.location.reload();
-    }
-  });
-
-  window.addEventListener("DOMContentLoaded", bootAuto);
-})();
+window.addEventListener("load", boot);
 </script>
 </body>
 </html>
