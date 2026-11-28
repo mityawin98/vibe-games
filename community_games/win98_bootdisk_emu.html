@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Windows 98 Boot Disk Emulator [v12] — Vibe Games</title>
+<title>Windows 98 Boot Disk Emulator [v13] — Vibe Games</title>
 <style>
   * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: 'Tahoma', 'MS Sans Serif', Arial, sans-serif;
-    font-size: 12px;
   }
   body {
-    background-color: #008080;
+    background: #008080;
+    font-family: "Tahoma", "MS Sans Serif", Arial, sans-serif;
+    font-size: 12px;
     color: #000;
     height: 100vh;
     display: flex;
@@ -27,28 +27,28 @@
     padding: 4px 8px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
     z-index: 10;
   }
-  .win-btn {
+  .btn-98 {
     background: #c0c0c0;
     color: #000;
+    text-decoration: none;
     border-top: 2px solid #ffffff;
     border-left: 2px solid #ffffff;
     border-right: 2px solid #404040;
     border-bottom: 2px solid #404040;
     padding: 3px 9px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
     cursor: pointer;
-    text-decoration: none;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-weight: bold;
-    white-space: nowrap;
   }
-  .win-btn:active {
+  .btn-98:active {
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
@@ -56,25 +56,20 @@
     padding: 4px 8px 2px 10px;
   }
   .status-box {
+    flex: 1;
+    min-width: 240px;
     background: #000;
-    color: #00ff00;
+    color: #00ff66;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 12px;
+    padding: 4px 8px;
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
-    padding: 3px 10px;
-    font-family: 'Courier New', monospace;
-    flex: 1;
-    min-width: 220px;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .controls-group {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
   }
   .workspace {
     flex: 1;
@@ -96,62 +91,61 @@
     display: flex;
     flex-direction: column;
   }
-  .win-titlebar {
+  .win-title {
     background: linear-gradient(90deg, #000080, #1084d0);
     color: #fff;
-    padding: 3px 6px;
     font-weight: bold;
+    padding: 3px 6px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 3px;
   }
   .win-badge {
     background: #c0c0c0;
     color: #000;
-    padding: 1px 5px;
+    font-family: "Courier New", monospace;
     font-size: 11px;
+    padding: 1px 5px;
     border: 1px solid #404040;
   }
-  .screen-frame {
-    background: #000;
+  #screen_container {
+    width: 720px;
+    height: 400px;
+    background: #000000;
+    position: relative;
+    overflow: hidden;
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
-    width: 660px;
-    height: 410px;
-    position: relative;
-    overflow: hidden;
     cursor: text;
+    user-select: text;
   }
-  #screen_container {
+  /* Первый div — текстовый буфер v86 */
+  #v86_text_screen {
     width: 100%;
     height: 100%;
-    background: #000;
-    position: relative;
+    background: #000000;
+    color: #e5e5e5;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 15px;
+    line-height: 16px;
+    white-space: pre;
+    padding: 4px 6px;
+    overflow: hidden;
+    display: block;
   }
-  #screen_container > div {
-    font-family: 'Courier New', Consolas, monospace !important;
-    font-size: 15px !important;
-    line-height: 16px !important;
-    color: #e5e5e5 !important;
-    background: #000 !important;
-    white-space: pre !important;
-    padding: 6px !important;
-    user-select: text !important;
+  #v86_text_screen div {
+    height: 16px;
+    line-height: 16px;
+    white-space: pre;
   }
-  #screen_container > div span,
-  #screen_container > div div {
-    font-family: 'Courier New', Consolas, monospace !important;
-    font-size: 15px !important;
-    line-height: 16px !important;
-  }
-  #screen_container > canvas {
+  #v86_canvas {
+    width: 720px;
+    height: 400px;
     display: none;
-    width: 100%;
-    height: 100%;
     image-rendering: pixelated;
   }
   .cmd-row {
@@ -163,23 +157,22 @@
     flex: 1;
     background: #fff;
     color: #000;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 13px;
+    padding: 3px 6px;
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
-    padding: 3px 6px;
-    font-family: 'Courier New', monospace;
-    font-size: 13px;
     outline: none;
   }
   .win-footer {
+    margin-top: 4px;
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    margin-top: 3px;
+    gap: 4px;
   }
-  .footer-panel {
+  .sunken-panel {
     background: #c0c0c0;
     border-top: 1px solid #808080;
     border-left: 1px solid #808080;
@@ -190,108 +183,118 @@
   }
   .log-window {
     width: 340px;
-    height: 492px;
+    height: 468px;
   }
   .log-toolbar {
     display: flex;
     gap: 4px;
-    margin-bottom: 3px;
+    margin-bottom: 4px;
   }
-  .log-toolbar .win-btn {
+  .log-toolbar .btn-98 {
     flex: 1;
     justify-content: center;
   }
   #debug_log {
     flex: 1;
     width: 100%;
-    background: #0b0e14;
-    color: #7ee787;
+    background: #0c0c0c;
+    color: #33ff77;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.35;
+    padding: 6px;
+    resize: none;
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
-    padding: 6px;
-    font-family: 'Courier New', monospace;
-    font-size: 11px;
-    line-height: 1.35;
-    resize: none;
     outline: none;
     user-select: text;
+  }
+  @media (max-width: 1120px) {
+    .workspace {
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    #screen_container, #v86_canvas {
+      width: 100%;
+      max-width: 720px;
+      height: 360px;
+    }
+    .log-window {
+      width: 100%;
+      max-width: 720px;
+      height: 200px;
+    }
   }
 </style>
 </head>
 <body>
 
 <div class="top-bar">
-  <a href="../index.html" class="win-btn">← В Vibe Games</a>
-  <div class="status-box" id="top_status">Запуск [v12]: старт скрипта...</div>
-  <div class="controls-group">
-    <button class="win-btn" onclick="sendKeyStr('1')">1</button>
-    <button class="win-btn" onclick="sendKeyStr('2')">2</button>
-    <button class="win-btn" onclick="sendEnter()">Enter</button>
-    <button class="win-btn" onclick="sendCmd('dir')">DIR</button>
-    <button class="win-btn" onclick="sendCmd('ver')">VER</button>
-    <button class="win-btn" onclick="sendCtrlAltDel()">Ctrl+Alt+Del</button>
-    <button class="win-btn" onclick="location.reload()">Перезагрузка</button>
-  </div>
+  <a href="../index.html" class="btn-98">← В Vibe Games</a>
+  <div class="status-box" id="top_status">Запуск [v13]: ожидание скрипта...</div>
+  <button class="btn-98" id="btn_1">1</button>
+  <button class="btn-98" id="btn_2">2</button>
+  <button class="btn-98" id="btn_enter">Enter</button>
+  <button class="btn-98" id="btn_dir">DIR</button>
+  <button class="btn-98" id="btn_ver">VER</button>
+  <button class="btn-98" id="btn_cad">Ctrl+Alt+Del</button>
+  <button class="btn-98" id="btn_restart">Перезагрузка</button>
 </div>
 
 <div class="workspace">
-  <!-- Main Emulator Window -->
   <div class="win-window">
-    <div class="win-titlebar">
-      <span>🖥️ x86 PC Emulator — Windows 98 Boot Disk (MS-DOS 7.1) [v12]</span>
+    <div class="win-title">
+      <span>🖥️ x86 PC Emulator — Windows 98 Boot Disk (MS-DOS 7.1) [v13]</span>
       <span class="win-badge">A:\windows.98.bootdisk.ima</span>
     </div>
 
-    <div class="screen-frame" id="screen_frame" onclick="focusEmu()">
-      <div id="screen_container">
-        <div id="vga_text"></div>
-        <canvas id="vga_canvas"></canvas>
-      </div>
+    <div id="screen_container" tabindex="0">
+      <div id="v86_text_screen"></div>
+      <canvas id="v86_canvas" width="720" height="400"></canvas>
     </div>
 
     <div class="cmd-row">
-      <input type="text" id="dos_cmd" class="cmd-input" placeholder="Введи команду MS-DOS (например: dir, ver, edit, scandisk) и нажми Enter..." onkeydown="if(event.key==='Enter'){submitCmd();}">
-      <button class="win-btn" onclick="submitCmd()">Отправить в DOS</button>
+      <input type="text" id="dos_cmd_input" class="cmd-input" placeholder="Введи команду MS-DOS (например: dir, ver, edit, scandisk) и нажми Enter...">
+      <button class="btn-98" id="btn_send_cmd">Отправить в DOS</button>
     </div>
 
     <div class="win-footer">
-      <div class="footer-panel" id="diag_panel" style="flex:1;">Диагностика [v12]: символов=0 | VGA-событий=0</div>
-      <div class="footer-panel" id="kbd_panel">Клавиатура: ОЖИДАНИЕ</div>
+      <div class="sunken-panel" id="diag_footer" style="flex: 1;">Диагностика [v13]: символов=0 | VGA-событий=0</div>
+      <div class="sunken-panel" id="kbd_footer">Клавиатура: ОЖИДАНИЕ</div>
     </div>
   </div>
 
-  <!-- Side Log Window -->
   <div class="win-window log-window">
-    <div class="win-titlebar">
-      <span>📋 Лог эмулятора [v12]</span>
+    <div class="win-title">
+      <span>📋 Лог эмулятора [v13]</span>
       <span class="win-badge">Debug</span>
     </div>
     <div class="log-toolbar">
-      <button class="win-btn" id="copy_btn" onclick="copyLog()">📋 Копировать весь лог</button>
-      <button class="win-btn" onclick="clearLog()">Очистить</button>
+      <button class="btn-98" id="btn_copy_log">📋 Копировать весь лог</button>
+      <button class="btn-98" id="btn_clear_log">Очистить</button>
     </div>
     <textarea id="debug_log" readonly></textarea>
   </div>
 </div>
 
+<!-- Скрипт лога запускается ПЕРВЫМ, до любых внешних библиотек -->
 <script>
 (function() {
   var logBox = document.getElementById("debug_log");
   var topStatus = document.getElementById("top_status");
-  var diagPanel = document.getElementById("diag_panel");
-  var kbdPanel = document.getElementById("kbd_panel");
-  var vgaText = document.getElementById("vga_text");
-  var vgaCanvas = document.getElementById("vga_canvas");
+  var lines = [];
 
-  window.addLog = function(msg) {
-    var now = new Date();
-    var ts = now.toTimeString().split(" ")[0] + "." + String(now.getMilliseconds()).padStart(3, "0");
+  window.emuLog = function(msg) {
+    var d = new Date();
+    var ts = String(d.getHours()).padStart(2, "0") + ":" +
+             String(d.getMinutes()).padStart(2, "0") + ":" +
+             String(d.getSeconds()).padStart(2, "0");
     var line = "[" + ts + "] " + msg;
+    lines.push(line);
     if (logBox) {
-      logBox.value += line + "
-";
+      logBox.value = lines.join("\n");
       logBox.scrollTop = logBox.scrollHeight;
     }
     if (topStatus) {
@@ -299,243 +302,274 @@
     }
   };
 
-  window.copyLog = function() {
-    var btn = document.getElementById("copy_btn");
-    if (!logBox) return;
-    logBox.select();
-    logBox.setSelectionRange(0, 99999);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(logBox.value).then(function() {
-        btn.textContent = "✅ Скопировано!";
-        setTimeout(function() { btn.textContent = "📋 Копировать весь лог"; }, 2000);
-      }).catch(function() {
-        document.execCommand("copy");
-        btn.textContent = "✅ Скопировано!";
-        setTimeout(function() { btn.textContent = "📋 Копировать весь лог"; }, 2000);
-      });
-    } else {
-      document.execCommand("copy");
-      btn.textContent = "✅ Скопировано!";
-      setTimeout(function() { btn.textContent = "📋 Копировать весь лог"; }, 2000);
-    }
-  };
-
-  window.clearLog = function() {
-    if (logBox) logBox.value = "";
-  };
-
-  window.onerror = function(message, source, lineno, colno, error) {
-    addLog("JS ERROR: " + message + " (строка " + lineno + ":" + colno + ")");
-    return false;
-  };
-
-  window.addEventListener("unhandledrejection", function(event) {
-    addLog("PROMISE ERROR: " + (event.reason && event.reason.message ? event.reason.message : String(event.reason)));
+  window.addEventListener("error", function(ev) {
+    window.emuLog("JS ERROR: " + (ev.message || "unknown") + " (" + (ev.filename || "") + ":" + (ev.lineno || 0) + ")");
   });
 
-  addLog("Старт [v12]. URL: " + location.href);
-  addLog("UserAgent: " + navigator.userAgent);
+  window.addEventListener("unhandledrejection", function(ev) {
+    window.emuLog("PROMISE ERROR: " + (ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason)));
+  });
 
+  document.getElementById("btn_copy_log").addEventListener("click", function() {
+    var btn = this;
+    var text = logBox.value || "Лог пуст";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        btn.textContent = "✅ Скопировано!";
+        setTimeout(function() { btn.textContent = "📋 Копировать весь лог"; }, 1800);
+      }).catch(function() {
+        logBox.select();
+        document.execCommand("copy");
+        btn.textContent = "✅ Скопировано!";
+        setTimeout(function() { btn.textContent = "📋 Копировать весь лог"; }, 1800);
+      });
+    } else {
+      logBox.select();
+      document.execCommand("copy");
+      btn.textContent = "✅ Скопировано!";
+      setTimeout(function() { btn.textContent = "📋 Копировать весь лог"; }, 1800);
+    }
+  });
+
+  document.getElementById("btn_clear_log").addEventListener("click", function() {
+    lines = [];
+    logBox.value = "";
+  });
+
+  window.emuLog("Шаг 1: Логгер [v13] запущен. URL: " + location.href);
+})();
+</script>
+
+<!-- Основной скрипт проверки и запуска эмулятора -->
+<script>
+(function() {
+  var emulator = null;
   var vgaEvents = 0;
-  var emu = null;
+  var screenContainer = document.getElementById("screen_container");
+  var textScreen = document.getElementById("v86_text_screen");
+  var canvasScreen = document.getElementById("v86_canvas");
+  var diagFooter = document.getElementById("diag_footer");
+  var kbdFooter = document.getElementById("kbd_footer");
+  var cmdInput = document.getElementById("dos_cmd_input");
 
-  function updateDiag() {
-    var txt = (vgaText ? vgaText.innerText : "").replace(/\s+/g, "");
-    diagPanel.textContent = "Диагностика [v12]: символов=" + txt.length + " | VGA-событий=" + vgaEvents;
-    if (vgaText) {
-      var spans = vgaText.querySelectorAll("span, div");
-      for (var i = 0; i < spans.length; i++) {
-        var c = spans[i].style.color;
-        if (!c || c === "rgb(0, 0, 0)" || c === "#000000" || c === "#000" || c === "black") {
-          spans[i].style.color = "#e5e5e5";
-        }
-      }
+  function setKbdState(active) {
+    if (active) {
+      kbdFooter.textContent = "Клавиатура: АКТИВНА (EN)";
+      kbdFooter.style.background = "#c8f7c5";
+    } else {
+      kbdFooter.textContent = "Клавиатура: ВВОД В ПОЛЕ";
+      kbdFooter.style.background = "#c0c0c0";
     }
   }
-  setInterval(updateDiag, 500);
 
-  window.focusEmu = function() {
-    if (emu && emu.keyboard_set_status) {
-      emu.keyboard_set_status(true);
+  screenContainer.addEventListener("click", function() {
+    screenContainer.focus();
+    setKbdState(true);
+    if (emulator && typeof emulator.keyboard_set_status === "function") {
+      emulator.keyboard_set_status(true);
     }
-    kbdPanel.textContent = "Клавиатура: АКТИВНА (EN)";
-    kbdPanel.style.background = "#90ee90";
-  };
+  });
 
-  window.sendKeyStr = function(str) {
-    if (!emu) { addLog("Кнопка '" + str + "': эмулятор ещё не создан"); return; }
-    focusEmu();
-    addLog("Отправка клавиши: " + str);
-    if (emu.keyboard_send_text) {
-      emu.keyboard_send_text(str);
+  cmdInput.addEventListener("focus", function() {
+    setKbdState(false);
+    if (emulator && typeof emulator.keyboard_set_status === "function") {
+      emulator.keyboard_set_status(false);
     }
-  };
+  });
 
-  window.sendEnter = function() {
-    if (!emu) { addLog("Кнопка Enter: эмулятор ещё не создан"); return; }
-    focusEmu();
-    addLog("Отправка Enter (scancode 0x1C)");
-    if (emu.keyboard_send_scancodes) {
-      emu.keyboard_send_scancodes([0x1C, 0x9C]);
-    } else if (emu.keyboard_send_text) {
-      emu.keyboard_send_text("
-");
-    }
-  };
-
-  window.sendCmd = function(cmd) {
-    if (!emu) { addLog("Команда '" + cmd + "': эмулятор ещё не создан"); return; }
-    focusEmu();
-    addLog("Отправка команды: " + cmd);
-    if (emu.keyboard_send_text) {
-      emu.keyboard_send_text(cmd + "
-");
-    }
-  };
-
-  window.submitCmd = function() {
-    var inp = document.getElementById("dos_cmd");
-    if (!inp) return;
-    var val = inp.value.trim();
-    if (!val) {
-      sendEnter();
+  function sendTextToDos(str) {
+    if (!emulator) {
+      window.emuLog("Команда не отправлена: эмулятор ещё не создан");
       return;
     }
-    sendCmd(val);
-    inp.value = "";
-  };
-
-  window.sendCtrlAltDel = function() {
-    if (!emu) return;
-    addLog("Отправка Ctrl+Alt+Del");
-    if (emu.keyboard_send_scancodes) {
-      emu.keyboard_send_scancodes([0x1D, 0x38, 0x53, 0xD3, 0xB8, 0x9D]);
+    window.emuLog("Отправка в DOS: " + JSON.stringify(str));
+    if (typeof emulator.keyboard_send_text === "function") {
+      emulator.keyboard_send_text(str);
     }
-  };
-
-  var filesToCheck = [
-    "../emulator/libv86.js",
-    "../emulator/v86.wasm",
-    "../emulator/seabios.bin",
-    "../emulator/vgabios.bin",
-    "../emulator/windows.98.bootdisk.ima"
-  ];
-
-  async function checkFiles() {
-    addLog("Проверка 5 файлов в ../emulator/ ...");
-    for (var i = 0; i < filesToCheck.length; i++) {
-      var url = filesToCheck[i];
-      try {
-        var res = await fetch(url, { method: "HEAD", cache: "no-store" });
-        if (!res.ok) {
-          res = await fetch(url, { cache: "no-store" });
-        }
-        var len = res.headers.get("content-length") || "неизвестно";
-        addLog("Файл " + url + " -> HTTP " + res.status + " (размер: " + len + " байт)");
-        if (!res.ok) {
-          throw new Error("Не найден файл " + url + " (HTTP " + res.status + ")");
-        }
-      } catch (e) {
-        addLog("ОШИБКА проверки " + url + ": " + e.message);
-        return false;
-      }
-    }
-    return true;
   }
 
-  function loadLibScript(src) {
+  function sendScancodes(codes) {
+    if (!emulator) return;
+    if (typeof emulator.keyboard_send_scancodes === "function") {
+      emulator.keyboard_send_scancodes(codes);
+    }
+  }
+
+  document.getElementById("btn_1").addEventListener("click", function() {
+    sendTextToDos("1");
+  });
+  document.getElementById("btn_2").addEventListener("click", function() {
+    sendTextToDos("2");
+  });
+  document.getElementById("btn_enter").addEventListener("click", function() {
+    sendTextToDos("\n");
+    sendScancodes([0x1C, 0x9C]);
+  });
+  document.getElementById("btn_dir").addEventListener("click", function() {
+    sendTextToDos("dir\n");
+  });
+  document.getElementById("btn_ver").addEventListener("click", function() {
+    sendTextToDos("ver\n");
+  });
+  document.getElementById("btn_cad").addEventListener("click", function() {
+    window.emuLog("Отправка Ctrl+Alt+Del");
+    sendScancodes([0x1D, 0x38, 0x53, 0xD3, 0xB8, 0x9D]);
+  });
+  document.getElementById("btn_restart").addEventListener("click", function() {
+    if (emulator && typeof emulator.restart === "function") {
+      window.emuLog("Перезапуск эмулятора...");
+      emulator.restart();
+    } else {
+      location.reload();
+    }
+  });
+
+  function submitCmdInput() {
+    var val = cmdInput.value;
+    sendTextToDos(val + "\n");
+    cmdInput.value = "";
+  }
+
+  document.getElementById("btn_send_cmd").addEventListener("click", submitCmdInput);
+  cmdInput.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submitCmdInput();
+    }
+  });
+
+  // Подсветка невидимых чёрных символов и обновление диагностики
+  setInterval(function() {
+    var spans = textScreen.getElementsByTagName("span");
+    for (var i = 0; i < spans.length; i++) {
+      var c = spans[i].style.color;
+      if (c === "rgb(0, 0, 0)" || c === "#000" || c === "#000000" || c === "black") {
+        spans[i].style.color = "#e5e5e5";
+      }
+    }
+    var txt = (textScreen.textContent || "").replace(/\s+/g, "");
+    diagFooter.textContent = "Диагностика [v13]: символов=" + txt.length + " | VGA-событий=" + vgaEvents;
+  }, 400);
+
+  async function checkFile(path) {
+    try {
+      var resp = await fetch(path, { cache: "no-store" });
+      if (!resp.ok) {
+        window.emuLog("ФАЙЛ ОШИБКА: " + path + " -> HTTP " + resp.status);
+        return null;
+      }
+      var buf = await resp.arrayBuffer();
+      window.emuLog("ФАЙЛ OK: " + path + " (" + buf.byteLength + " байт)");
+      return buf;
+    } catch (err) {
+      window.emuLog("FETCH ИСКЛЮЧЕНИЕ: " + path + " -> " + err.message);
+      return null;
+    }
+  }
+
+  function loadScript(src) {
     return new Promise(function(resolve, reject) {
-      addLog("Подключение скрипта " + src + " ...");
+      window.emuLog("Подключение скрипта: " + src);
       var s = document.createElement("script");
       s.src = src + "?v=" + Date.now();
       s.onload = function() {
-        addLog("Скрипт libv86.js загружен успешно.");
+        window.emuLog("Скрипт libv86.js успешно выполнен браузером");
         resolve();
       };
       s.onerror = function() {
-        reject(new Error("Не удалось выполнить <script src='" + src + "'>"));
+        reject(new Error("Не удалось загрузить скрипт " + src));
       };
       document.head.appendChild(s);
     });
   }
 
-  async function boot() {
-    var ok = await checkFiles();
-    if (!ok) {
-      addLog("ОСТАНОВКА: проверь наличие всех 5 файлов в папке emulator/");
-      return;
+  async function initEmulator() {
+    window.emuLog("Шаг 2: Проверка протокола (" + location.protocol + ")");
+    if (location.protocol === "file:") {
+      window.emuLog("ВНИМАНИЕ: Открыто локально (file://). Запускай через сайт github.io!");
     }
 
-    try {
-      await loadLibScript("../emulator/libv86.js");
-    } catch (e) {
-      addLog("ОШИБКА загрузки libv86.js: " + e.message);
-      return;
-    }
+    var files = [
+      "../emulator/libv86.js",
+      "../emulator/v86.wasm",
+      "../emulator/seabios.bin",
+      "../emulator/vgabios.bin",
+      "../emulator/windows.98.bootdisk.ima"
+    ];
 
-    var Ctor = window.V86 || window.V86Starter || (window.v86 && (window.v86.V86 || window.v86.V86Starter));
-    addLog("Поиск конструктора: window.V86=" + (typeof window.V86) + ", window.V86Starter=" + (typeof window.V86Starter));
-
-    if (!Ctor) {
-      addLog("ОШИБКА: конструктор V86 / V86Starter не найден после загрузки libv86.js!");
-      return;
-    }
-
-    addLog("Создание экземпляра V86...");
-    try {
-      emu = new Ctor({
-        wasm_path: "../emulator/v86.wasm",
-        memory_size: 32 * 1024 * 1024,
-        vga_memory_size: 2 * 1024 * 1024,
-        screen_container: document.getElementById("screen_container"),
-        bios: { url: "../emulator/seabios.bin" },
-        vga_bios: { url: "../emulator/vgabios.bin" },
-        fda: { url: "../emulator/windows.98.bootdisk.ima" },
-        boot_order: 0x312,
-        autostart: true
-      });
-      window.emulator = emu;
-      addLog("Экземпляр V86 создан! Ждём события готовности...");
-
-      if (emu.add_listener) {
-        emu.add_listener("emulator-ready", function() {
-          addLog("EVENT: emulator-ready (процессор готов к работе)");
-        });
-        emu.add_listener("emulator-started", function() {
-          addLog("EVENT: emulator-started (загрузка BIOS и дискеты пошла!)");
-          focusEmu();
-        });
-        emu.add_listener("screen-set-mode", function(isGraphical) {
-          vgaEvents++;
-          addLog("EVENT: screen-set-mode -> " + (isGraphical ? "ГРАФИКА (canvas)" : "ТЕКСТ (div)"));
-          if (isGraphical) {
-            vgaText.style.display = "none";
-            vgaCanvas.style.display = "block";
-          } else {
-            vgaCanvas.style.display = "none";
-            vgaText.style.display = "block";
-          }
-          updateDiag();
-        });
-        emu.add_listener("screen-put-char", function() {
-          vgaEvents++;
-        });
-        emu.add_listener("download-progress", function(e) {
-          if (e && e.file_name) {
-            var pct = e.total ? Math.round((e.loaded / e.total) * 100) + "%" : e.loaded + " байт";
-            addLog("Загрузка ресурса: " + e.file_name + " (" + pct + ")");
-          }
-        });
-        emu.add_listener("download-error", function(e) {
-          addLog("EVENT download-error: " + JSON.stringify(e));
-        });
+    for (var i = 0; i < files.length; i++) {
+      var res = await checkFile(files[i]);
+      if (!res) {
+        window.emuLog("ОСТАНОВКА: Недоступен файл " + files[i]);
+        return;
       }
-    } catch (err) {
-      addLog("ИСКЛЮЧЕНИЕ при запуске new V86(): " + (err && err.stack ? err.stack : String(err)));
     }
+
+    await loadScript("../emulator/libv86.js");
+
+    var Ctor = window.V86Starter || window.V86 || (window.v86 && window.v86.V86);
+    window.emuLog("Поиск конструктора: V86Starter=" + typeof window.V86Starter + ", V86=" + typeof window.V86);
+
+    if (typeof Ctor !== "function") {
+      window.emuLog("ОШИБКА: Конструктор V86 / V86Starter не найден в глобальной области!");
+      return;
+    }
+
+    window.emuLog("Шаг 3: Создание экземпляра эмулятора...");
+    emulator = new Ctor({
+      wasm_path: "../emulator/v86.wasm",
+      memory_size: 32 * 1024 * 1024,
+      vga_memory_size: 2 * 1024 * 1024,
+      screen_container: screenContainer,
+      bios: { url: "../emulator/seabios.bin" },
+      vga_bios: { url: "../emulator/vgabios.bin" },
+      fda: { url: "../emulator/windows.98.bootdisk.ima" },
+      boot_order: 0x312,
+      autostart: true
+    });
+
+    window.emuLog("Шаг 4: Экземпляр создан, подписка на события...");
+
+    emulator.add_listener("emulator-ready", function() {
+      window.emuLog("СОБЫТИЕ: emulator-ready (процессор готов)");
+      screenContainer.focus();
+      setKbdState(true);
+    });
+
+    emulator.add_listener("emulator-started", function() {
+      window.emuLog("СОБЫТИЕ: emulator-started (загрузка пошла!)");
+    });
+
+    emulator.add_listener("screen-set-mode", function(isGraphical) {
+      vgaEvents++;
+      window.emuLog("СОБЫТИЕ VGA: режим=" + (isGraphical ? "Графика (Canvas)" : "Текст (DIV)"));
+      if (isGraphical) {
+        textScreen.style.display = "none";
+        canvasScreen.style.display = "block";
+      } else {
+        canvasScreen.style.display = "none";
+        textScreen.style.display = "block";
+      }
+    });
+
+    emulator.add_listener("screen-put-char", function() {
+      vgaEvents++;
+    });
+
+    emulator.add_listener("download-progress", function(e) {
+      if (e && e.file_name) {
+        window.emuLog("Загрузка модуля: " + e.file_name + " (" + (e.loaded || 0) + "/" + (e.total || "?") + ")");
+      }
+    });
+
+    emulator.add_listener("download-error", function(e) {
+      window.emuLog("ОШИБКА ЗАГРУЗКИ МОДУЛЯ: " + JSON.stringify(e));
+    });
   }
 
-  boot();
+  initEmulator().catch(function(err) {
+    window.emuLog("КРИТИЧЕСКАЯ ОШИБКА: " + (err && err.message ? err.message : String(err)));
+  });
 })();
 </script>
 </body>
