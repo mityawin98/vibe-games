@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Crypto Mining Tycoon: Путь к $1,000,000,000 — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #07090e;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  #topbar {
+    height: 48px;
+    background: #111625;
+    border-bottom: 2px solid #00f0ff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    z-index: 20;
+  }
+  .back-btn {
+    background: #ff2a5f;
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 13px;
+  }
+  .back-btn:hover { background: #ff4d79; }
+  .stats-bar {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .stat-pill {
+    background: #090d16;
+    border: 1px solid #293548;
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+  #viewport {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+  canvas#world3d {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border: 2px solid #00f0ff;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    box-shadow: 0 0 8px #00f0ff;
+  }
+  #interact-hint {
+    position: absolute;
+    top: 56%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(9, 13, 22, 0.9);
+    border: 2px solid #facc15;
+    color: #facc15;
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 15px;
+    pointer-events: none;
+    display: none;
+    box-shadow: 0 0 15px rgba(250, 204, 21, 0.35);
+  }
+  #controls-help {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    background: rgba(10, 14, 23, 0.82);
+    border: 1px solid #334155;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #94a3b8;
+    pointer-events: none;
+  }
+  #goal-bar-wrap {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 420px;
+    max-width: 90%;
+    background: rgba(10, 14, 23, 0.88);
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 6px 12px;
+    text-align: center;
+    pointer-events: none;
+  }
+  .goal-track {
+    width: 100%;
+    height: 8px;
+    background: #1e293b;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  #goal-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #10b981, #00f0ff, #facc15);
+    transition: width 0.25s;
+  }
+
+  /* Монитор ПК / Магазин и Биржа */
+  #pc-modal, #rig-modal, #win-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 6, 12, 0.86);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 30;
+    padding: 16px;
+  }
+  .window-box {
+    background: #0f172a;
+    border: 2px solid #00f0ff;
+    border-radius: 12px;
+    width: 920px;
+    max-width: 100%;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 35px rgba(0, 240, 255, 0.25);
+    overflow: hidden;
+  }
+  .win-header {
+    background: #1e293b;
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #334155;
+  }
+  .close-btn {
+    background: #ef4444;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .pc-tabs {
+    display: flex;
+    background: #090d16;
+    border-bottom: 1px solid #334155;
+  }
+  .pc-tab {
+    flex: 1;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: bold;
+    color: #94a3b8;
+    border-bottom: 3px solid transparent;
+  }
+  .pc-tab.active {
+    color: #00f0ff;
+    border-bottom-color: #00f0ff;
+    background: #111827;
+  }
+  .pc-body {
+    padding: 16px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px;
+  }
+  .item-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .item-card.owned { border-color: #10b981; }
+  .item-tier {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: #38bdf8;
+    font-weight: bold;
+  }
+  .item-name { font-size: 15px; font-weight: bold; margin: 4px 0; color: #fff; }
+  .item-desc { font-size: 12px; color: #cbd5e1; margin-bottom: 10px; }
+  .buy-btn {
+    background: #10b981;
+    color: #052e16;
+    border: none;
+    padding: 8px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    width: 100%;
+  }
+  .buy-btn:disabled {
+    background: #334155;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+  .exchange-box {
+    background: #1e293b;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    max-width: 520px;
+    margin: 10px auto;
+  }
+  .sell-btn {
+    background: #facc15;
+    color: #1e1b4b;
+    border: none;
+    padding: 12px 24px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 12px;
+  }
+  .rig-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .slot-card {
+    background: #1e293b;
+    border: 2px dashed #475569;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .slot-card.installed {
+    border-style: solid;
+    border-color: #00f0ff;
+    background: #0c192c;
+  }
+  #toast {
+    position: absolute;
+    top: 65px;
+    right: 16px;
+    background: #10b981;
+    color: #042f2e;
+    font-weight: bold;
+    padding: 10px 16px;
+    border-radius: 8px;
+    z-index: 50;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div class="stats-bar">
+    <div class="stat-pill" style="color:#4ade80;">💵 Баланс: <span id="ui-cash">$0</span></div>
+    <div class="stat-pill" style="color:#facc15;">₿ Биткоины: <span id="ui-btc">0.000000</span> BTC</div>
+    <div class="stat-pill" style="color:#38bdf8;">⚡ Хешрейт: <span id="ui-hash">0</span> MH/s</div>
+  </div>
+  <div style="font-size:12px;color:#94a3b8;">Цель: <b>$1,000,000,000</b></div>
+</div>
+
+<div id="viewport">
+  <canvas id="world3d"></canvas>
+  <div id="crosshair"></div>
+  <div id="interact-hint">Нажми [E] для взаимодействия</div>
+
+  <div id="goal-bar-wrap">
+    <div style="font-size:12px;font-weight:bold;">Путь к 1 Миллиарду Долларов: <span id="goal-pct">0.00001%</span></div>
+    <div class="goal-track"><div id="goal-fill"></div></div>
+  </div>
+
+  <div id="controls-help">
+    <b>WASD</b> — ходить по комнате | <b>Мышь (клик) / ←→</b> — обзор | <b>[E]</b> — взять деньги / открыть ПК / собрать ферму
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Окно Компьютера -->
+  <div id="pc-modal">
+    <div class="window-box">
+      <div class="win-header">
+        <div style="font-weight:bold;color:#00f0ff;">🖥️ VIBE-OS 98 — Крипто-Магазин и Биржа</div>
+        <button class="close-btn" onclick="closeModals()">Закрыть [ESC]</button>
+      </div>
+      <div class="pc-tabs">
+        <div class="pc-tab active" id="tab-shop" onclick="switchTab('shop')">🛒 Магазин комплектующих</div>
+        <div class="pc-tab" id="tab-exchange" onclick="switchTab('exchange')">📈 Криптобиржа (Продать BTC)</div>
+        <div class="pc-tab" id="tab-luxury" onclick="switchTab('luxury')">💎 Улучшения комнаты и Люкс</div>
+      </div>
+      <div class="pc-body" id="pc-content"></div>
+    </div>
+  </div>
+
+  <!-- Окно Сборки Фермы -->
+  <div id="rig-modal">
+    <div class="window-box">
+      <div class="win-header">
+        <div style="font-weight:bold;color:#facc15;">🔧 Сборка Майнинг-Фермы (Установи купленные детали!)</div>
+        <button class="close-btn" onclick="closeModals()">Закрыть [ESC]</button>
+      </div>
+      <div class="pc-body" id="rig-content"></div>
+    </div>
+  </div>
+
+  <!-- Финал 1 Миллиард -->
+  <div id="win-modal">
+    <div class="window-box" style="text-align:center;padding:30px;max-width:560px;">
+      <h1 style="color:#facc15;font-size:32px;margin-bottom:12px;">🏆 ТЫ СТАЛ МИЛЛИАРДЕРОМ!</h1>
+      <p style="color:#cbd5e1;line-height:1.6;margin-bottom:20px;">
+        Начав со скромных <b>$100</b> на столе в маленькой комнате, ты построил крупнейшую крипто-империю и заработал <b>$1,000,000,000</b>!
+      </p>
+      <div style="display:flex;gap:12px;justify-content:center;">
+        <button class="sell-btn" onclick="continueEndless()">Продолжить игру (Песочница)</button>
+        <button class="close-btn" style="padding:12px 20px;font-size:15px;" onclick="location.reload()">Начать заново</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('world3d');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = canvas.parentElement.clientWidth;
+  canvas.height = canvas.parentElement.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Состояние игры
+let cash = 0;
+let btc = 0;
+let btcPrice = 65000;
+let startMoneyPicked = false;
+let endlessMode = false;
+let activeTab = 'shop';
+let modalOpen = false;
+
+// Слот-система фермы: нужно собрать базовые комплектующие + видеокарты
+const CATALOG = [
+  // Самые дешевые стартовые детали
+  { id: 'case_cardboard', cat: 'rig', slot: 'frame', tier: 'Дешёвый хлам', name: 'Картонная коробка из-под бананов', price: 5, hash: 0, desc: 'Самый дешёвый каркас для первой фермы. Без каркаса детали некуда ставить!' },
+  { id: 'psu_old', cat: 'rig', slot: 'psu', tier: 'Дешёвый хлам', name: 'Блок питания Б/У 350W (искрит)', price: 15, hash: 0, desc: 'Дёшево и сердито. Позволяет запустить самую слабую видеокарту.' },
+  { id: 'mb_office', cat: 'rig', slot: 'mb', tier: 'Дешёвый хлам', name: 'Офисная материнка 2008 года', price: 20, hash: 0, desc: 'Пыльная плата с 1 слотом, но для старта пойдёт.' },
+  { id: 'gpu_gt210', cat: 'rig', slot: 'gpu', tier: 'Дешёвый старт', name: 'Видеокарта GT 210 (Б/У)', price: 45, hash: 18, desc: 'Легендарная затычка! Майнит медленно, но приносит первые сатоши.' },
+
+  // Средний сегмент
+  { id: 'gpu_rx580', cat: 'rig', slot: 'gpu', tier: 'Народный майнинг', name: 'Radeon RX 580 8GB', price: 240, hash: 110, desc: 'Классика майнинга! Окупается очень быстро.' },
+  { id: 'rig_alu', cat: 'rig', slot: 'frame', tier: 'Средний класс', name: 'Алюминиевый риг-каркас PRO', price: 450, hash: 50, desc: 'Улучшает охлаждение (+50 MH/s бонусом).' },
+  { id: 'psu_gold', cat: 'rig', slot: 'psu', tier: 'Средний класс', name: 'Блок питания 1600W Gold', price: 800, hash: 120, desc: 'Стабильное питание для мощных карт (+120 MH/s).' },
+  { id: 'gpu_rtx3090', cat: 'rig', slot: 'gpu', tier: 'Мощный GPU', name: 'GeForce RTX 3090 Ti', price: 2200, hash: 950, desc: 'Тяжёлая артиллерия с огромным хешрейтом.' },
+  { id: 'gpu_rtx5090', cat: 'rig', slot: 'gpu', tier: 'Топ GPU', name: 'GeForce RTX 5090 Founders', price: 8500, hash: 4200, desc: 'Новейший флагман с водяным охлаждением.' },
+
+  // Промышленные ASIC и Суперкомпьютеры
+  { id: 'asic_s21', cat: 'rig', slot: 'gpu', tier: 'Промышленный ASIC', name: 'Antminer S21 Hydro Rack', price: 45000, hash: 28000, desc: 'Настоящий промышленный майнер с жидкостным охлаждением.' },
+  { id: 'container_farm', cat: 'rig', slot: 'gpu', tier: 'Мега-Ферма', name: 'Морской контейнер ASIC (500 шт)', price: 650000, hash: 480000, desc: 'Целый ангар майнеров, подключённый к твоей комнате.' },
+  { id: 'quantum_rig', cat: 'rig', slot: 'gpu', tier: 'Фантастика', name: 'Квантовый Крипто-Реактор V1', price: 18000000, hash: 16500000, desc: 'Взламывает блоки быстрее света!' },
+  { id: 'dyson_miner', cat: 'rig', slot: 'gpu', tier: 'Самая дорогая вещь', name: 'Сфера Дайсона вокруг Солнца', price: 250000000, hash: 290000000, desc: 'Вся энергия звезды работает на твой крипто-кошелёк!' },
+
+  // Улучшения комнаты и самые дорогие вещи для понтов
+  { id: 'lux_doshik', cat: 'luxury', tier: 'Самая дешёвая еда', name: 'Лапша быстрого приготовления ($1)', price: 1, hash: 2, desc: 'Топливо настоящего начинающего крипто-энтузиаста (+2 MH/s).' },
+  { id: 'lux_neon', cat: 'luxury', tier: 'Декор комнаты', name: 'Неоновая подсветка RGB в комнату', price: 150, hash: 45, desc: 'Все знают: RGB-подсветка повышает мощность на 20%!' },
+  { id: 'lux_ac', cat: 'luxury', tier: 'Охлаждение', name: 'Промышленный кондиционер', price: 3500, hash: 1400, desc: 'Ферма больше не плавит обои (+1,400 MH/s).' },
+  { id: 'lux_gold_toilet', cat: 'luxury', tier: 'Роскошь', name: 'Золотой игровой трон с массажем', price: 120000, hash: 65000, desc: 'Сидеть за компом становится в разы прибыльнее.' },
+  { id: 'lux_lambo', cat: 'luxury', tier: 'Суперкар', name: 'Lamborghini Aventador (в паркинге)', price: 1500000, hash: 950000, desc: 'Классическая покупка крипто-миллионера.' },
+  { id: 'lux_island', cat: 'luxury', tier: 'Элитная недвижимость', name: 'Частный остров с личной АЭС', price: 85000000, hash: 75000000, desc: 'Бесплатное электричество от собственной атомной станции!' },
+  { id: 'lux_moon', cat: 'luxury', tier: 'Самая дорогая покупка', name: 'Частная база на Луне ($450M)', price: 450000000, hash: 520000000, desc: 'Холод космоса идеально охлаждает твои майнеры!' }
+];
+
+let inventory = []; // купленные id
+let installed = {
+  frame: null,
+  psu: null,
+  mb: null,
+  gpus: [] // можно ставить много видеокарт/асиков!
+};
+
+// Карта комнаты 10x10 (1 = стены, 2 = стол с деньгами, 3 = стол с ПК, 4 = стойка фермы)
+const MAP_SIZE = 10;
+const roomMap = [
+  [1,1,1,1,1,1,1,1,1,1],
+  [1,0,0,0,0,0,0,0,0,1],
+  [1,0,2,0,0,0,0,3,0,1],
+  [1,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,4,0,1],
+  [1,0,0,0,0,0,0,0,0,1],
+  [1,0,0,0,0,0,0,0,0,1],
+  [1,1,1,1,1,1,1,1,1,1]
+];
+
+let player = { x: 5.0, y: 5.0, dir: -Math.PI / 4 };
+const keys = {};
+let nearObject = null; // 'money', 'pc', 'rig'
+
+function toast(msg, color = '#10b981') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.background = color;
+  el.style.opacity = 1;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.opacity = 0, 2600);
+}
+
+function formatMoney(n) {
+  if (n >= 1e9) return '$' + (n / 1e9).toFixed(3) + 'B';
+  if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+  return '$' + Math.floor(n).toLocaleString('en-US');
+}
+
+function getTotalHashrate() {
+  // Чтобы ферма майнила, нужны каркас, БП, материнка и хотя бы 1 GPU
+  if (!installed.frame || !installed.psu || !installed.mb || installed.gpus.length === 0) {
+    return 0;
+  }
+  let total = 0;
+  [installed.frame, installed.psu, installed.mb, ...installed.gpus].forEach(id => {
+    const it = CATALOG.find(x => x.id === id);
+    if (it) total += it.hash;
+  });
+  // Бонусы от улучшений комнаты
+  inventory.forEach(id => {
+    const it = CATALOG.find(x => x.id === id && x.cat === 'luxury');
+    if (it) total += it.hash;
+  });
+  return total;
+}
+
+// Управление
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Escape' && modalOpen) closeModals();
+  if (e.code === 'KeyE' && !modalOpen && nearObject) {
+    handleInteract(nearObject);
+  }
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+canvas.addEventListener('mousedown', () => {
+  if (!modalOpen && document.pointerLockElement !== canvas) {
+    canvas.requestPointerLock();
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (!modalOpen && document.pointerLockElement === canvas) {
+    player.dir += e.movementX * 0.0028;
+  }
+});
+
+function handleInteract(obj) {
+  if (obj === 'money' && !startMoneyPicked) {
+    startMoneyPicked = true;
+    cash += 100;
+    toast('💵 Ты взял стартовые $100 со стола! Иди к компьютеру [E]');
+  } else if (obj === 'pc') {
+    openPC();
+  } else if (obj === 'rig') {
+    openRig();
+  }
+}
+
+function openPC() {
+  modalOpen = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('pc-modal').style.display = 'flex';
+  renderPC();
+}
+
+function openRig() {
+  modalOpen = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('rig-modal').style.display = 'flex';
+  renderRig();
+}
+
+function closeModals() {
+  modalOpen = false;
+  document.getElementById('pc-modal').style.display = 'none';
+  document.getElementById('rig-modal').style.display = 'none';
+}
+
+function switchTab(t) {
+  activeTab = t;
+  document.querySelectorAll('.pc-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
+  renderPC();
+}
+
+function buyItem(id) {
+  const it = CATALOG.find(x => x.id === id);
+  if (!it || cash < it.price) return;
+  cash -= it.price;
+  inventory.push(id);
+  toast(`✅ Куплено: ${it.name}! Подойди к стойке фермы [E] и собери её.`, '#38bdf8');
+  renderPC();
+}
+
+function sellAllBTC() {
+  if (btc <= 0) return;
+  const earned = btc * btcPrice;
+  cash += earned;
+  toast(`💰 Продано ${btc.toFixed(6)} BTC за ${formatMoney(earned)}!`, '#facc15');
+  btc = 0;
+  renderPC();
+}
+
+function renderPC() {
+  const box = document.getElementById('pc-content');
+  if (activeTab === 'shop' || activeTab === 'luxury') {
+    const catFilter = activeTab === 'shop' ? 'rig' : 'luxury';
+    const items = CATALOG.filter(x => x.cat === catFilter);
+    box.innerHTML = `<div class="shop-grid">` + items.map(it => {
+      const countOwned = inventory.filter(x => x === it.id).length;
+      const isUnique = it.slot !== 'gpu' && it.cat === 'rig' || it.cat === 'luxury';
+      const alreadyHas = isUnique && countOwned > 0;
+      const canAfford = cash >= it.price && !alreadyHas;
+      return `
+        <div class="item-card ${countOwned > 0 ? 'owned' : ''}">
+          <div>
+            <div class="item-tier">${it.tier} ${countOwned > 0 ? `(Куплено: ${countOwned})` : ''}</div>
+            <div class="item-name">${it.name}</div>
+            <div class="item-desc">${it.desc}</div>
+          </div>
+          <div>
+            <div style="font-weight:bold;color:#4ade80;margin-bottom:6px;">Цена: ${formatMoney(it.price)} ${it.hash > 0 ? `| +${it.hash.toLocaleString()} MH/s` : ''}</div>
+            <button class="buy-btn" ${canAfford ? '' : 'disabled'} onclick="buyItem('${it.id}')">
+              ${alreadyHas ? 'УЖЕ КУПЛЕНО' : (cash >= it.price ? 'КУПИТЬ' : 'НЕ ХВАТАЕТ $')}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('') + `</div>`;
+  } else {
+    const val = btc * btcPrice;
+    box.innerHTML = `
+      <div class="exchange-box">
+        <div style="font-size:14px;color:#94a3b8;">Текущий курс Bitcoin</div>
+        <div style="font-size:30px;font-weight:bold;color:#00f0ff;margin:6px 0;">1 BTC = ${formatMoney(btcPrice)}</div>
+        <hr style="border-color:#334155;margin:14px 0;">
+        <div style="font-size:16px;">В твоём кошельке: <b style="color:#facc15;">${btc.toFixed(6)} BTC</b></div>
+        <div style="font-size:20px;margin-top:6px;">Стоимость продажи: <b style="color:#4ade80;">${formatMoney(val)}</b></div>
+        <button class="sell-btn" ${btc > 0.000001 ? '' : 'disabled'} onclick="sellAllBTC()">💸 ПРОДАТЬ ВСЕ БИТКОИНЫ</button>
+      </div>
+    `;
+  }
+}
+
+function installPart(id) {
+  const it = CATALOG.find(x => x.id === id);
+  if (!it) return;
+  if (it.slot === 'frame') installed.frame = id;
+  else if (it.slot === 'psu') installed.psu = id;
+  else if (it.slot === 'mb') installed.mb = id;
+  else if (it.slot === 'gpu') {
+    const ownedCount = inventory.filter(x => x === id).length;
+    const instCount = installed.gpus.filter(x => x === id).length;
+    if (instCount < ownedCount) installed.gpus.push(id);
+  }
+  toast(`⚡ Установлено в ферму: ${it.name}!`);
+  renderRig();
+}
+
+function renderRig() {
+  const box = document.getElementById('rig-content');
+  const hash = getTotalHashrate();
+  const ready = hash > 0;
+
+  let html = `
+    <div style="background:#090d16;padding:12px;border-radius:8px;border:1px solid ${ready ? '#10b981' : '#f59e0b'};margin-bottom:14px;">
+      <b>Статус фермы:</b> ${ready ? `<span style="color:#4ade80;">🟢 РАБОТАЕТ И МАЙНИТ (${hash.toLocaleString()} MH/s)</span>` : `<span style="color:#fbbf24;">🟡 НЕ ЗАПУЩЕНА (нужно установить Каркас + БП + Материнку + хотя бы 1 Видеокарту/ASIC)</span>`}
+    </div>
+    <h3>1. База фермы (обязательные части):</h3>
+    <div class="rig-slots">
+      ${renderSlotBox('Каркас / Корпус', 'frame', installed.frame)}
+      ${renderSlotBox('Блок питания (PSU)', 'psu', installed.psu)}
+      ${renderSlotBox('Материнская плата', 'mb', installed.mb)}
+    </div>
+    <h3 style="margin-top:18px;">2. Видеокарты и ASIC-майнеры (установлено: ${installed.gpus.length} шт.):</h3>
+    <div class="rig-slots">
+  `;
+
+  const gpuTypes = CATALOG.filter(x => x.slot === 'gpu');
+  gpuTypes.forEach(g => {
+    const owned = inventory.filter(x => x === g.id).length;
+    const inst = installed.gpus.filter(x => x === g.id).length;
+    if (owned > 0) {
+      html += `
+        <div class="slot-card ${inst > 0 ? 'installed' : ''}">
+          <div style="font-weight:bold;color:#fff;">${g.name}</div>
+          <div style="font-size:12px;color:#38bdf8;margin:4px 0;">+${g.hash.toLocaleString()} MH/s каждая</div>
+          <div style="font-size:13px;margin-bottom:8px;">Установлено: <b>${inst} / ${owned}</b></div>
+          <button class="buy-btn" ${inst < owned ? '' : 'disabled'} onclick="installPart('${g.id}')">
+            ${inst < owned ? '+ УСТАНОВИТЬ В РИГ' : 'ВСЕ УСТАНОВЛЕНЫ'}
+          </button>
+        </div>
+      `;
+    }
+  });
+  if (installed.gpus.length === 0 && !inventory.some(id => CATALOG.find(c => c.id === id && c.slot === 'gpu'))) {
+    html += `<div style="color:#94a3b8;font-size:13px;">У тебя пока нет купленных видеокарт. Купи их в компьютере!</div>`;
+  }
+  html += `</div>`;
+  box.innerHTML = html;
+}
+
+function renderSlotBox(title, slotName, currentId) {
+  const currentItem = CATALOG.find(x => x.id === currentId);
+  const available = CATALOG.filter(x => x.slot === slotName && inventory.includes(x.id) && x.id !== currentId);
+  return `
+    <div class="slot-card ${currentItem ? 'installed' : ''}">
+      <div style="font-size:12px;color:#94a3b8;">${title}</div>
+      <div style="font-weight:bold;margin:6px 0;color:${currentItem ? '#4ade80' : '#ef4444'};">
+        ${currentItem ? currentItem.name : 'Пусто (не установлено)'}
+      </div>
+      ${available.map(a => `<button class="buy-btn" style="margin-top:6px;" onclick="installPart('${a.id}')">Установить: ${a.name}</button>`).join('')}
+    </div>
+  `;
+}
+
+function continueEndless() {
+  endlessMode = true;
+  document.getElementById('win-modal').style.display = 'none';
+}
+
+// Обновление физики и майнинга
+let courseTimer = 0;
+function update(dt) {
+  // Майнинг биткоинов каждую секунду
+  const hash = getTotalHashrate();
+  if (hash > 0) {
+    // Баланс скорости так, чтобы путь к 1 миллиарду был динамичным и увлекательным
+    btc += (hash * 0.0000018) * dt;
+  }
+
+  // Лёгкое колебание курса BTC
+  courseTimer += dt;
+  if (courseTimer > 3) {
+    courseTimer = 0;
+    btcPrice = Math.max(45000, Math.min(95000, btcPrice + (Math.random() - 0.48) * 3200));
+    if (modalOpen && activeTab === 'exchange') renderPC();
+  }
+
+  // Проверка победы ($1,000,000,000)
+  if (!endlessMode && cash >= 1000000000) {
+    modalOpen = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    document.getElementById('win-modal').style.display = 'flex';
+  }
+
+  // Движение в 3D комнате
+  if (!modalOpen) {
+    if (keys['ArrowLeft'] || keys['KeyQ']) player.dir -= 2.3 * dt;
+    if (keys['ArrowRight'] || keys['KeyE'] && !nearObject) player.dir += 2.3 * dt;
+
+    let forward = 0, strafe = 0;
+    const spd = 3.6 * dt;
+    if (keys['KeyW'] || keys['ArrowUp']) forward += spd;
+    if (keys['KeyS'] || keys['ArrowDown']) forward -= spd;
+    if (keys['KeyA']) strafe -= spd;
+    if (keys['KeyD']) strafe += spd;
+
+    let nx = player.x + Math.cos(player.dir) * forward - Math.sin(player.dir) * strafe;
+    let ny = player.y + Math.sin(player.dir) * forward + Math.cos(player.dir) * strafe;
+
+    if (roomMap[Math.floor(player.y)][Math.floor(nx)] === 0) player.x = nx;
+    if (roomMap[Math.floor(ny)][Math.floor(player.x)] === 0) player.y = ny;
+
+    // Проверка интерактивных объектов рядом
+    const dMoney = Math.hypot(player.x - 2.5, player.y - 2.5);
+    const dPC = Math.hypot(player.x - 7.5, player.y - 2.5);
+    const dRig = Math.hypot(player.x - 7.5, player.y - 6.5);
+
+    const hint = document.getElementById('interact-hint');
+    if (!startMoneyPicked && dMoney < 1.6) {
+      nearObject = 'money';
+      hint.style.display = 'block';
+      hint.textContent = '💵 Нажми [E], чтобы забрать $100 со стола';
+    } else if (dPC < 1.7) {
+      nearObject = 'pc';
+      hint.style.display = 'block';
+      hint.textContent = '🖥️ Нажми [E], чтобы открыть Компьютер (Магазин и Биржа)';
+    } else if (dRig < 1.8) {
+      nearObject = 'rig';
+      hint.style.display = 'block';
+      hint.textContent = '🔧 Нажми [E], чтобы собрать / улучшить Майнинг-Ферму';
+    } else {
+      nearObject = null;
+      hint.style.display = 'none';
+    }
+  }
+
+  // Обновление UI
+  document.getElementById('ui-cash').textContent = formatMoney(cash);
+  document.getElementById('ui-btc').textContent = btc.toFixed(6);
+  document.getElementById('ui-hash').textContent = hash.toLocaleString();
+
+  const pct = Math.min(100, (cash / 1000000000) * 100);
+  document.getElementById('goal-fill').style.width = Math.max(0.5, pct) + '%';
+  document.getElementById('goal-pct').textContent = pct < 1 ? pct.toFixed(5) + '%' : pct.toFixed(2) + '%';
+}
+
+// 3D Raycasting рендер комнаты
+function render3D() {
+  const W = canvas.width;
+  const H = canvas.height;
+
+  // Потолок и пол комнаты
+  const ceilGrad = ctx.createLinearGradient(0, 0, 0, H / 2);
+  ceilGrad.addColorStop(0, '#090d16');
+  ceilGrad.addColorStop(1, '#1e293b');
+  ctx.fillStyle = ceilGrad;
+  ctx.fillRect(0, 0, W, H / 2);
+
+  const floorGrad = ctx.createLinearGradient(0, H / 2, 0, H);
+  floorGrad.addColorStop(0, '#171c26');
+  floorGrad.addColorStop(1, '#0b0e14');
+  ctx.fillStyle = floorGrad;
+  ctx.fillRect(0, H / 2, W, H / 2);
+
+  const FOV = Math.PI / 3;
+  const rays = Math.min(240, Math.floor(W / 3));
+  const stripW = W / rays;
+  const zBuf = new Array(rays);
+
+  for (let i = 0; i < rays; i++) {
+    const rayAng = (player.dir - FOV / 2) + (i / rays) * FOV;
+    const rx = Math.cos(rayAng);
+    const ry = Math.sin(rayAng);
+
+    let dist = 0;
+    let hitType = 0;
+    let side = 0;
+
+    while (hitType === 0 && dist < 16) {
+      dist += 0.03;
+      const tx = Math.floor(player.x + rx * dist);
+      const ty = Math.floor(player.y + ry * dist);
+      if (tx < 0 || ty < 0 || tx >= MAP_SIZE || ty >= MAP_SIZE) {
+        hitType = 1;
+      } else if (roomMap[ty][tx] > 0) {
+        hitType = roomMap[ty][tx];
+        const bx = (player.x + rx * dist) - tx;
+        const by = (player.y + ry * dist) - ty;
+        side = (Math.min(bx, 1 - bx) < Math.min(by, 1 - by)) ? 1 : 0;
+      }
+    }
+
+    const corrDist = dist * Math.cos(rayAng - player.dir);
+    zBuf[i] = corrDist;
+
+    let wallH = Math.min(H * 1.4, H / Math.max(0.1, corrDist));
+    let top = (H - wallH) / 2;
+
+    // Если это стол или стойка (2, 3, 4), рисуем их ниже потолка как 3D-мебель!
+    if (hitType > 1) {
+      const objH = wallH * 0.48;
+      top = (H / 2) + (wallH * 0.5) - objH;
+      wallH = objH;
+    }
+
+    const shade = Math.max(30, 210 - corrDist * 14 - side * 30);
+    if (hitType === 1) {
+      // Стены комнаты (неоново-синие обои)
+      ctx.fillStyle = `rgb(${shade * 0.25}, ${shade * 0.35}, ${shade * 0.55})`;
+    } else if (hitType === 2) {
+      // Столик со стартовыми $100
+      ctx.fillStyle = `rgb(${shade * 0.65}, ${shade * 0.45}, ${shade * 0.25})`;
+    } else if (hitType === 3) {
+      // Компьютерный стол
+      ctx.fillStyle = `rgb(${shade * 0.2}, ${shade * 0.75}, ${shade * 0.95})`;
+    } else if (hitType === 4) {
+      // Майнинг-стойка (светится ярче когда работает!)
+      const active = getTotalHashrate() > 0;
+      ctx.fillStyle = active ? `rgb(16, ${shade}, 110)` : `rgb(${shade * 0.4}, ${shade * 0.4}, ${shade * 0.45})`;
+    }
+
+    ctx.fillRect(i * stripW, top, stripW + 1, wallH);
+  }
+
+  // 3D-маркеры над объектами (Деньги, Компьютер, Майнинг-Ферма)
+  const markers = [
+    { x: 2.5, y: 2.5, label: startMoneyPicked ? 'Пустой столик' : '💵 $100 НА СТОЛЕ [E]', color: '#4ade80' },
+    { x: 7.5, y: 2.5, label: '🖥️ КОМПЬЮТЕР (Магазин) [E]', color: '#00f0ff' },
+    { x: 7.5, y: 6.5, label: `🔧 МАЙНИНГ-ФЕРМА (${installed.gpus.length} GPU) [E]`, color: '#facc15' }
+  ];
+
+  markers.forEach(m => {
+    const dx = m.x - player.x;
+    const dy = m.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    let ang = Math.atan2(dy, dx) - player.dir;
+    while (ang > Math.PI) ang -= Math.PI * 2;
+    while (ang < -Math.PI) ang += Math.PI * 2;
+
+    if (Math.abs(ang) < FOV * 0.65 && dist > 0.3) {
+      const sx = (0.5 + ang / FOV) * W;
+      const sy = H / 2 - Math.min(120, 140 / dist);
+      ctx.font = 'bold 14px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      const tw = ctx.measureText(m.label).width + 14;
+      ctx.fillRect(sx - tw / 2, sy - 16, tw, 24);
+      ctx.fillStyle = m.color;
+      ctx.fillText(m.label, sx, sy);
+    }
+  });
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  update(dt);
+  render3D();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
