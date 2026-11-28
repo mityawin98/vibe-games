@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Грави-Курьер 2099 — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    background: #070913;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .top-bar {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 30;
+    pointer-events: none;
+  }
+  .back-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 10px;
+    color: #38bdf8;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .back-btn:hover {
+    background: rgba(30, 41, 59, 0.95);
+    transform: translateY(-1px);
+  }
+  .hud-stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .stat-pill {
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    backdrop-filter: blur(4px);
+  }
+  .stat-val { color: #38bdf8; font-variant-numeric: tabular-nums; }
+  .stat-gold { color: #fbbf24; }
+  .stat-danger { color: #f87171; }
+  .sound-btn {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 18, 0.84);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    padding: 16px;
+  }
+  .modal-card {
+    background: linear-gradient(145deg, #0f172a, #1e1b4b);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 18px;
+    max-width: 520px;
+    width: 100%;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    text-align: center;
+  }
+  .modal-card h1 {
+    font-size: 28px;
+    background: linear-gradient(90deg, #38bdf8, #a855f7, #f472b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  .modal-card p {
+    color: #cbd5e1;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    text-align: left;
+    background: rgba(2, 6, 23, 0.55);
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    font-size: 13px;
+  }
+  .key-badge {
+    display: inline-block;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    padding: 1px 6px;
+    color: #38bdf8;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .btn-primary {
+    background: linear-gradient(90deg, #0284c7, #7c3aed);
+    border: none;
+    color: #fff;
+    font-weight: 800;
+    font-size: 16px;
+    padding: 12px 26px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(124, 58, 237, 0.45);
+    transition: transform 0.15s;
+    width: 100%;
+  }
+  .btn-primary:hover { transform: scale(1.02); }
+  .shop-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .shop-item {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .shop-item h3 { font-size: 14px; color: #f8fafc; }
+  .shop-item span { font-size: 12px; color: #94a3b8; }
+  .shop-buy {
+    background: #0ea5e9;
+    border: none;
+    color: #082f49;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .shop-buy:disabled {
+    background: #334155;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+  .mobile-controls {
+    display: none;
+    position: fixed;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    justify-content: space-between;
+    z-index: 25;
+    pointer-events: none;
+  }
+  @media (pointer: coarse), (max-width: 768px) {
+    .mobile-controls { display: flex; }
+  }
+  .touch-group { display: flex; gap: 10px; pointer-events: auto; }
+  .touch-btn {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.78);
+    border: 2px solid rgba(56, 189, 248, 0.5);
+    color: #e2e8f0;
+    font-size: 20px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+  }
+  .touch-btn:active { background: rgba(56, 189, 248, 0.35); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div class="hud-stats">
+    <div class="stat-pill">📦 Заказ: <span id="hudCargo" class="stat-val">Нет</span></div>
+    <div class="stat-pill">⛽ Топливо: <span id="hudFuel" class="stat-val">100%</span></div>
+    <div class="stat-pill">🛡️ Корпус: <span id="hudHull" class="stat-val">100%</span></div>
+    <div class="stat-pill">🪙 Кредиты: <span id="hudMoney" class="stat-gold">0</span></div>
+    <div class="stat-pill">⭐ Доставок: <span id="hudScore" class="stat-val">0</span></div>
+    <button id="soundToggle" class="sound-btn" title="Звук">🔊</button>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div class="mobile-controls">
+  <div class="touch-group">
+    <button class="touch-btn" id="btnLeft">↺</button>
+    <button class="touch-btn" id="btnRight">↻</button>
+  </div>
+  <div class="touch-group">
+    <button class="touch-btn" id="btnMag" style="border-color:#a855f7;">🧲</button>
+    <button class="touch-btn" id="btnThrust" style="border-color:#fbbf24;">🔥</button>
+  </div>
+</div>
+
+<!-- Стартовый экран -->
+<div id="startModal" class="modal-overlay">
+  <div class="modal-card">
+    <h1>🚀 ГРАВИ-КУРЬЕР 2099</h1>
+    <p>Ты — пилот грузового космо-катера в поясе астероидов! Цепляй магнитным лучом посылки на зелёных станциях и аккуратно доставляй их на оранжевые маяки. Осторожно: груз раскачивается на тросе по законам физики!</p>
+    <div class="controls-grid">
+      <div><span class="key-badge">W</span> / <span class="key-badge">↑</span> — Двигатель</div>
+      <div><span class="key-badge">A</span> <span class="key-badge">D</span> / <span class="key-badge">←</span> <span class="key-badge">→</span> — Поворот</div>
+      <div><span class="key-badge">Пробел</span> / <span class="key-badge">E</span> — Магнит груза</div>
+      <div><span class="key-badge">B</span> — Ангар улучшений</div>
+    </div>
+    <button id="startBtn" class="btn-primary">Запустить двигатели</button>
+  </div>
+</div>
+
+<!-- Ангар улучшений -->
+<div id="shopModal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <h1>🛠️ ОРБИТАЛЬНЫЙ АНГАР</h1>
+    <p>Баланс: <strong id="shopMoney" class="stat-gold">0</strong> кредитов • Нажми <strong>B</strong> или кнопку ниже, чтобы вернуться в рейс</p>
+    <div class="shop-grid" id="shopGrid"></div>
+    <button id="closeShopBtn" class="btn-primary">Продолжить полёт</button>
+  </div>
+</div>
+
+<!-- Экран конца игры -->
+<div id="gameOverModal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <h1 id="gameOverTitle">КОРАБЛЬ ПОВРЕЖДЁН</h1>
+    <p id="gameOverText">Вы выполнили 0 доставок.</p>
+    <button id="restartBtn" class="btn-primary">Новый рейс</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // --- Web Audio API синтезатор ---
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playBeep(freq, type = 'sine', duration = 0.12, vol = 0.08, slideTo = null) {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+      }
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  document.getElementById('soundToggle').addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+  });
+
+  // --- Размеры и мир ---
+  let W = canvas.width = window.innerWidth;
+  let H = canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  });
+
+  const WORLD_R = 2400;
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Space' || e.code === 'KeyE') {
+      if (gameRunning && !shopOpen) toggleMagnet();
+    }
+    if (e.code === 'KeyB') {
+      if (gameRunning) toggleShop();
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  // Сенсорные кнопки
+  function bindTouch(id, code, onTap = null) {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', e => {
+      e.preventDefault();
+      initAudio();
+      keys[code] = true;
+      if (onTap) onTap();
+    });
+    el.addEventListener('touchend', e => {
+      e.preventDefault();
+      keys[code] = false;
+    });
+  }
+  bindTouch('btnLeft', 'ArrowLeft');
+  bindTouch('btnRight', 'ArrowRight');
+  bindTouch('btnThrust', 'ArrowUp');
+  bindTouch('btnMag', 'Space', () => { if (gameRunning && !shopOpen) toggleMagnet(); });
+
+  // --- Состояние игры ---
+  let gameRunning = false;
+  let shopOpen = false;
+  let money = 0;
+  let deliveries = 0;
+  let combo = 1;
+  let thrustSoundTimer = 0;
+
+  const upgrades = {
+    engine: { name: 'Плазма-турбина', desc: '+20% тяги двигателя', lvl: 1, max: 5, baseCost: 60 },
+    tank: { name: 'Крио-бак', desc: '+25% запаса топлива', lvl: 1, max: 5, baseCost: 50 },
+    hull: { name: 'Титановая броня', desc: '+25% прочности корпуса', lvl: 1, max: 5, baseCost: 55 },
+    magnet: { name: 'Грави-захват', desc: '+30% радиуса и стабильности троса', lvl: 1, max: 5, baseCost: 70 }
+  };
+
+  const ship = {
+    x: 0, y: 0,
+    vx: 0, vy: 0,
+    angle: -Math.PI / 2,
+    fuel: 100, maxFuel: 100,
+    hull: 100, maxHull: 100,
+    thrusting: false,
+    cargo: null,
+    ropeLen: 88
+  };
+
+  let stars = [];
+  let asteroids = [];
+  let stations = [];
+  let particles = [];
+  let floatingTexts = [];
+  let activeCargoItem = null;
+  let targetStation = null;
+
+  const CARGO_TYPES = [
+    { name: 'Кристаллы гелия', color: '#38bdf8', weight: 0.35, reward: 55, fragile: false },
+    { name: 'Антиматерия ⚡', color: '#f43f5e', weight: 0.45, reward: 110, fragile: true },
+    { name: 'Космо-пицца 🍕', color: '#fbbf24', weight: 0.25, reward: 75, fragile: false },
+    { name: 'Ядро ИИ-дрона', color: '#a855f7', weight: 0.55, reward: 135, fragile: true }
+  ];
+
+  function rand(min, max) { return Math.random() * (max - min) + min; }
+
+  function spawnParticles(x, y, color, count = 12, speed = 3) {
+    for (let i = 0; i < count; i++) {
+      const a = rand(0, Math.PI * 2);
+      const s = rand(0.4, speed);
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s,
+        life: rand(0.4, 0.9),
+        maxLife: 0.9,
+        color,
+        size: rand(2, 4.5)
+      });
+    }
+  }
+
+  function addFloatText(x, y, text, color = '#38bdf8') {
+    floatingTexts.push({ x, y, text, color, life: 1.4 });
+  }
+
+  function initWorld() {
+    stars = [];
+    for (let i = 0; i < 320; i++) {
+      stars.push({
+        x: rand(-WORLD_R * 1.4, WORLD_R * 1.4),
+        y: rand(-WORLD_R * 1.4, WORLD_R * 1.4),
+        size: rand(0.8, 2.5),
+        alpha: rand(0.25, 0.95),
+        parallax: rand(0.3, 0.85)
+      });
+    }
+
+    stations = [
+      { id: 0, name: 'База «Альфа»', x: 0, y: 0, r: 68, isRefuel: true },
+      { id: 1, name: 'Шахта Церера', x: -950, y: -720, r: 60, isRefuel: false },
+      { id: 2, name: 'Порт Неон-7', x: 1050, y: -640, r: 60, isRefuel: false },
+      { id: 3, name: 'Купол Орион', x: -880, y: 890, r: 60, isRefuel: false },
+      { id: 4, name: 'Реактор Вега', x: 960, y: 850, r: 60, isRefuel: false },
+      { id: 5, name: 'Маяк Дальний', x: 0, y: -1520, r: 60, isRefuel: false }
+    ];
+
+    asteroids = [];
+    for (let i = 0; i < 42; i++) {
+      let ax, ay, valid;
+      do {
+        valid = true;
+        ax = rand(-WORLD_R + 180, WORLD_R - 180);
+        ay = rand(-WORLD_R + 180, WORLD_R - 180);
+        for (const st of stations) {
+          if (Math.hypot(ax - st.x, ay - st.y) < 250) valid = false;
+        }
+      } while (!valid);
+
+      const r = rand(28, 72);
+      const pts = [];
+      const sides = Math.floor(rand(7, 12));
+      for (let s = 0; s < sides; s++) {
+        const ang = (s / sides) * Math.PI * 2;
+        const rad = r * rand(0.78, 1.18);
+        pts.push({ x: Math.cos(ang) * rad, y: Math.sin(ang) * rad });
+      }
+      asteroids.push({
+        x: ax, y: ay,
+        vx: rand(-0.35, 0.35),
+        vy: rand(-0.35, 0.35),
+        r,
+        rot: rand(0, Math.PI * 2),
+        vrot: rand(-0.012, 0.012),
+        pts,
+        gravity: r > 52 ? 0.045 : 0
+      });
+    }
+
+    ship.x = 0; ship.y = -20;
+    ship.vx = 0; ship.vy = 0;
+    ship.angle = -Math.PI / 2;
+    ship.maxFuel = 100 + (upgrades.tank.lvl - 1) * 25;
+    ship.maxHull = 100 + (upgrades.hull.lvl - 1) * 25;
+    ship.fuel = ship.maxFuel;
+    ship.hull = ship.maxHull;
+    ship.cargo = null;
+
+    generateNewOrder();
+  }
+
+  function generateNewOrder() {
+    const pickupSt = stations[Math.floor(Math.random() * stations.length)];
+    let dropSt;
+    do {
+      dropSt = stations[Math.floor(Math.random() * stations.length)];
+    } while (dropSt.id === pickupSt.id);
+
+    const template = CARGO_TYPES[Math.floor(Math.random() * CARGO_TYPES.length)];
+    const dist = Math.hypot(dropSt.x - pickupSt.x, dropSt.y - pickupSt.y);
+    const bonusReward = Math.round(template.reward + dist * 0.045);
+
+    activeCargoItem = {
+      ...template,
+      reward: bonusReward,
+      x: pickupSt.x,
+      y: pickupSt.y - 34,
+      vx: 0,
+      vy: 0,
+      hp: 100,
+      pickupStation: pickupSt,
+      attached: false
+    };
+    targetStation = dropSt;
+  }
+
+  function toggleMagnet() {
+    initAudio();
+    if (ship.cargo) {
+      // Отцепить груз
+      ship.cargo.attached = false;
+      ship.cargo = null;
+      playBeep(320, 'triangle', 0.14, 0.08, 180);
+      addFloatText(ship.x, ship.y - 25, 'Груз отцеплен', '#94a3b8');
+      return;
+    }
+    if (!activeCargoItem) return;
+    const grabRange = 115 + (upgrades.magnet.lvl - 1) * 32;
+    const d = Math.hypot(ship.x - activeCargoItem.x, ship.y - activeCargoItem.y);
+    if (d <= grabRange) {
+      activeCargoItem.attached = true;
+      ship.cargo = activeCargoItem;
+      playBeep(440, 'sine', 0.18, 0.1, 780);
+      addFloatText(ship.x, ship.y - 30, 'Захват: ' + activeCargoItem.name, '#a855f7');
+      spawnParticles(activeCargoItem.x, activeCargoItem.y, '#a855f7', 14, 2.5);
+    } else {
+      playBeep(160, 'sawtooth', 0.08, 0.05);
+    }
+  }
+
+  function renderShop() {
+    document.getElementById('shopMoney').textContent = money;
+    const grid = document.getElementById('shopGrid');
+    grid.innerHTML = '';
+    for (const [key, up] of Object.entries(upgrades)) {
+      const cost = Math.round(up.baseCost * Math.pow(1.45, up.lvl - 1));
+      const isMax = up.lvl >= up.max;
+      const card = document.createElement('div');
+      card.className = 'shop-item';
+      card.innerHTML = `
+        <div>
+          <h3>${up.name} (Ур. ${up.lvl}/${up.max})</h3>
+          <span>${up.desc}</span>
+        </div>
+        <button class="shop-buy" ${isMax || money < cost ? 'disabled' : ''}>
+          ${isMax ? 'МАКСИМУМ' : 'Улучшить за ' + cost + ' 🪙'}
+        </button>
+      `;
+      card.querySelector('button').addEventListener('click', () => {
+        if (money >= cost && up.lvl < up.max) {
+          money -= cost;
+          up.lvl++;
+          ship.maxFuel = 100 + (upgrades.tank.lvl - 1) * 25;
+          ship.maxHull = 100 + (upgrades.hull.lvl - 1) * 25;
+          ship.fuel = ship.maxFuel;
+          ship.hull = ship.maxHull;
+          playBeep(520, 'triangle', 0.2, 0.1, 880);
+          renderShop();
+          updateHUD();
+        }
+      });
+      grid.appendChild(card);
+    }
+  }
+
+  function toggleShop() {
+    shopOpen = !shopOpen;
+    const modal = document.getElementById('shopModal');
+    if (shopOpen) {
+      renderShop();
+      modal.classList.remove('hidden');
+    } else {
+      modal.classList.add('hidden');
+    }
+  }
+
+  document.getElementById('closeShopBtn').addEventListener('click', toggleShop);
+
+  function endGame(reason) {
+    gameRunning = false;
+    playBeep(220, 'sawtooth', 0.45, 0.12, 70);
+    document.getElementById('gameOverTitle').textContent = reason;
+    document.getElementById('gameOverText').textContent =
+      `Выполнено доставок: ${deliveries} • Накоплено кредитов: ${money}`;
+    document.getElementById('gameOverModal').classList.remove('hidden');
+  }
+
+  function updateHUD() {
+    const cargoEl = document.getElementById('hudCargo');
+    if (ship.cargo) {
+      cargoEl.textContent = `${ship.cargo.name} → ${targetStation.name}`;
+      cargoEl.style.color = ship.cargo.color;
+    } else if (activeCargoItem) {
+      cargoEl.textContent = `Забрать на ${activeCargoItem.pickupStation.name}`;
+      cargoEl.style.color = '#4ade80';
+    }
+    const fuelPct = Math.max(0, Math.round((ship.fuel / ship.maxFuel) * 100));
+    const hullPct = Math.max(0, Math.round((ship.hull / ship.maxHull) * 100));
+    const fuelEl = document.getElementById('hudFuel');
+    const hullEl = document.getElementById('hudHull');
+    fuelEl.textContent = fuelPct + '%';
+    hullEl.textContent = hullPct + '%';
+    fuelEl.className = fuelPct < 25 ? 'stat-danger' : 'stat-val';
+    hullEl.className = hullPct < 30 ? 'stat-danger' : 'stat-val';
+    document.getElementById('hudMoney').textContent = money;
+    document.getElementById('hudScore').textContent = deliveries;
+  }
+
+  // --- Основной игровой цикл ---
+  function update(dt) {
+    if (!gameRunning || shopOpen) return;
+
+    const rotSpeed = 3.1;
+    if (keys['KeyA'] || keys['ArrowLeft']) ship.angle -= rotSpeed * dt;
+    if (keys['KeyD'] || keys['ArrowRight']) ship.angle += rotSpeed * dt;
+
+    const thrustPower = 260 * (1 + (upgrades.engine.lvl - 1) * 0.2);
+    ship.thrusting = (keys['KeyW'] || keys['ArrowUp']) && ship.fuel > 0;
+
+    if (ship.thrusting) {
+      ship.vx += Math.cos(ship.angle) * thrustPower * dt;
+      ship.vy += Math.sin(ship.angle) * thrustPower * dt;
+      ship.fuel = Math.max(0, ship.fuel - 4.2 * dt);
+
+      thrustSoundTimer -= dt;
+      if (thrustSoundTimer <= 0) {
+        playBeep(110 + Math.random() * 25, 'sawtooth', 0.08, 0.035, 75);
+        thrustSoundTimer = 0.07;
+      }
+
+      // Искры двигателя
+      const backX = ship.x - Math.cos(ship.angle) * 20;
+      const backY = ship.y - Math.sin(ship.angle) * 20;
+      particles.push({
+        x: backX + rand(-3, 3),
+        y: backY + rand(-3, 3),
+        vx: ship.vx * 0.2 - Math.cos(ship.angle) * rand(90, 160),
+        vy: ship.vy * 0.2 - Math.sin(ship.angle) * rand(90, 160),
+        life: 0.28,
+        maxLife: 0.28,
+        color: Math.random() > 0.4 ? '#38bdf8' : '#fbbf24',
+        size: rand(2.5, 5)
+      });
+    }
+
+    // Небольшое космическое торможение
+    ship.vx *= Math.pow(0.86, dt);
+    ship.vy *= Math.pow(0.86, dt);
+
+    ship.x += ship.vx * dt;
+    ship.y += ship.vy * dt;
+
+    // Граница пояса астероидов
+    const distFromCenter = Math.hypot(ship.x, ship.y);
+    if (distFromCenter > WORLD_R) {
+      const nx = ship.x / distFromCenter;
+      const ny = ship.y / distFromCenter;
+      ship.x = nx * WORLD_R;
+      ship.y = ny * WORLD_R;
+      ship.vx -= nx * 120 * dt;
+      ship.vy -= ny * 120 * dt;
+    }
+
+    // Станции: заправка и ремонт на орбите станции
+    for (const st of stations) {
+      const d = Math.hypot(ship.x - st.x, ship.y - st.y);
+      if (d < st.r + 22) {
+        if (ship.fuel < ship.maxFuel) {
+          ship.fuel = Math.min(ship.maxFuel, ship.fuel + 22 * dt);
+        }
+        if (st.isRefuel && ship.hull < ship.maxHull) {
+          ship.hull = Math.min(ship.maxHull, ship.hull + 14 * dt);
+        }
+      }
+    }
+
+    // Физика груза на магнитном тросе
+    if (activeCargoItem) {
+      if (ship.cargo === activeCargoItem) {
+        const dx = activeCargoItem.x - ship.x;
+        const dy = activeCargoItem.y - ship.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const maxLen = ship.ropeLen;
+
+        if (dist > maxLen) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const pull = (dist - maxLen) * (14 + upgrades.magnet.lvl * 2);
+          activeCargoItem.vx -= nx * pull * dt * 12;
+          activeCargoItem.vy -= ny * pull * dt * 12;
+          // Обратная отдача на корабль от тяжести груза
+          ship.vx += nx * pull * activeCargoItem.weight * dt * 4;
+          ship.vy += ny * pull * activeCargoItem.weight * dt * 4;
+        }
+        activeCargoItem.vx *= Math.pow(0.82, dt);
+        activeCargoItem.vy *= Math.pow(0.82, dt);
+        activeCargoItem.x += activeCargoItem.vx * dt;
+        activeCargoItem.y += activeCargoItem.vy * dt;
+      } else {
+        activeCargoItem.vx *= Math.pow(0.7, dt);
+        activeCargoItem.vy *= Math.pow(0.7, dt);
+        activeCargoItem.x += activeCargoItem.vx * dt;
+        activeCargoItem.y += activeCargoItem.vy * dt;
+      }
+
+      // Проверка доставки на целевую станцию
+      const dTarget = Math.hypot(activeCargoItem.x - targetStation.x, activeCargoItem.y - targetStation.y);
+      if (dTarget < targetStation.r + 18) {
+        const earned = Math.round(activeCargoItem.reward * (1 + (combo - 1) * 0.25));
+        money += earned;
+        deliveries++;
+        combo = Math.min(4, combo + 1);
+        ship.cargo = null;
+        playBeep(523, 'triangle', 0.14, 0.12, 659);
+        setTimeout(() => playBeep(784, 'triangle', 0.22, 0.12, 1046), 110);
+        spawnParticles(targetStation.x, targetStation.y, '#fbbf24', 28, 4.5);
+        addFloatText(targetStation.x, targetStation.y - 40, `ДОСТАВЛЕНО! +${earned} 🪙 (x${combo})`, '#fbbf24');
+        generateNewOrder();
+      }
+    }
+
+    // Астероиды и гравитационные колодцы
+    for (const ast of asteroids) {
+      ast.x += ast.vx;
+      ast.y += ast.vy;
+      ast.rot += ast.vrot;
+
+      if (ast.x < -WORLD_R) ast.x = WORLD_R;
+      if (ast.x > WORLD_R) ast.x = -WORLD_R;
+      if (ast.y < -WORLD_R) ast.y = WORLD_R;
+      if (ast.y > WORLD_R) ast.y = -WORLD_R;
+
+      const dx = ast.x - ship.x;
+      const dy = ast.y - ship.y;
+      const dist = Math.hypot(dx, dy) || 1;
+
+      // Гравитация крупных астероидов
+      if (ast.gravity > 0 && dist < ast.r * 4.5 && dist > ast.r) {
+        const gForce = (ast.gravity * 3600) / (dist * 0.18);
+        ship.vx += (dx / dist) * gForce * dt;
+        ship.vy += (dy / dist) * gForce * dt;
+      }
+
+      // Столкновение корабля с астероидом
+      if (dist < ast.r + 16) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const relVel = Math.hypot(ship.vx - ast.vx * 60, ship.vy - ast.vy * 60);
+        ship.x = ast.x - nx * (ast.r + 17);
+        ship.y = ast.y - ny * (ast.r + 17);
+        ship.vx = -ship.vx * 0.45 - nx * 40;
+        ship.vy = -ship.vy * 0.45 - ny * 40;
+
+        const dmg = Math.max(6, Math.round(relVel * 0.08));
+        ship.hull -= dmg;
+        combo = 1;
+        playBeep(130, 'sawtooth', 0.2, 0.12, 55);
+        spawnParticles(ship.x + nx * 14, ship.y + ny * 14, '#f87171', 16, 3.8);
+        addFloatText(ship.x, ship.y - 20, `-${dmg} БРОНЯ`, '#f87171');
+      }
+
+      // Столкновение груза с астероидом
+      if (activeCargoItem && ship.cargo === activeCargoItem) {
+        const cdx = ast.x - activeCargoItem.x;
+        const cdy = ast.y - activeCargoItem.y;
+        const cdist = Math.hypot(cdx, cdy) || 1;
+        if (cdist < ast.r + 14) {
+          const cnx = cdx / cdist;
+          const cny = cdy / cdist;
+          activeCargoItem.x = ast.x - cnx * (ast.r + 15);
+          activeCargoItem.y = ast.y - cny * (ast.r + 15);
+          activeCargoItem.vx = -activeCargoItem.vx * 0.5;
+          activeCargoItem.vy = -activeCargoItem.vy * 0.5;
+          if (activeCargoItem.fragile) {
+            spawnParticles(activeCargoItem.x, activeCargoItem.y, '#f43f5e', 24, 4);
+            playBeep(150, 'square', 0.28, 0.12, 50);
+            addFloatText(activeCargoItem.x, activeCargoItem.y - 20, 'ХРУПКИЙ ГРУЗ РАЗБИТ!', '#f43f5e');
+            ship.cargo = null;
+            combo = 1;
+            generateNewOrder();
+          }
+        }
+      }
+    }
+
+    // Обновление частиц и всплывающего текста
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt * 60;
+      p.y += p.vy * dt * 60;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 28 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    if (ship.hull <= 0) {
+      endGame('КОРПУС РАЗРУШЕН АСТЕРОИДАМИ');
+    } else if (ship.fuel <= 0 && Math.hypot(ship.vx, ship.vy) < 8) {
+      endGame('ЗАКОНЧИЛОСЬ ТОПЛИВО В ОТКРЫТОМ КОСМОСЕ');
+    }
+
+    updateHUD();
+  }
+
+  // --- Отрисовка ---
+  function draw() {
+    ctx.fillStyle = '#070913';
+    ctx.fillRect(0, 0, W, H);
+
+    const camX = ship.x - W / 2;
+    const camY = ship.y - H / 2;
+
+    // Параллакс-звёзды
+    for (const s of stars) {
+      const sx = ((s.x - camX * s.parallax) % (WORLD_R * 2) + WORLD_R * 2) % (WORLD_R * 2) - WORLD_R + W / 2;
+      const sy = ((s.y - camY * s.parallax) % (WORLD_R * 2) + WORLD_R * 2) % (WORLD_R * 2) - WORLD_R + H / 2;
+      if (sx >= -10 && sx <= W + 10 && sy >= -10 && sy <= H + 10) {
+        ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    // Граница сектора
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.28)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([18, 14]);
+    ctx.beginPath();
+    ctx.arc(0, 0, WORLD_R, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Станции
+    for (const st of stations) {
+      const isPickup = activeCargoItem && !ship.cargo && activeCargoItem.pickupStation.id === st.id;
+      const isDrop = targetStation && targetStation.id === st.id;
+      const ringColor = isDrop ? '#f97316' : (isPickup ? '#22c55e' : (st.isRefuel ? '#38bdf8' : '#64748b'));
+
+      // Зона заправки / посадки
+      ctx.fillStyle = isDrop ? 'rgba(249, 115, 22, 0.12)' : (isPickup ? 'rgba(34, 197, 94, 0.12)' : 'rgba(56, 189, 248, 0.08)');
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r + 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = isDrop || isPickup ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Корпус станции
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(st.name, st.x, st.y + st.r + 36);
+      if (isDrop) {
+        ctx.fillStyle = '#fb923c';
+        ctx.fillText('▼ ВЫГРУЗКА СЮДА ▼', st.x, st.y - st.r - 14);
+      } else if (isPickup) {
+        ctx.fillStyle = '#4ade80';
+        ctx.fillText('▲ ЗАБРАТЬ ГРУЗ ▲', st.x, st.y - st.r - 14);
+      }
+    }
+
+    // Астероиды
+    for (const ast of asteroids) {
+      if (ast.gravity > 0) {
+        const grad = ctx.createRadialGradient(ast.x, ast.y, ast.r, ast.x, ast.y, ast.r * 4.2);
+        grad.addColorStop(0, 'rgba(168, 85, 247, 0.14)');
+        grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(ast.x, ast.y, ast.r * 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.translate(ast.x, ast.y);
+      ctx.rotate(ast.rot);
+      ctx.fillStyle = ast.gravity > 0 ? '#2e1065' : '#1e293b';
+      ctx.strokeStyle = ast.gravity > 0 ? '#a855f7' : '#475569';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ast.pts.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Магнитный луч и груз
+    if (activeCargoItem) {
+      if (ship.cargo === activeCargoItem) {
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ship.x, ship.y);
+        ctx.lineTo(activeCargoItem.x, activeCargoItem.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        // Радиус захвата вокруг груза
+        const grabRange = 115 + (upgrades.magnet.lvl - 1) * 32;
+        if (Math.hypot(ship.x - activeCargoItem.x, ship.y - activeCargoItem.y) <= grabRange) {
+          ctx.strokeStyle = 'rgba(168, 85, 247, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(activeCargoItem.x, activeCargoItem.y, 26, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Контейнер с грузом
+      ctx.save();
+      ctx.translate(activeCargoItem.x, activeCargoItem.y);
+      ctx.fillStyle = activeCargoItem.color;
+      ctx.shadowColor = activeCargoItem.color;
+      ctx.shadowBlur = 12;
+      ctx.fillRect(-13, -13, 26, 26);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-13, -13, 26, 26);
+      ctx.restore();
+    }
+
+    // Частицы
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Корабль игрока
+    ctx.save();
+    ctx.translate(ship.x, ship.y);
+    ctx.rotate(ship.angle);
+
+    // Пламя двигателя
+    if (ship.thrusting) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(-18, -6);
+      ctx.lineTo(-34 - Math.random() * 12, 0);
+      ctx.lineTo(-18, 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Корпус космо-катера
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(22, 0);
+    ctx.lineTo(-14, -14);
+    ctx.lineTo(-9, 0);
+    ctx.lineTo(-14, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Кабина пилота
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath();
+    ctx.ellipse(4, 0, 7, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Всплывающий текст
+    for (const ft of floatingTexts) {
+      ctx.globalAlpha = Math.min(1, ft.life);
+      ctx.fillStyle = ft.color;
+      ctx.font = 'bold 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+
+    // Навигационный указатель цели по краям экрана
+    const navTarget = ship.cargo ? targetStation : (activeCargoItem ? activeCargoItem : null);
+    if (navTarget && gameRunning) {
+      const dx = navTarget.x - ship.x;
+      const dy = navTarget.y - ship.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > Math.min(W, H) * 0.42) {
+        const ang = Math.atan2(dy, dx);
+        const rx = W / 2 + Math.cos(ang) * (Math.min(W, H) * 0.38);
+        const ry = H / 2 + Math.sin(ang) * (Math.min(W, H) * 0.38);
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(ang);
+        ctx.fillStyle = ship.cargo ? '#fb923c' : '#4ade80';
+        ctx.beginPath();
+        ctx.moveTo(14, 0);
+        ctx.lineTo(-8, -9);
+        ctx.lineTo(-4, 0);
+        ctx.lineTo(-8, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${Math.round(dist)} м`, rx, ry + 22);
+      }
+    }
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    initAudio();
+    document.getElementById('startModal').classList.add('hidden');
+    initWorld();
+    gameRunning = true;
+    playBeep(440, 'triangle', 0.25, 0.1, 880);
+  });
+
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    initAudio();
+    document.getElementById('gameOverModal').classList.add('hidden');
+    money = 0;
+    deliveries = 0;
+    combo = 1;
+    for (const up of Object.values(upgrades)) up.lvl = 1;
+    initWorld();
+    gameRunning = true;
+  });
+
+  initWorld();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

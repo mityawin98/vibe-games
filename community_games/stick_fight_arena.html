@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Stick Fight: Neon Ragdoll Arena — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #060811;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .top-bar {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .back-btn {
+    pointer-events: auto;
+    text-decoration: none;
+    background: rgba(15, 23, 42, 0.85);
+    color: #38bdf8;
+    border: 1px solid #38bdf8;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    transition: 0.2s;
+  }
+  .back-btn:hover {
+    background: #38bdf8;
+    color: #060811;
+  }
+  .hud-info {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    pointer-events: auto;
+  }
+  .pill {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .btn-small {
+    background: rgba(30, 41, 59, 0.9);
+    color: #fff;
+    border: 1px solid #64748b;
+    padding: 6px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn-small:hover { border-color: #38bdf8; color: #38bdf8; }
+
+  #menu-overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(15, 23, 42, 0.88), rgba(4, 6, 14, 0.96));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 15;
+    padding: 20px;
+    text-align: center;
+  }
+  .title {
+    font-size: clamp(32px, 6vw, 64px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, #facc15, #38bdf8, #f43f5e);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.5));
+    margin-bottom: 10px;
+  }
+  .subtitle {
+    color: #94a3b8;
+    font-size: 16px;
+    margin-bottom: 30px;
+    max-width: 600px;
+  }
+  .mode-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+  .mode-btn {
+    background: rgba(15, 23, 42, 0.9);
+    border: 2px solid #38bdf8;
+    color: #fff;
+    padding: 18px 28px;
+    border-radius: 16px;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    min-width: 240px;
+  }
+  .mode-btn:hover {
+    transform: translateY(-3px) scale(1.03);
+    background: rgba(56, 189, 248, 0.18);
+    box-shadow: 0 0 30px rgba(56, 189, 248, 0.7);
+  }
+  .mode-btn.bots {
+    border-color: #f43f5e;
+    box-shadow: 0 0 20px rgba(244, 63, 94, 0.35);
+  }
+  .mode-btn.bots:hover {
+    background: rgba(244, 63, 94, 0.18);
+    box-shadow: 0 0 30px rgba(244, 63, 94, 0.7);
+  }
+  .controls-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    max-width: 760px;
+  }
+  .ctrl-card {
+    background: rgba(30, 41, 59, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: left;
+  }
+  .ctrl-card b { color: #facc15; }
+  .ctrl-card.p2 b { color: #38bdf8; }
+
+  #banner {
+    position: fixed;
+    top: 22%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(28px, 5vw, 54px);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    pointer-events: none;
+    z-index: 12;
+    text-shadow: 0 0 24px currentColor;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div class="hud-info">
+    <div class="pill" id="arena-label">Арена 1/4</div>
+    <div class="pill" id="score-label">Счёт: —</div>
+    <button class="btn-small" id="sound-btn">🔊 Звук: ВКЛ</button>
+    <button class="btn-small" id="menu-btn">☰ Меню</button>
+  </div>
+</div>
+
+<div id="banner"></div>
+
+<div id="menu-overlay">
+  <div class="title">Stick Fight: Neon Ragdoll</div>
+  <div class="subtitle">Физика тряпичных кукол, падающее с неба неоновое оружие (включая скорострелы и ракетницы) и Slow-Mo финиш!</div>
+  <div class="mode-buttons">
+    <button class="mode-btn" onclick="startGame('2p')">👥 Вдвоём на 1 ПК</button>
+    <button class="mode-btn bots" onclick="startGame('bots')">🤖 Против 5 Ботов</button>
+  </div>
+  <div class="controls-box">
+    <div class="ctrl-card">
+      <b>ИГРОК 1 (Жёлтый):</b><br>
+      Движение / Прыжок: <b>W A S D</b><br>
+      Атака / Стрельба: <b>F</b> или <b>Пробел</b><br>
+      Выбросить оружие: <b>G</b>
+    </div>
+    <div class="ctrl-card p2">
+      <b>ИГРОК 2 (Голубой):</b><br>
+      Движение / Прыжок: <b>Стрелки</b><br>
+      Атака / Стрельба: <b>L</b> или <b>Enter</b><br>
+      Выбросить оружие: <b>K</b>
+    </div>
+  </div>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const banner = document.getElementById('banner');
+const menuOverlay = document.getElementById('menu-overlay');
+const arenaLabel = document.getElementById('arena-label');
+const scoreLabel = document.getElementById('score-label');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  buildArena(currentArenaIdx);
+});
+
+// --- AUDIO ---
+let soundOn = true;
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+document.getElementById('sound-btn').onclick = () => {
+  soundOn = !soundOn;
+  document.getElementById('sound-btn').textContent = soundOn ? '🔊 Звук: ВКЛ' : '🔇 Звук: ВЫКЛ';
+};
+document.getElementById('menu-btn').onclick = () => {
+  menuOverlay.style.display = 'flex';
+  gameState = 'menu';
+};
+
+function playTone(freq, type, dur, vol = 0.12, slide = 0) {
+  if (!soundOn) return;
+  initAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), audioCtx.currentTime + dur);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + dur);
+}
+
+// --- WEAPONS (Drop directly as glowing guns!) ---
+const WEAPONS = [
+  { id: 'pistol',   name: 'ПИСТОЛЕТ',   color: '#38bdf8', rate: 16, speed: 18, dmg: 22, spread: 0.03, count: 1, ammo: 14, knock: 7,  len: 22, type: 'bullet' },
+  { id: 'uzi',      name: 'УЗИ СКОРОСТРЕЛ', color: '#facc15', rate: 5,  speed: 19, dmg: 10, spread: 0.14, count: 1, ammo: 45, knock: 4,  len: 20, type: 'bullet' },
+  { id: 'minigun',  name: 'МИНИГАН',    color: '#fb923c', rate: 3,  speed: 21, dmg: 9,  spread: 0.18, count: 1, ammo: 80, knock: 4.5,len: 32, type: 'bullet' },
+  { id: 'shotgun',  name: 'ДРОБОВИК',   color: '#f43f5e', rate: 34, speed: 16, dmg: 13, spread: 0.26, count: 5, ammo: 8,  knock: 11, len: 28, type: 'bullet' },
+  { id: 'rifle',    name: 'АВТОМАТ АК', color: '#4ade80', rate: 8,  speed: 22, dmg: 16, spread: 0.06, count: 1, ammo: 30, knock: 6,  len: 30, type: 'bullet' },
+  { id: 'sniper',   name: 'СНАЙПЕРКА',  color: '#c084fc', rate: 45, speed: 32, dmg: 75, spread: 0.00, count: 1, ammo: 5,  knock: 18, len: 38, type: 'laser'  },
+  { id: 'rocket',   name: 'РАКЕТНИЦА',  color: '#ef4444', rate: 52, speed: 13, dmg: 85, spread: 0.02, count: 1, ammo: 4,  knock: 22, len: 34, type: 'rocket' },
+  { id: 'plasma',   name: 'ПЛАЗМАГАН',  color: '#2dd4bf', rate: 11, speed: 24, dmg: 24, spread: 0.04, count: 1, ammo: 22, knock: 9,  len: 26, type: 'plasma' }
+];
+
+// --- ARENAS ---
+const ARENA_NAMES = ['Неоновый Мост', 'Небесные Башни', 'Кибер-Завод', 'Парящие Ступени'];
+let currentArenaIdx = 0;
+let platforms = [];
+
+function buildArena(idx) {
+  platforms = [];
+  const cx = W / 2;
+  const cy = H / 2;
+  if (idx === 0) {
+    platforms.push({ x: cx - 360, y: cy + 120, w: 720, h: 22, color: '#38bdf8' });
+    platforms.push({ x: cx - 260, y: cy - 20,  w: 180, h: 16, color: '#facc15' });
+    platforms.push({ x: cx + 80,  y: cy - 20,  w: 180, h: 16, color: '#facc15' });
+    platforms.push({ x: cx - 90,  y: cy - 135, w: 180, h: 16, color: '#f43f5e' });
+  } else if (idx === 1) {
+    platforms.push({ x: cx - 380, y: cy + 150, w: 220, h: 20, color: '#a855f7' });
+    platforms.push({ x: cx - 110, y: cy + 90,  w: 220, h: 20, color: '#38bdf8' });
+    platforms.push({ x: cx + 160, y: cy + 150, w: 220, h: 20, color: '#a855f7' });
+    platforms.push({ x: cx - 310, y: cy - 40,  w: 150, h: 16, color: '#4ade80' });
+    platforms.push({ x: cx + 160, y: cy - 40,  w: 150, h: 16, color: '#4ade80' });
+  } else if (idx === 2) {
+    platforms.push({ x: cx - 410, y: cy + 140, w: 340, h: 20, color: '#fb923c' });
+    platforms.push({ x: cx + 70,  y: cy + 140, w: 340, h: 20, color: '#fb923c' });
+    platforms.push({ x: cx - 160, y: cy + 10,  w: 320, h: 18, color: '#38bdf8' });
+    platforms.push({ x: cx - 350, y: cy - 110, w: 170, h: 16, color: '#facc15' });
+    platforms.push({ x: cx + 180, y: cy - 110, w: 170, h: 16, color: '#facc15' });
+  } else {
+    platforms.push({ x: cx - 400, y: cy + 160, w: 180, h: 18, color: '#2dd4bf' });
+    platforms.push({ x: cx - 190, y: cy + 75,  w: 160, h: 18, color: '#38bdf8' });
+    platforms.push({ x: cx + 30,  y: cy + 75,  w: 160, h: 18, color: '#38bdf8' });
+    platforms.push({ x: cx + 220, y: cy + 160, w: 180, h: 18, color: '#2dd4bf' });
+    platforms.push({ x: cx - 95,  y: cy - 55,  w: 190, h: 18, color: '#f43f5e' });
+  }
+  arenaLabel.textContent = `Арена ${idx + 1}/4: ${ARENA_NAMES[idx]}`;
+}
+
+// --- GAME STATE ---
+let gameState = 'menu';
+let gameMode = 'bots';
+let fighters = [];
+let droppedWeapons = [];
+let bullets = [];
+let particles = [];
+let shockwaves = [];
+let stars = [];
+let timeScale = 1.0;
+let shake = 0;
+let weaponTimer = 0;
+let roundEndTimer = 0;
+let scores = {};
+
+for (let i = 0; i < 70; i++) {
+  stars.push({
+    x: Math.random() * 2000,
+    y: Math.random() * 1200,
+    r: Math.random() * 1.8 + 0.4,
+    s: Math.random() * 0.4 + 0.1
+  });
+}
+
+// --- RAGDOLL STICKMAN CLASS ---
+class Fighter {
+  constructor(id, name, color, x, y, isBot, controls) {
+    this.id = id;
+    this.name = name;
+    this.color = color;
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.w = 24;
+    this.h = 64;
+    this.hp = 100;
+    this.alive = true;
+    this.isBot = isBot;
+    this.controls = controls;
+    this.facing = 1;
+    this.grounded = false;
+    this.weapon = null;
+    this.ammo = 0;
+    this.cooldown = 0;
+    this.punchAnim = 0;
+    this.walkCycle = 0;
+    this.hitFlash = 0;
+
+    // Ragdoll Verlet nodes (head, neck, pelvis, lHand, rHand, lFoot, rFoot)
+    this.nodes = [];
+    this.sticks = [];
+    this.initRagdoll();
+  }
+
+  initRagdoll() {
+    const cx = this.x;
+    const top = this.y - this.h;
+    this.nodes = [
+      { x: cx, y: top + 8,  ox: cx, oy: top + 8 },   // 0: head
+      { x: cx, y: top + 20, ox: cx, oy: top + 20 },  // 1: shoulder/neck
+      { x: cx, y: top + 40, ox: cx, oy: top + 40 },  // 2: pelvis
+      { x: cx - 10, y: top + 34, ox: cx - 10, oy: top + 34 }, // 3: back hand
+      { x: cx + 14, y: top + 30, ox: cx + 14, oy: top + 30 }, // 4: front/gun hand
+      { x: cx - 8,  y: this.y,   ox: cx - 8,  oy: this.y },   // 5: left foot
+      { x: cx + 8,  y: this.y,   ox: cx + 8,  oy: this.y }    // 6: right foot
+    ];
+    this.sticks = [
+      [0, 1, 12],
+      [1, 2, 20],
+      [1, 3, 18],
+      [1, 4, 18],
+      [2, 5, 24],
+      [2, 6, 24]
+    ];
+  }
+
+  applyRagdollImpulse(ix, iy) {
+    for (let n of this.nodes) {
+      n.ox -= ix * (0.7 + Math.random() * 0.6);
+      n.oy -= iy * (0.7 + Math.random() * 0.6);
+    }
+  }
+
+  updateRagdoll(dt) {
+    if (this.alive) {
+      // Soft-spring ragdoll joints following active body + velocity inertia
+      const top = this.y - this.h;
+      const swing = Math.sin(this.walkCycle) * (this.grounded ? 11 : 5);
+      const armReach = this.weapon ? 20 : (this.punchAnim > 0 ? 24 : 10);
+
+      const targets = [
+        { x: this.x + this.vx * 0.6, y: top + 8 + Math.abs(Math.sin(this.walkCycle)) * 2 },
+        { x: this.x + this.vx * 0.3, y: top + 20 },
+        { x: this.x, y: top + 40 },
+        { x: this.x - this.facing * 10 - swing * 0.5, y: top + 34 },
+        { x: this.x + this.facing * armReach, y: top + (this.weapon ? 23 : 28) },
+        { x: this.x - swing, y: this.y },
+        { x: this.x + swing, y: this.y }
+      ];
+
+      for (let i = 0; i < this.nodes.length; i++) {
+        const n = this.nodes[i];
+        const vx = (n.x - n.ox) * 0.78;
+        const vy = (n.y - n.oy) * 0.78;
+        n.ox = n.x;
+        n.oy = n.y;
+        n.x += vx * dt + (targets[i].x - n.x) * 0.42;
+        n.y += vy * dt + (targets[i].y - n.y) * 0.42;
+      }
+      for (let iter = 0; iter < 2; iter++) {
+        for (let [a, b, len] of this.sticks) {
+          const na = this.nodes[a], nb = this.nodes[b];
+          const dx = nb.x - na.x, dy = nb.y - na.y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          const diff = (len - dist) / dist * 0.35;
+          na.x -= dx * diff; na.y -= dy * diff;
+          nb.x += dx * diff; nb.y += dy * diff;
+        }
+      }
+    } else {
+      // Full limp ragdoll physics on death!
+      for (let n of this.nodes) {
+        const vx = (n.x - n.ox) * 0.985;
+        const vy = (n.y - n.oy) * 0.985;
+        n.ox = n.x;
+        n.oy = n.y;
+        n.x += vx * dt;
+        n.y += vy * dt + 0.52 * dt;
+
+        // Bounce limbs on platforms
+        for (let p of platforms) {
+          if (n.x > p.x && n.x < p.x + p.w && n.y > p.y && n.y < p.y + p.h + 10 && vy > 0) {
+            n.y = p.y;
+            n.oy = n.y + vy * 0.35;
+            n.ox = n.x - vx * 0.8;
+          }
+        }
+      }
+      for (let iter = 0; iter < 5; iter++) {
+        for (let [a, b, len] of this.sticks) {
+          const na = this.nodes[a], nb = this.nodes[b];
+          const dx = nb.x - na.x, dy = nb.y - na.y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          const diff = (len - dist) / dist * 0.5;
+          na.x -= dx * diff; na.y -= dy * diff;
+          nb.x += dx * diff; nb.y += dy * diff;
+        }
+      }
+    }
+  }
+
+  draw() {
+    ctx.save();
+    const drawColor = this.hitFlash > 0 ? '#ffffff' : this.color;
+    ctx.strokeStyle = drawColor;
+    ctx.fillStyle = drawColor;
+    ctx.shadowColor = this.color;
+    ctx.shadowBlur = this.alive ? 16 : 6;
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+
+    const n = this.nodes;
+    // Torso & limbs
+    const pairs = [[1, 2], [1, 3], [1, 4], [2, 5], [2, 6]];
+    for (let [a, b] of pairs) {
+      ctx.beginPath();
+      ctx.moveTo(n[a].x, n[a].y);
+      ctx.lineTo(n[b].x, n[b].y);
+      ctx.stroke();
+    }
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(n[0].x, n[0].y, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing eye visor
+    ctx.fillStyle = '#060811';
+    ctx.fillRect(n[0].x + (this.facing > 0 ? 2 : -7), n[0].y - 3, 5, 3);
+
+    // Held Weapon
+    if (this.alive && this.weapon) {
+      const gunX = n[4].x;
+      const gunY = n[4].y;
+      ctx.strokeStyle = this.weapon.color;
+      ctx.shadowColor = this.weapon.color;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(gunX - this.facing * 4, gunY);
+      ctx.lineTo(gunX + this.facing * this.weapon.len, gunY);
+      ctx.stroke();
+
+      // Ammo bar above head
+      const pct = Math.max(0, this.ammo / this.weapon.ammo);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(15,23,42,0.8)';
+      ctx.fillRect(n[0].x - 16, n[0].y - 22, 32, 4);
+      ctx.fillStyle = this.weapon.color;
+      ctx.fillRect(n[0].x - 16, n[0].y - 22, 32 * pct, 4);
+    }
+
+    // HP bar
+    if (this.alive) {
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(15,23,42,0.8)';
+      ctx.fillRect(n[0].x - 16, n[0].y - 16, 32, 4);
+      ctx.fillStyle = this.hp > 35 ? '#4ade80' : '#f43f5e';
+      ctx.fillRect(n[0].x - 16, n[0].y - 16, 32 * (Math.max(0, this.hp) / 100), 4);
+    }
+    ctx.restore();
+  }
+}
+
+// --- INPUTS ---
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// --- EFFECTS ---
+function spawnParticles(x, y, color, count, speed = 7) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = Math.random() * speed + 1.5;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s - 1.5,
+      life: 1.0,
+      decay: Math.random() * 0.03 + 0.02,
+      size: Math.random() * 4 + 2,
+      color
+    });
+  }
+}
+
+function spawnShockwave(x, y, color, maxR = 110) {
+  shockwaves.push({ x, y, r: 8, maxR, color, alpha: 1 });
+}
+
+function showBanner(text, color = '#38bdf8') {
+  banner.textContent = text;
+  banner.style.color = color;
+  banner.style.opacity = '1';
+  setTimeout(() => { banner.style.opacity = '0'; }, 1700);
+}
+
+// --- START & SPAWN ---
+function startGame(mode) {
+  initAudio();
+  gameMode = mode;
+  menuOverlay.style.display = 'none';
+  currentArenaIdx = 0;
+  scores = {};
+  if (mode === '2p') {
+    scores['Игрок 1'] = 0;
+    scores['Игрок 2'] = 0;
+  } else {
+    scores['Ты'] = 0;
+    scores['Боты'] = 0;
+  }
+  startRound();
+}
+
+function startRound() {
+  buildArena(currentArenaIdx);
+  fighters = [];
+  droppedWeapons = [];
+  bullets = [];
+  particles = [];
+  shockwaves = [];
+  timeScale = 1.0;
+  roundEndTimer = 0;
+  gameState = 'playing';
+
+  const spawnPoints = [
+    { x: W / 2 - 280, y: H / 2 - 150 },
+    { x: W / 2 + 280, y: H / 2 - 150 },
+    { x: W / 2 - 140, y: H / 2 - 180 },
+    { x: W / 2 + 140, y: H / 2 - 180 },
+    { x: W / 2 - 340, y: H / 2 - 60 },
+    { x: W / 2 + 340, y: H / 2 - 60 }
+  ];
+
+  if (gameMode === '2p') {
+    fighters.push(new Fighter('p1', 'Игрок 1', '#facc15', spawnPoints[0].x, spawnPoints[0].y, false, {
+      left: 'KeyA', right: 'KeyD', jump: 'KeyW', shoot: ['KeyF', 'Space'], drop: 'KeyG'
+    }));
+    fighters.push(new Fighter('p2', 'Игрок 2', '#38bdf8', spawnPoints[1].x, spawnPoints[1].y, false, {
+      left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', shoot: ['KeyL', 'Enter'], drop: 'KeyK'
+    }));
+  } else {
+    fighters.push(new Fighter('p1', 'Ты', '#facc15', spawnPoints[0].x, spawnPoints[0].y, false, {
+      left: 'KeyA', right: 'KeyD', jump: 'KeyW', shoot: ['KeyF', 'Space'], drop: 'KeyG'
+    }));
+    const botColors = ['#f43f5e', '#a855f7', '#4ade80', '#fb923c', '#38bdf8'];
+    for (let i = 0; i < 5; i++) {
+      const sp = spawnPoints[i + 1];
+      fighters.push(new Fighter('bot' + i, 'Бот ' + (i + 1), botColors[i], sp.x, sp.y, true, null));
+    }
+  }
+
+  // Drop 3 weapons right at the start
+  for (let i = 0; i < 3; i++) spawnFallingWeapon();
+  updateScoreUI();
+  showBanner(`РАУНД — ${ARENA_NAMES[currentArenaIdx]}`, '#facc15');
+}
+
+function updateScoreUI() {
+  scoreLabel.textContent = Object.entries(scores).map(([k, v]) => `${k}: ${v}`).join('  |  ');
+}
+
+function spawnFallingWeapon() {
+  const wTemplate = WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
+  const x = W / 2 + (Math.random() - 0.5) * Math.min(720, W - 140);
+  droppedWeapons.push({
+    x, y: 50, vy: 2.2,
+    weapon: wTemplate,
+    ammo: wTemplate.ammo,
+    grounded: false,
+    bob: Math.random() * 6
+  });
+}
+
+// --- COMBAT & SHOOTING ---
+function fireFighter(f) {
+  if (f.cooldown > 0) return;
+
+  if (f.weapon) {
+    const w = f.weapon;
+    f.cooldown = w.rate;
+    f.ammo--;
+    const muzzleX = f.nodes[4].x + f.facing * (w.len + 4);
+    const muzzleY = f.nodes[4].y;
+
+    // Recoil on ragdoll arm
+    f.nodes[4].ox += f.facing * 5;
+    f.vx -= f.facing * (w.knock * 0.14);
+
+    // Muzzle flash particles
+    spawnParticles(muzzleX, muzzleY, w.color, 6, 5);
+    playTone(w.type === 'rocket' ? 110 : (w.type === 'laser' ? 880 : 320), w.type === 'laser' ? 'sawtooth' : 'square', 0.08, 0.09, -140);
+
+    for (let i = 0; i < w.count; i++) {
+      const angle = (Math.random() - 0.5) * w.spread;
+      bullets.push({
+        x: muzzleX,
+        y: muzzleY,
+        vx: Math.cos(angle) * w.speed * f.facing,
+        vy: Math.sin(angle) * w.speed,
+        owner: f.id,
+        color: w.color,
+        dmg: w.dmg,
+        knock: w.knock,
+        type: w.type,
+        life: 90
+      });
+    }
+
+    if (f.ammo <= 0) {
+      spawnParticles(muzzleX, muzzleY, '#94a3b8', 8, 4);
+      f.weapon = null;
+    }
+  } else {
+    // Punch melee
+    f.cooldown = 18;
+    f.punchAnim = 10;
+    playTone(180, 'triangle', 0.07, 0.08, -60);
+    const px = f.x + f.facing * 26;
+    const py = f.y - 38;
+    for (let other of fighters) {
+      if (other.id !== f.id && other.alive) {
+        if (Math.hypot(other.x - px, (other.y - 32) - py) < 34) {
+          damageFighter(other, 14, f.facing * 10, -4, f.color);
+        }
+      }
+    }
+  }
+}
+
+function damageFighter(target, dmg, kx, ky, hitColor) {
+  if (!target.alive) return;
+  target.hp -= dmg;
+  target.vx += kx;
+  target.vy += ky;
+  target.hitFlash = 5;
+  target.applyRagdollImpulse(kx * 0.85, ky * 0.85);
+  shake = Math.min(18, shake + dmg * 0.18);
+
+  spawnParticles(target.x, target.y - 34, target.color, 14, 7);
+  spawnParticles(target.x, target.y - 34, hitColor, 8, 5);
+  playTone(140, 'sawtooth', 0.12, 0.12, -80);
+
+  if (target.hp <= 0) {
+    killFighter(target, kx, ky);
+  }
+}
+
+function killFighter(target, kx = 0, ky = -6) {
+  if (!target.alive) return;
+  target.alive = false;
+  target.hp = 0;
+  if (target.weapon) {
+    droppedWeapons.push({
+      x: target.x, y: target.y - 30, vy: -4,
+      weapon: target.weapon, ammo: target.ammo, grounded: false, bob: 0
+    });
+    target.weapon = null;
+  }
+  target.applyRagdollImpulse(kx * 1.4, ky * 1.4 - 4);
+  spawnShockwave(target.x, target.y - 32, target.color, 130);
+  spawnParticles(target.x, target.y - 32, target.color, 32, 10);
+  shake = 16;
+  playTone(95, 'sawtooth', 0.35, 0.16, -65);
+}
+
+// --- BOT AI ---
+function updateBot(bot) {
+  let target = null;
+  let minDist = Infinity;
+  for (let other of fighters) {
+    if (other.id !== bot.id && other.alive) {
+      const d = Math.hypot(other.x - bot.x, other.y - bot.y);
+      if (d < minDist) { minDist = d; target = other; }
+    }
+  }
+
+  let moveDir = 0;
+  let wantJump = false;
+
+  // Seek dropped weapon if unarmed
+  if (!bot.weapon && droppedWeapons.length > 0) {
+    let closestW = droppedWeapons[0];
+    let wd = Infinity;
+    for (let dw of droppedWeapons) {
+      const d = Math.hypot(dw.x - bot.x, dw.y - bot.y);
+      if (d < wd) { wd = d; closestW = dw; }
+    }
+    moveDir = closestW.x > bot.x + 10 ? 1 : (closestW.x < bot.x - 10 ? -1 : 0);
+    if (closestW.y < bot.y - 45 && bot.grounded) wantJump = true;
+  } else if (target) {
+    const dx = target.x - bot.x;
+    bot.facing = dx >= 0 ? 1 : -1;
+    const idealDist = bot.weapon ? 210 : 28;
+    if (Math.abs(dx) > idealDist) moveDir = bot.facing;
+    else if (bot.weapon && Math.abs(dx) < 110) moveDir = -bot.facing;
+
+    if (target.y < bot.y - 50 && bot.grounded && Math.random() < 0.06) wantJump = true;
+    if (Math.abs(target.y - bot.y) < 55 && Math.abs(dx) < (bot.weapon ? 520 : 42)) {
+      if (Math.random() < 0.16) fireFighter(bot);
+    }
+  }
+
+  // Avoid falling into abyss
+  let groundAhead = false;
+  const checkX = bot.x + (moveDir || bot.facing) * 32;
+  for (let p of platforms) {
+    if (checkX >= p.x && checkX <= p.x + p.w && p.y >= bot.y - 20 && p.y <= bot.y + 240) {
+      groundAhead = true;
+      break;
+    }
+  }
+  if (!groundAhead) {
+    if (bot.grounded) wantJump = true;
+    moveDir = bot.x < W / 2 ? 1 : -1;
+  }
+
+  if (moveDir !== 0) {
+    bot.vx += moveDir * 0.72;
+    bot.facing = moveDir;
+    bot.walkCycle += 0.28;
+  }
+  if (wantJump && bot.grounded) {
+    bot.vy = -13.2;
+    bot.grounded = false;
+  }
+}
+
+// --- MAIN UPDATE ---
+function update() {
+  if (gameState !== 'playing') return;
+  const dt = timeScale;
+
+  if (shake > 0) shake *= 0.88;
+
+  // Spawn weapons periodically
+  weaponTimer += dt;
+  if (weaponTimer > 165 && droppedWeapons.length < 5) {
+    weaponTimer = 0;
+    spawnFallingWeapon();
+  }
+
+  // Update fighters
+  for (let f of fighters) {
+    if (f.alive) {
+      if (f.cooldown > 0) f.cooldown -= dt;
+      if (f.punchAnim > 0) f.punchAnim -= dt;
+      if (f.hitFlash > 0) f.hitFlash -= dt;
+
+      if (!f.isBot) {
+        const c = f.controls;
+        let moving = false;
+        if (keys[c.left])  { f.vx -= 0.85 * dt; f.facing = -1; moving = true; }
+        if (keys[c.right]) { f.vx += 0.85 * dt; f.facing = 1;  moving = true; }
+        if (moving) f.walkCycle += 0.3 * dt;
+
+        if (keys[c.jump] && f.grounded) {
+          f.vy = -13.6;
+          f.grounded = false;
+          playTone(260, 'sine', 0.09, 0.07, 140);
+        }
+        if (c.shoot.some(k => keys[k])) fireFighter(f);
+        if (keys[c.drop] && f.weapon) {
+          droppedWeapons.push({
+            x: f.x + f.facing * 24, y: f.y - 34, vy: -3,
+            weapon: f.weapon, ammo: f.ammo, grounded: false, bob: 0
+          });
+          f.weapon = null;
+          keys[c.drop] = false;
+        }
+      } else {
+        updateBot(f);
+      }
+
+      // Physics & platform collision
+      f.vy += 0.62 * dt;
+      f.vx *= Math.pow(0.84, dt);
+      const prevY = f.y;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.grounded = false;
+
+      if (f.vy >= 0) {
+        for (let p of platforms) {
+          if (f.x + 10 > p.x && f.x - 10 < p.x + p.w && prevY <= p.y + 8 && f.y >= p.y) {
+            f.y = p.y;
+            f.vy = 0;
+            f.grounded = true;
+            break;
+          }
+        }
+      }
+
+      // Pickup falling weapon directly
+      for (let i = droppedWeapons.length - 1; i >= 0; i--) {
+        const dw = droppedWeapons[i];
+        if (Math.hypot(dw.x - f.x, dw.y - (f.y - 30)) < 34) {
+          f.weapon = dw.weapon;
+          f.ammo = dw.ammo;
+          spawnParticles(dw.x, dw.y, dw.weapon.color, 12, 5);
+          playTone(520, 'triangle', 0.1, 0.1, 220);
+          droppedWeapons.splice(i, 1);
+        }
+      }
+
+      // Fall into abyss
+      if (f.y > H + 80) {
+        killFighter(f, 0, -10);
+      }
+    }
+    f.updateRagdoll(dt);
+  }
+
+  // Update falling weapons
+  for (let dw of droppedWeapons) {
+    dw.bob += 0.08 * dt;
+    if (!dw.grounded) {
+      const prevY = dw.y;
+      dw.vy += 0.25 * dt;
+      dw.y += dw.vy * dt;
+      for (let p of platforms) {
+        if (dw.x > p.x && dw.x < p.x + p.w && prevY <= p.y && dw.y >= p.y) {
+          dw.y = p.y - 6;
+          dw.vy = 0;
+          dw.grounded = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // Update bullets
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.life -= dt;
+
+    let hit = false;
+    // Hit platform
+    for (let p of platforms) {
+      if (b.x > p.x && b.x < p.x + p.w && b.y > p.y && b.y < p.y + p.h) {
+        hit = true;
+        break;
+      }
+    }
+    // Hit fighter
+    if (!hit) {
+      for (let f of fighters) {
+        if (f.id !== b.owner && f.alive) {
+          if (Math.abs(b.x - f.x) < 16 && b.y > f.y - f.h && b.y < f.y) {
+            hit = true;
+            const dir = b.vx >= 0 ? 1 : -1;
+            damageFighter(f, b.dmg, dir * b.knock, -3.5, b.color);
+            break;
+          }
+        }
+      }
+    }
+
+    if (hit || b.life <= 0) {
+      if (b.type === 'rocket') {
+        spawnShockwave(b.x, b.y, '#ef4444', 150);
+        spawnParticles(b.x, b.y, '#fb923c', 28, 11);
+        shake = 18;
+        playTone(80, 'sawtooth', 0.3, 0.16, -50);
+        for (let f of fighters) {
+          const dist = Math.hypot(f.x - b.x, (f.y - 32) - b.y);
+          if (dist < 130 && f.alive) {
+            const ang = Math.atan2((f.y - 32) - b.y, f.x - b.x);
+            damageFighter(f, b.dmg * (1 - dist / 150), Math.cos(ang) * 20, Math.sin(ang) * 18 - 5, '#ef4444');
+          }
+        }
+      } else if (hit) {
+        spawnParticles(b.x, b.y, b.color, 7, 4);
+      }
+      bullets.splice(i, 1);
+    }
+  }
+
+  // Particles & Shockwaves
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 0.25 * dt;
+    p.life -= p.decay * dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const s = shockwaves[i];
+    s.r += (s.maxR - s.r) * 0.16 * dt;
+    s.alpha -= 0.035 * dt;
+    if (s.alpha <= 0) shockwaves.splice(i, 1);
+  }
+
+  // Check round winner + SLOW-MO FINISH!
+  const aliveList = fighters.filter(f => f.alive);
+  if (aliveList.length <= 1) {
+    if (roundEndTimer === 0) {
+      timeScale = 0.22; // Epic Slow-Mo!
+      const winner = aliveList[0];
+      if (winner) {
+        spawnShockwave(winner.x, winner.y - 32, winner.color, 260);
+        showBanner(`SLOW-MO ПОБЕДА: ${winner.name}!`, winner.color);
+        if (gameMode === '2p') scores[winner.name]++;
+        else if (winner.id === 'p1') scores['Ты']++;
+        else scores['Боты']++;
+      } else {
+        showBanner('НИЧЬЯ!', '#94a3b8');
+      }
+      updateScoreUI();
+      playTone(440, 'triangle', 0.4, 0.12, 220);
+    }
+    roundEndTimer++;
+    if (roundEndTimer > 135) {
+      currentArenaIdx = (currentArenaIdx + 1) % ARENA_NAMES.length;
+      startRound();
+    }
+  }
+}
+
+// --- RENDER ---
+function draw() {
+  ctx.fillStyle = '#060811';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle neon grid background
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+  ctx.lineWidth = 1;
+  const grid = 50;
+  for (let x = 0; x < W; x += grid) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += grid) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Stars
+  for (let s of stars) {
+    s.x = (s.x + s.s) % W;
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(s.x, s.y % H, s.r, s.r);
+  }
+
+  ctx.save();
+  if (shake > 0.3) {
+    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  }
+
+  // Platforms
+  for (let p of platforms) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.strokeStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(p.x, p.y, p.w, p.h);
+    ctx.shadowBlur = 0;
+  }
+
+  // Dropped weapons (directly visible guns with neon beams!)
+  for (let dw of droppedWeapons) {
+    const hoverY = dw.y + Math.sin(dw.bob) * 4;
+    ctx.save();
+    // Vertical light beacon
+    const grad = ctx.createLinearGradient(dw.x, hoverY - 45, dw.x, hoverY + 8);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, dw.weapon.color + '44');
+    ctx.fillStyle = grad;
+    ctx.fillRect(dw.x - 14, hoverY - 45, 28, 53);
+
+    // Gun silhouette
+    ctx.strokeStyle = dw.weapon.color;
+    ctx.shadowColor = dw.weapon.color;
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(dw.x - dw.weapon.len * 0.5, hoverY);
+    ctx.lineTo(dw.x + dw.weapon.len * 0.5, hoverY);
+    ctx.moveTo(dw.x - 4, hoverY);
+    ctx.lineTo(dw.x - 7, hoverY + 8);
+    ctx.stroke();
+
+    // Label
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = dw.weapon.color;
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(dw.weapon.name, dw.x, hoverY - 14);
+    ctx.restore();
+  }
+
+  // Fighters (Ragdolls)
+  for (let f of fighters) f.draw();
+
+  // Bullets
+  for (let b of bullets) {
+    ctx.save();
+    ctx.strokeStyle = b.color;
+    ctx.shadowColor = b.color;
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = b.type === 'rocket' ? 6 : (b.type === 'laser' ? 4 : 3);
+    ctx.beginPath();
+    ctx.moveTo(b.x - b.vx * 1.3, b.y - b.vy * 1.3);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Particles
+  for (let p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+
+  // Shockwaves
+  for (let s of shockwaves) {
+    ctx.save();
+    ctx.strokeStyle = s.color;
+    ctx.globalAlpha = Math.max(0, s.alpha);
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Slow-Mo vignette tint
+  if (timeScale < 0.9) {
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(0, 0, W, H);
+  }
+
+  ctx.restore();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+buildArena(0);
+loop();
+</script>
+</body>
+</html>
