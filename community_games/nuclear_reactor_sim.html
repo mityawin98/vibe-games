@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Симулятор Ядерного Реактора РБМК-1000 — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #0d131a;
+    color: #d8e6f3;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  header {
+    background: #16212c;
+    border-bottom: 2px solid #2b3e50;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    z-index: 10;
+  }
+  .back-btn {
+    background: #233547;
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 14px;
+    border: 1px solid #3f5d7a;
+    transition: 0.15s;
+  }
+  .back-btn:hover { background: #314b63; }
+  .title { font-weight: bold; font-size: 16px; color: #5ce1e6; letter-spacing: 0.5px; }
+  .modes { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mode-btn {
+    background: #1f2e3d;
+    color: #b8cde0;
+    border: 1px solid #354e66;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .mode-btn.active { background: #0077b6; color: #fff; border-color: #48cae4; }
+  .sound-btn {
+    background: #2b3a4a;
+    color: #ffd166;
+    border: 1px solid #4a627a;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    flex: 1;
+    overflow: hidden;
+  }
+  @media (max-width: 820px) {
+    .main-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  }
+  .canvas-wrap {
+    position: relative;
+    background: #0a0f14;
+    display: flex;
+    flex-direction: column;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .hud-top {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    pointer-events: none;
+  }
+  .stat-card {
+    background: rgba(16, 26, 36, 0.88);
+    border: 1px solid #2d4459;
+    border-radius: 6px;
+    padding: 6px 10px;
+    min-width: 110px;
+  }
+  .stat-label { font-size: 11px; color: #8aa4bd; text-transform: uppercase; }
+  .stat-val { font-size: 17px; font-weight: bold; margin-top: 2px; font-family: monospace; }
+  .ok { color: #06d6a0; }
+  .warn { color: #ffd166; }
+  .crit { color: #ef476f; animation: blink 0.6s infinite; }
+  @keyframes blink { 50% { opacity: 0.4; } }
+
+  .controls-panel {
+    background: #131c26;
+    border-left: 2px solid #283a4d;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .ctrl-group {
+    background: #1a2634;
+    border: 1px solid #2c4056;
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .ctrl-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: #00b4d8;
+    cursor: pointer;
+    height: 8px;
+  }
+  .btn-row { display: flex; gap: 8px; }
+  .action-btn {
+    flex: 1;
+    padding: 10px 8px;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 13px;
+    cursor: pointer;
+    color: #fff;
+    transition: 0.15s;
+  }
+  .btn-az5 { background: #d90429; box-shadow: 0 0 10px rgba(217, 4, 41, 0.4); }
+  .btn-az5:hover { background: #ef233c; }
+  .btn-eccs { background: #0077b6; }
+  .btn-eccs.on { background: #06d6a0; color: #081c15; }
+  .btn-vent { background: #e07a5f; }
+  .log-box {
+    background: #0b1117;
+    border: 1px solid #243647;
+    border-radius: 6px;
+    padding: 8px;
+    font-family: monospace;
+    font-size: 11px;
+    height: 95px;
+    overflow-y: auto;
+    color: #9ec1e6;
+    line-height: 1.4;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 12, 18, 0.88);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 20;
+  }
+  .overlay.show { display: flex; }
+  .overlay h2 { font-size: 26px; margin-bottom: 10px; color: #ef476f; }
+  .overlay p { font-size: 15px; max-width: 440px; margin-bottom: 18px; color: #d8e6f3; }
+  .restart-btn {
+    background: #06d6a0;
+    color: #071914;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div class="title">⚛ АЭС «РЕАКТОР-1000»</div>
+  <div class="modes">
+    <button class="mode-btn active" onclick="setScenario('normal', this)">Штатный пуск</button>
+    <button class="mode-btn" onclick="setScenario('peak', this)">Пик нагрузки</button>
+    <button class="mode-btn" onclick="setScenario('test', this)">Аварийный тест</button>
+  </div>
+  <button class="sound-btn" id="soundToggle" onclick="toggleAudio()">🔇 Звук: ВЫКЛ</button>
+</header>
+
+<div class="main-grid">
+  <div class="canvas-wrap">
+    <canvas id="simCanvas"></canvas>
+    <div class="hud-top">
+      <div class="stat-card">
+        <div class="stat-label">Тепловая мощн.</div>
+        <div class="stat-val ok" id="valPower">320 МВт</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Температура зоны</div>
+        <div class="stat-val ok" id="valTemp">285 °C</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Давление пара</div>
+        <div class="stat-val ok" id="valPress">6.8 МПа</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Выработка / План</div>
+        <div class="stat-val ok" id="valGrid">110 / 400 МВт</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Фон (мкЗв/ч)</div>
+        <div class="stat-val ok" id="valRad">0.14</div>
+      </div>
+    </div>
+
+    <div class="overlay" id="endOverlay">
+      <h2 id="endTitle">АВАРИЙНАЯ ОСТАНОВКА</h2>
+      <p id="endDesc">Превышена критическая температура активной зоны.</p>
+      <button class="restart-btn" onclick="resetSim()">🔄 Запустить новую смену</button>
+    </div>
+  </div>
+
+  <div class="controls-panel">
+    <div class="ctrl-group">
+      <div class="ctrl-header">
+        <span>⬛ Погружение стержней (СУЗ)</span>
+        <span id="lblRods">65%</span>
+      </div>
+      <input type="range" id="ctrlRods" min="0" max="100" value="65">
+      <div style="font-size:11px; color:#8aa4bd; margin-top:4px;">100% — реакция заглушена • 0% — макс. разгон</div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-header">
+        <span>💧 Главные циркуляц. насосы (ГЦН)</span>
+        <span id="lblPump">50%</span>
+      </div>
+      <input type="range" id="ctrlPump" min="0" max="100" value="50">
+      <div style="font-size:11px; color:#8aa4bd; margin-top:4px;">Охлаждают активную зону водой</div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-header">
+        <span>⚙ Клапан пара на турбину</span>
+        <span id="lblValve">40%</span>
+      </div>
+      <input type="range" id="ctrlValve" min="0" max="100" value="40">
+      <div style="font-size:11px; color:#8aa4bd; margin-top:4px;">Сбрасывает давление и крутит генератор</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="action-btn btn-eccs" id="btnEccs" onclick="toggleEccs()">❄ САОЗ: ВЫКЛ</button>
+      <button class="action-btn btn-vent" onclick="ventSteam()">💨 Сброс пара</button>
+    </div>
+
+    <button class="action-btn btn-az5" onclick="triggerAZ5()">🛑 АЗ-5 (ЭКСТРЕННОЕ ГЛУШЕНИЕ)</button>
+
+    <div class="log-box" id="logBox"></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+
+let state = {
+  scenario: 'normal',
+  rods: 65,
+  pump: 50,
+  valve: 40,
+  eccs: false,
+  az5: false,
+  power: 320,
+  temp: 285,
+  pressure: 6.8,
+  water: 88,
+  turbineRpm: 1200,
+  elecMw: 110,
+  targetMw: 400,
+  radiation: 0.14,
+  xenon: 15,
+  time: 0,
+  score: 0,
+  gameOver: false,
+  pumpBroken: false
+};
+
+let particles = [];
+let neutrons = [];
+let audioCtx = null;
+let audioEnabled = false;
+let humOsc = null;
+let humGain = null;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  humOsc = audioCtx.createOscillator();
+  humGain = audioCtx.createGain();
+  humOsc.type = 'sawtooth';
+  humOsc.frequency.value = 55;
+  humGain.gain.value = 0.02;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 180;
+  humOsc.connect(filter);
+  filter.connect(humGain);
+  humGain.connect(audioCtx.destination);
+  humOsc.start();
+}
+
+function toggleAudio() {
+  if (!audioCtx) initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  audioEnabled = !audioEnabled;
+  const btn = document.getElementById('soundToggle');
+  btn.textContent = audioEnabled ? '🔊 Звук: ВКЛ' : '🔇 Звук: ВЫКЛ';
+  if (humGain) humGain.gain.value = audioEnabled ? 0.03 : 0;
+}
+
+function playBeep(freq, dur, type = 'sine', vol = 0.08) {
+  if (!audioEnabled || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(g);
+  g.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + dur);
+}
+
+function addLog(msg) {
+  const box = document.getElementById('logBox');
+  const sec = Math.floor(state.time);
+  const line = document.createElement('div');
+  line.textContent = `[${sec}с] ${msg}`;
+  box.prepend(line);
+  if (box.children.length > 25) box.removeChild(box.lastChild);
+}
+
+function setScenario(mode, btn) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.scenario = mode;
+  resetSim();
+}
+
+function resetSim() {
+  document.getElementById('endOverlay').classList.remove('show');
+  state.gameOver = false;
+  state.az5 = false;
+  state.eccs = false;
+  state.pumpBroken = false;
+  state.time = 0;
+  state.score = 0;
+
+  if (state.scenario === 'normal') {
+    state.rods = 65; state.pump = 50; state.valve = 40;
+    state.power = 320; state.temp = 285; state.pressure = 6.8;
+    state.water = 88; state.targetMw = 450;
+    addLog('Смена начата. Выведите станцию на плановую мощность 450 МВт.');
+  } else if (state.scenario === 'peak') {
+    state.rods = 42; state.pump = 75; state.valve = 70;
+    state.power = 1650; state.temp = 410; state.pressure = 8.4;
+    state.water = 82; state.targetMw = 950;
+    addLog('ВНИМАНИЕ: Пик потребления в городе! Требуется 950 МВт.');
+  } else if (state.scenario === 'test') {
+    state.rods = 30; state.pump = 25; state.valve = 35;
+    state.power = 2100; state.temp = 560; state.pressure = 10.6;
+    state.water = 68; state.targetMw = 300; state.pumpBroken = true;
+    addLog('ТРЕВОГА! Аварийный тест: перегрев зоны и сбой насоса!');
+    playBeep(880, 0.3, 'square', 0.12);
+  }
+
+  document.getElementById('ctrlRods').value = state.rods;
+  document.getElementById('ctrlPump').value = state.pump;
+  document.getElementById('ctrlValve').value = state.valve;
+  document.getElementById('btnEccs').className = 'action-btn btn-eccs';
+  document.getElementById('btnEccs').textContent = '❄ САОЗ: ВЫКЛ';
+
+  neutrons = [];
+  for (let i = 0; i < 35; i++) {
+    neutrons.push({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4
+    });
+  }
+}
+
+document.getElementById('ctrlRods').addEventListener('input', e => {
+  if (state.az5) return;
+  state.rods = Number(e.target.value);
+});
+document.getElementById('ctrlPump').addEventListener('input', e => {
+  state.pump = Number(e.target.value);
+});
+document.getElementById('ctrlValve').addEventListener('input', e => {
+  state.valve = Number(e.target.value);
+});
+
+function toggleEccs() {
+  state.eccs = !state.eccs;
+  const btn = document.getElementById('btnEccs');
+  if (state.eccs) {
+    btn.classList.add('on');
+    btn.textContent = '❄ САОЗ: АКТИВНА';
+    addLog('Включена система аварийного охлаждения (САОЗ).');
+    playBeep(520, 0.15, 'triangle');
+  } else {
+    btn.classList.remove('on');
+    btn.textContent = '❄ САОЗ: ВЫКЛ';
+    addLog('САОЗ отключена.');
+  }
+}
+
+function ventSteam() {
+  if (state.pressure > 2.5) {
+    state.pressure = Math.max(2.0, state.pressure - 1.8);
+    state.water = Math.max(10, state.water - 4);
+    state.radiation += 0.08;
+    addLog('Аварийный сброс пара в конденсатор (-1.8 МПа).');
+    playBeep(260, 0.25, 'sawtooth', 0.09);
+    for (let i = 0; i < 18; i++) {
+      particles.push({
+        x: 0.48 + (Math.random() - 0.5) * 0.06,
+        y: 0.25,
+        vx: (Math.random() - 0.5) * 0.08,
+        vy: -0.12 - Math.random() * 0.1,
+        life: 1.0,
+        color: 'rgba(220, 240, 255, 0.6)'
+      });
+    }
+  }
+}
+
+function triggerAZ5() {
+  if (state.az5) return;
+  state.az5 = true;
+  addLog('АКТИВИРОВАНА ЗАЩИТА АЗ-5! Стержни идут вниз.');
+  playBeep(660, 0.4, 'square', 0.12);
+}
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let lastTime = performance.now();
+function update(dt) {
+  if (state.gameOver) return;
+  state.time += dt;
+
+  if (state.az5 && state.rods < 100) {
+    state.rods = Math.min(100, state.rods + 18 * dt);
+    document.getElementById('ctrlRods').value = Math.round(state.rods);
+  }
+
+  // Реактивность и тепловая мощность
+  const rodFactor = (100 - state.rods) / 100;
+  const voidCoeff = state.water < 50 ? (50 - state.water) * 0.012 : 0;
+  const targetPower = Math.max(10, (rodFactor * 3400) * (1 + voidCoeff) - state.xenon * 4);
+  state.power += (targetPower - state.power) * dt * 0.85;
+
+  // Охлаждение и температура
+  const effPump = state.pumpBroken ? state.pump * 0.45 : state.pump;
+  const cooling = (effPump * 3.8 + (state.eccs ? 420 : 0)) * (state.water / 100);
+  const heatDelta = (state.power * 0.14 - cooling) * dt;
+  state.temp = Math.max(60, state.temp + heatDelta);
+
+  // Вода и давление пара
+  const boilRate = Math.max(0, (state.temp - 100) * 0.012) * dt;
+  const refillRate = (effPump * 0.014 + (state.eccs ? 2.8 : 0)) * dt;
+  state.water = Math.max(0, Math.min(100, state.water - boilRate + refillRate));
+
+  const steamGen = Math.max(0, (state.temp - 110) * 0.018) * dt;
+  const steamOut = (state.valve * 0.022) * dt;
+  state.pressure = Math.max(1.0, state.pressure + steamGen - steamOut);
+
+  // Турбина и генератор
+  const targetRpm = state.pressure * (state.valve / 100) * 480;
+  state.turbineRpm += (targetRpm - state.turbineRpm) * dt * 1.5;
+  state.elecMw = Math.round((state.turbineRpm / 3000) * 1000);
+
+  // Радиация
+  if (state.temp > 750) {
+    state.radiation += (state.temp - 750) * 0.004 * dt;
+  } else {
+    state.radiation = Math.max(0.12, state.radiation - 0.05 * dt);
+  }
+
+  // Звук турбины и счётчика Гейгера
+  if (audioEnabled && humOsc) {
+    humOsc.frequency.value = 45 + (state.turbineRpm / 3000) * 90;
+    if (state.radiation > 1.5 && Math.random() < Math.min(0.8, state.radiation * 0.08)) {
+      playBeep(1400 + Math.random() * 600, 0.02, 'square', 0.04);
+    }
+  }
+
+  // Проверка аварий
+  if (state.temp >= 1150) {
+    endGame('РАСПЛАВЛЕНИЕ АКТИВНОЙ ЗОНЫ', `Температура достигла ${Math.round(state.temp)} °C. Топливные сборки разрушены.`);
+  } else if (state.pressure >= 14.5) {
+    endGame('РАЗРЫВ КОНТУРА ДАВЛЕНИЯ', `Давление пара превысило ${state.pressure.toFixed(1)} МПа и сорвало крышку реактора.`);
+  }
+
+  updateHUD();
+}
+
+function endGame(title, desc) {
+  state.gameOver = true;
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('endDesc').textContent = desc;
+  document.getElementById('endOverlay').classList.add('show');
+  playBeep(150, 0.8, 'sawtooth', 0.15);
+}
+
+function updateHUD() {
+  document.getElementById('lblRods').textContent = Math.round(state.rods) + '%';
+  document.getElementById('lblPump').textContent = Math.round(state.pump) + '%';
+  document.getElementById('lblValve').textContent = Math.round(state.valve) + '%';
+
+  const elP = document.getElementById('valPower');
+  elP.textContent = Math.round(state.power) + ' МВт';
+  elP.className = 'stat-val ' + (state.power > 2800 ? 'crit' : state.power > 2000 ? 'warn' : 'ok');
+
+  const elT = document.getElementById('valTemp');
+  elT.textContent = Math.round(state.temp) + ' °C';
+  elT.className = 'stat-val ' + (state.temp > 850 ? 'crit' : state.temp > 550 ? 'warn' : 'ok');
+
+  const elPr = document.getElementById('valPress');
+  elPr.textContent = state.pressure.toFixed(1) + ' МПа';
+  elPr.className = 'stat-val ' + (state.pressure > 11.5 ? 'crit' : state.pressure > 9.0 ? 'warn' : 'ok');
+
+  const elG = document.getElementById('valGrid');
+  elG.textContent = `${state.elecMw} / ${state.targetMw} МВт`;
+  const diff = Math.abs(state.elecMw - state.targetMw);
+  elG.className = 'stat-val ' + (diff < 80 ? 'ok' : 'warn');
+
+  const elR = document.getElementById('valRad');
+  elR.textContent = state.radiation.toFixed(2);
+  elR.className = 'stat-val ' + (state.radiation > 5 ? 'crit' : state.radiation > 1 ? 'warn' : 'ok');
+}
+
+function draw() {
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Сетка фона
+  ctx.strokeStyle = '#14202c';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let y = 0; y < h; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+  const cx = w * 0.34;
+  const cy = h * 0.56;
+  const coreW = Math.min(220, w * 0.28);
+  const coreH = Math.min(260, h * 0.44);
+
+  // Трубопровод первого контура
+  ctx.strokeStyle = '#2b455e';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(cx - coreW * 0.75, cy - coreH * 0.35, coreW * 1.9, coreH * 0.75);
+
+  // Поток воды в трубах
+  ctx.strokeStyle = state.temp > 600 ? '#ff6b6b' : '#00b4d8';
+  ctx.lineWidth = 6;
+  ctx.setLineDash([14, 10]);
+  ctx.lineDashOffset = -state.time * (state.pump * 1.8);
+  ctx.strokeRect(cx - coreW * 0.75, cy - coreH * 0.35, coreW * 1.9, coreH * 0.75);
+  ctx.setLineDash([]);
+
+  // Корпус реактора
+  ctx.fillStyle = '#1b2836';
+  ctx.strokeStyle = '#4e6e8e';
+  ctx.lineWidth = 4;
+  ctx.fillRect(cx - coreW / 2, cy - coreH / 2, coreW, coreH);
+  ctx.strokeRect(cx - coreW / 2, cy - coreH / 2, coreW, coreH);
+
+  // Уровень теплоносителя (воды) внутри реактора
+  const waterH = (coreH - 8) * (state.water / 100);
+  const heatRatio = Math.min(1, Math.max(0, (state.temp - 200) / 800));
+  const rCol = Math.round(30 + heatRatio * 225);
+  const gCol = Math.round(160 - heatRatio * 120);
+  const bCol = Math.round(230 - heatRatio * 190);
+  ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, 0.45)`;
+  ctx.fillRect(cx - coreW / 2 + 4, cy + coreH / 2 - 4 - waterH, coreW - 8, waterH);
+
+  // Топливные каналы и стержни СУЗ
+  const numRods = 7;
+  const rodDepth = (coreH - 20) * (state.rods / 100);
+  for (let i = 0; i < numRods; i++) {
+    const rx = cx - coreW / 2 + 22 + i * ((coreW - 44) / (numRods - 1));
+    // Топливный канал
+    ctx.fillStyle = '#33485e';
+    ctx.fillRect(rx - 4, cy - coreH / 2 + 10, 8, coreH - 20);
+    // Стержень поглотителя
+    ctx.fillStyle = '#0b0f14';
+    ctx.fillRect(rx - 5, cy - coreH / 2 + 6, 10, rodDepth);
+  }
+
+  // Нейтроны внутри активной зоны
+  const activeCount = Math.min(neutrons.length, Math.round((state.power / 2500) * neutrons.length) + 4);
+  ctx.fillStyle = '#72efdd';
+  for (let i = 0; i < activeCount; i++) {
+    const n = neutrons[i];
+    n.x += n.vx * 0.02 * (1 + state.power / 1000);
+    n.y += n.vy * 0.02 * (1 + state.power / 1000);
+    if (n.x < 0 || n.x > 1) n.vx *= -1;
+    if (n.y < 0 || n.y > 1) n.vy *= -1;
+    ctx.beginPath();
+    ctx.arc(cx - coreW / 2 + 12 + n.x * (coreW - 24), cy - coreH / 2 + 12 + n.y * (coreH - 24), 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Турбина справа
+  const tx = cx + coreW * 1.15;
+  const ty = cy - coreH * 0.35;
+  ctx.fillStyle = '#223344';
+  ctx.strokeStyle = '#5c7c9c';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(tx, ty, 38, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Лопатки турбины
+  ctx.save();
+  ctx.translate(tx, ty);
+  ctx.rotate(state.time * (state.turbineRpm / 200));
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 3;
+  for (let a = 0; a < 6; a++) {
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath();
+    ctx.moveTo(-28, 0);
+    ctx.lineTo(28, 0);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.fillStyle = '#9ec1e6';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('ТУРБИНА', tx, ty + 54);
+  ctx.fillText(`ВОДА: ${Math.round(state.water)}%`, cx, cy + coreH / 2 + 20);
+
+  // Частицы пара
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * 0.016;
+    p.y += p.vy * 0.016;
+    p.life -= 0.016;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x * w, p.y * h, 8 * (1.2 - p.life), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+resetSim();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
