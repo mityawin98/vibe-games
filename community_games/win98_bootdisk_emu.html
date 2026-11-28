@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Windows 98 Boot Disk Emulator [v5] — Vibe Games</title>
+<title>Windows 98 Boot Disk Emulator [v6] — Vibe Games</title>
 <style>
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    margin: 0;
-    padding: 0;
     background: #008080;
-    font-family: "MS Sans Serif", Tahoma, Arial, sans-serif;
     color: #000;
+    font-family: "MS Sans Serif", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+    height: 100vh;
     display: flex;
     flex-direction: column;
-    height: 100vh;
     overflow: hidden;
+    user-select: none;
   }
-  .topbar {
+  .top-bar {
     background: #c0c0c0;
     border-bottom: 2px solid #808080;
     box-shadow: inset 0 1px 0 #ffffff;
@@ -26,10 +26,11 @@
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
-    z-index: 20;
   }
   .win-btn {
     background: #c0c0c0;
+    color: #000;
+    text-decoration: none;
     border-top: 2px solid #ffffff;
     border-left: 2px solid #ffffff;
     border-right: 2px solid #404040;
@@ -37,22 +38,23 @@
     padding: 3px 9px;
     font-size: 12px;
     font-weight: bold;
-    color: #000;
-    text-decoration: none;
     cursor: pointer;
-    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
   .win-btn:active {
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
+    padding: 4px 8px 2px 10px;
   }
-  .status-led {
+  .status-box {
     flex: 1;
-    min-width: 180px;
-    background: #000000;
-    color: #00ff41;
+    min-width: 240px;
+    background: #000;
+    color: #00ff66;
     font-family: "Courier New", Consolas, monospace;
     font-size: 12px;
     padding: 4px 8px;
@@ -64,264 +66,293 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .status-box.err {
+    color: #ff5555;
+  }
   .workspace {
     flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 10px;
+    padding: 12px;
   }
-  .window {
+  .win-window {
     background: #c0c0c0;
     border-top: 2px solid #ffffff;
     border-left: 2px solid #ffffff;
     border-right: 2px solid #404040;
     border-bottom: 2px solid #404040;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.45);
     padding: 3px;
-    box-shadow: 4px 4px 0 rgba(0,0,0,0.45);
     display: flex;
     flex-direction: column;
     max-width: 100%;
   }
-  .titlebar {
+  .title-bar {
     background: linear-gradient(90deg, #000080, #1084d0);
     color: #ffffff;
     font-weight: bold;
-    font-size: 12px;
     padding: 3px 6px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 3px;
+    gap: 12px;
   }
-  .badge {
+  .title-badge {
     background: #c0c0c0;
     color: #000;
     padding: 1px 5px;
     font-size: 11px;
     border: 1px solid #404040;
   }
-  .screen-wrap {
-    position: relative;
+  .crt-frame {
     background: #000000;
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
-    min-width: 720px;
-    min-height: 400px;
+    padding: 6px;
+    position: relative;
     cursor: text;
-    outline: none;
   }
   #screen_container {
-    position: relative;
+    width: 720px;
+    height: 400px;
+    max-width: 92vw;
     background: #000000;
-    color: #c0c0c0;
-    font-family: "Courier New", Consolas, "Lucida Console", monospace !important;
-    font-size: 15px !important;
-    line-height: 16px !important;
-    white-space: pre !important;
-    padding: 4px;
-    min-width: 720px;
-    min-height: 400px;
+    color: #e6e6e6;
+    position: relative;
+    overflow: hidden;
   }
+  /* Первый div внутри screen_container — сюда v86 пишет текстовый буфер */
   #screen_container > div {
     font-family: "Courier New", Consolas, "Lucida Console", monospace !important;
     font-size: 15px !important;
     line-height: 16px !important;
     white-space: pre !important;
-    color: #e5e5e5;
+    color: #e6e6e6;
+    background: #000000;
+    user-select: text;
+    letter-spacing: 0px;
   }
   #screen_container > div > div {
     height: 16px !important;
     line-height: 16px !important;
-    white-space: pre !important;
   }
-  #screen_container span {
-    font-family: "Courier New", Consolas, "Lucida Console", monospace !important;
-    font-size: 15px !important;
-    line-height: 16px !important;
-  }
-  #screen_container canvas {
-    display: block;
+  #screen_container > canvas {
+    display: none;
     image-rendering: pixelated;
+    width: 100%;
+    height: 100%;
   }
   .cmd-bar {
     display: flex;
     gap: 4px;
-    margin-top: 3px;
-    background: #c0c0c0;
-    padding: 3px;
-    border: 1px solid #808080;
+    margin-top: 4px;
   }
   .cmd-input {
     flex: 1;
+    background: #ffffff;
+    color: #000000;
     font-family: "Courier New", Consolas, monospace;
     font-size: 13px;
     padding: 3px 6px;
-    background: #ffffff;
-    color: #000000;
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
+    outline: none;
   }
-  .statusbar {
-    margin-top: 3px;
+  .footer-bar {
+    margin-top: 4px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     font-size: 11px;
-    padding: 2px 4px;
+  }
+  .footer-panel {
     background: #c0c0c0;
     border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+    padding: 2px 6px;
   }
-  .kbd-pill {
-    padding: 1px 6px;
-    border: 1px solid #008000;
-    background: #eaffea;
-    color: #006400;
+  .kbd-active {
+    color: #006600;
     font-weight: bold;
   }
 </style>
 </head>
 <body>
 
-<div class="topbar">
+<div class="top-bar">
   <a href="../index.html" class="win-btn">← В Vibe Games</a>
-  <div class="status-led" id="status_bar">Инициализация [v5]: загрузка ../emulator/libv86.js ...</div>
-  <button class="win-btn" onclick="sendKey(0x02)">1</button>
-  <button class="win-btn" onclick="sendKey(0x03)">2</button>
-  <button class="win-btn" onclick="sendKey(0x1C)">Enter</button>
-  <button class="win-btn" onclick="sendText('dir
-')">DIR</button>
-  <button class="win-btn" onclick="sendText('ver
-')">VER</button>
-  <button class="win-btn" onclick="sendCad()">Ctrl+Alt+Del</button>
+  <div id="status" class="status-box">Инициализация [v6]: загрузка ../emulator/libv86.js ...</div>
+  <button class="win-btn" onclick="sendSpecial('1')">1</button>
+  <button class="win-btn" onclick="sendSpecial('2')">2</button>
+  <button class="win-btn" onclick="sendSpecial('Enter')">Enter</button>
+  <button class="win-btn" onclick="sendCommand('dir')">DIR</button>
+  <button class="win-btn" onclick="sendCommand('ver')">VER</button>
+  <button class="win-btn" onclick="sendCtrlAltDel()">Ctrl+Alt+Del</button>
   <button class="win-btn" onclick="location.reload()">Перезагрузка</button>
 </div>
 
 <div class="workspace">
-  <div class="window">
-    <div class="titlebar">
-      <span>🖥️ x86 PC Emulator — Windows 98 Boot Disk (MS-DOS 7.1) [v5]</span>
-      <span class="badge">A:\windows.98.bootdisk.ima</span>
+  <div class="win-window">
+    <div class="title-bar">
+      <span>🖥 x86 PC Emulator — Windows 98 Boot Disk (MS-DOS 7.1) [v6]</span>
+      <span class="title-badge">A:\windows.98.bootdisk.ima</span>
     </div>
 
-    <div class="screen-wrap" id="screen_wrap" tabindex="0" onclick="focusScreen()">
-      <div id="screen_container">
+    <div class="crt-frame" id="crt_box" onclick="focusEmulator()">
+      <div id="screen_container" tabindex="0">
         <div></div>
         <canvas></canvas>
       </div>
     </div>
 
-    <div class="cmd-bar">
-      <input type="text" id="dos_cmd" class="cmd-input" placeholder="Резервная строка ввода (если клавиатура не печатает, введи команду сюда, например dir, и нажми Отправить)..." onkeydown="if(event.key==='Enter'){sendInputCmd();}">
-      <button class="win-btn" onclick="sendInputCmd()">Отправить в DOS</button>
-    </div>
+    <form class="cmd-bar" onsubmit="handleCmdSubmit(event)">
+      <input type="text" id="dos_cmd" class="cmd-input" placeholder="Введи команду MS-DOS (например: dir, ver, edit, scandisk) и нажми Enter..." autocomplete="off">
+      <button type="submit" class="win-btn">Отправить в DOS</button>
+    </form>
 
-    <div class="statusbar">
-      <span>💡 Если экран пустой: нажми <b>2</b> или <b>Enter</b> сверху, либо введи команду в поле выше</span>
-      <span class="kbd-pill" id="kbd_state">Ввод: ГОТОВ (EN)</span>
+    <div class="footer-bar">
+      <div class="footer-panel">💡 Кликни по чёрному экрану (EN раскладка) или используй строку команд выше</div>
+      <div class="footer-panel kbd-active" id="kbd_state">Ввод: ГОТОВ (EN)</div>
     </div>
   </div>
 </div>
 
-<script src="../emulator/libv86.js"></script>
 <script>
-let emulator = null;
-const statusBar = document.getElementById("status_bar");
-const kbdState = document.getElementById("kbd_state");
+  let emulator = null;
+  const statusEl = document.getElementById("status");
+  const kbdEl = document.getElementById("kbd_state");
+  const screenContainer = document.getElementById("screen_container");
 
-function setStatus(msg) {
-  statusBar.textContent = msg;
-}
-
-function focusScreen() {
-  const wrap = document.getElementById("screen_wrap");
-  wrap.focus();
-  if (emulator && typeof emulator.keyboard_set_status === "function") {
-    emulator.keyboard_set_status(true);
+  function setStatus(text, isErr = false) {
+    statusEl.textContent = text;
+    statusEl.className = isErr ? "status-box err" : "status-box";
   }
-  kbdState.textContent = "Клавиатура: ФОКУС НА ЭКРАНЕ (EN)";
-}
 
-function sendKey(scancode) {
-  if (!emulator) return;
-  focusScreen();
-  emulator.keyboard_send_scancodes([scancode, scancode | 0x80]);
-}
-
-function sendText(str) {
-  if (!emulator) return;
-  if (typeof emulator.keyboard_send_text === "function") {
-    emulator.keyboard_send_text(str);
+  function focusEmulator() {
+    screenContainer.focus();
+    if (emulator && typeof emulator.keyboard_set_status === "function") {
+      emulator.keyboard_set_status(true);
+    }
+    kbdEl.textContent = "Клавиатура: АКТИВНА (EN)";
   }
-  focusScreen();
-}
 
-function sendInputCmd() {
-  const inp = document.getElementById("dos_cmd");
-  const val = inp.value;
-  sendText(val + "
-");
-  inp.value = "";
-}
-
-function sendCad() {
-  if (!emulator) return;
-  focusScreen();
-  emulator.keyboard_send_scancodes([0x1D, 0x38, 0x53, 0x53 | 0x80, 0x38 | 0x80, 0x1D | 0x80]);
-}
-
-window.addEventListener("load", async () => {
-  try {
-    const Ctor = window.V86 || window.V86Starter || (window.v86 && (window.v86.V86 || window.v86.V86Starter));
-    if (!Ctor) {
-      setStatus("Ошибка [v5]: класс V86 не найден в ../emulator/libv86.js");
+  function sendSpecial(key) {
+    if (!emulator) {
+      setStatus("Ошибка [v6]: эмулятор ещё не запущен (проверь libv86.js)", true);
       return;
     }
-
-    setStatus("Запуск x86 [v5]: загрузка BIOS и дискеты windows.98.bootdisk.ima ...");
-
-    emulator = new Ctor({
-      wasm_path: "../emulator/v86.wasm",
-      memory_size: 32 * 1024 * 1024,
-      vga_memory_size: 2 * 1024 * 1024,
-      screen_container: document.getElementById("screen_container"),
-      bios: { url: "../emulator/seabios.bin" },
-      vga_bios: { url: "../emulator/vgabios.bin" },
-      fda: { url: "../emulator/windows.98.bootdisk.ima" },
-      boot_order: 0x213,
-      autostart: true
-    });
-
-    emulator.add_listener("emulator-ready", () => {
-      setStatus("Эмулятор [v5] готов: загрузка BIOS и дискеты A:\windows.98.bootdisk.ima ...");
-      focusScreen();
-    });
-
-    emulator.add_listener("emulator-started", () => {
-      setStatus("Работает [v5]: A:\windows.98.bootdisk.ima (нажми 2 или Enter в меню загрузки)");
-      focusScreen();
-    });
-
-    emulator.add_listener("screen-set-mode", (isGraphical) => {
-      const div = document.querySelector("#screen_container > div");
-      const cvs = document.querySelector("#screen_container > canvas");
-      if (isGraphical) {
-        if (div) div.style.display = "none";
-        if (cvs) cvs.style.display = "block";
-      } else {
-        if (cvs) cvs.style.display = "none";
-        if (div) div.style.display = "block";
-      }
-    });
-
-  } catch (err) {
-    setStatus("Сбой запуска [v5]: " + (err && err.message ? err.message : err));
+    focusEmulator();
+    if (key === "Enter") {
+      emulator.keyboard_send_scancodes([0x1C, 0x9C]);
+    } else if (key === "1") {
+      emulator.keyboard_send_text("1");
+    } else if (key === "2") {
+      emulator.keyboard_send_text("2");
+    }
   }
-});
+
+  function sendCommand(cmd) {
+    if (!emulator) {
+      setStatus("Ошибка [v6]: эмулятор ещё не запущен (проверь libv86.js)", true);
+      return;
+    }
+    focusEmulator();
+    emulator.keyboard_send_text(cmd + "\n");
+  }
+
+  function sendCtrlAltDel() {
+    if (!emulator) return;
+    focusEmulator();
+    emulator.keyboard_send_scancodes([0x1D, 0x38, 0x53, 0xD3, 0xB8, 0x9D]);
+  }
+
+  function handleCmdSubmit(e) {
+    e.preventDefault();
+    const inp = document.getElementById("dos_cmd");
+    const val = inp.value.trim();
+    if (!emulator) {
+      setStatus("Ошибка [v6]: эмулятор не запущен — проверь ../emulator/libv86.js", true);
+      return;
+    }
+    if (val) {
+      sendCommand(val);
+      inp.value = "";
+    } else {
+      sendSpecial("Enter");
+    }
+  }
+
+  window.addEventListener("error", function(ev) {
+    if (ev && ev.message) {
+      setStatus("Ошибка JS [v6]: " + ev.message + " (строка " + (ev.lineno || "?") + ")", true);
+    }
+  });
+
+  async function boot() {
+    const bust = "?v6=" + Date.now();
+    try {
+      setStatus("Шаг 1/3 [v6]: проверка ../emulator/libv86.js ...");
+      const resp = await fetch("../emulator/libv86.js" + bust);
+      if (!resp.ok) {
+        throw new Error("Не найден ../emulator/libv86.js (HTTP " + resp.status + ")");
+      }
+      const code = await resp.text();
+      if (code.length < 100000) {
+        throw new Error("Файл libv86.js обрезан (" + code.length + " байт, нужно >300000 байт)");
+      }
+
+      setStatus("Шаг 2/3 [v6]: инициализация движка V86 (" + Math.round(code.length / 1024) + " КБ) ...");
+      const scriptEl = document.createElement("script");
+      scriptEl.textContent = code + "\n//# sourceURL=libv86.js";
+      document.head.appendChild(scriptEl);
+
+      const Ctor = window.V86 || window.V86Starter || (typeof V86 !== "undefined" ? V86 : null) || (typeof V86Starter !== "undefined" ? V86Starter : null);
+      if (!Ctor) {
+        throw new Error("Внутри libv86.js не найден конструктор V86 / V86Starter");
+      }
+
+      setStatus("Шаг 3/3 [v6]: запуск BIOS и A:\windows.98.bootdisk.ima ...");
+      emulator = new Ctor({
+        wasm_path: "../emulator/v86.wasm" + bust,
+        memory_size: 32 * 1024 * 1024,
+        vga_memory_size: 2 * 1024 * 1024,
+        screen_container: screenContainer,
+        bios: { url: "../emulator/seabios.bin" + bust },
+        vga_bios: { url: "../emulator/vgabios.bin" + bust },
+        fda: { url: "../emulator/windows.98.bootdisk.ima" + bust },
+        autostart: true,
+        disable_mouse: true
+      });
+
+      emulator.add_listener("screen-set-mode", function(is_graphical) {
+        const textDiv = screenContainer.querySelector("div");
+        const canvasEl = screenContainer.querySelector("canvas");
+        if (is_graphical) {
+          if (textDiv) textDiv.style.display = "none";
+          if (canvasEl) canvasEl.style.display = "block";
+        } else {
+          if (textDiv) textDiv.style.display = "block";
+          if (canvasEl) canvasEl.style.display = "none";
+        }
+      });
+
+      setStatus("Эмулятор запущен [v6]: A:\windows.98.bootdisk.ima (нажми 1 или 2 в меню)");
+      setTimeout(focusEmulator, 300);
+    } catch (err) {
+      setStatus("ОШИБКА [v6]: " + (err && err.message ? err.message : String(err)), true);
+    }
+  }
+
+  boot();
 </script>
 </body>
 </html>
