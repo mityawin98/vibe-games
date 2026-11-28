@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Панельки 3D: Захват и Убежище — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body, html {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1a2634; font-family: 'Segoe UI', Tahoma, sans-serif; color: #fff;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+  .back-btn {
+    position: fixed; top: 12px; left: 12px; z-index: 100;
+    background: rgba(15, 23, 42, 0.85); color: #38bdf8;
+    border: 1px solid #38bdf8; border-radius: 8px;
+    padding: 8px 14px; font-size: 14px; font-weight: bold;
+    text-decoration: none; transition: 0.2s;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+  }
+  .back-btn:hover { background: #38bdf8; color: #0f172a; }
+
+  .hud-top {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    pointer-events: none;
+  }
+  .objective-box {
+    background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.2);
+    padding: 8px 18px; border-radius: 20px; font-size: 15px; font-weight: 600;
+    text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .timer-box {
+    background: rgba(220, 38, 38, 0.9); border: 2px solid #fca5a5;
+    padding: 6px 20px; border-radius: 12px; font-size: 20px; font-weight: 900;
+    display: none; animation: pulse 0.8s infinite alternate;
+  }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+  .hud-right {
+    position: fixed; top: 12px; right: 12px; z-index: 50;
+    display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
+    pointer-events: none;
+  }
+  .stat-pill {
+    background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255,255,255,0.18);
+    padding: 6px 12px; border-radius: 8px; font-size: 13px;
+  }
+
+  .hud-bottom {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 60; background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 12px;
+    padding: 8px 14px; display: flex; flex-wrap: wrap; gap: 10px;
+    align-items: center; justify-content: center; font-size: 12px;
+  }
+  .hud-bottom button {
+    background: #334155; color: #fff; border: 1px solid #64748b;
+    padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold;
+  }
+  .hud-bottom button:hover { background: #475569; }
+
+  #prompt-msg {
+    position: fixed; top: 56%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 55; background: rgba(14, 165, 233, 0.92); color: #fff;
+    padding: 8px 16px; border-radius: 10px; font-weight: bold; font-size: 15px;
+    display: none; pointer-events: none; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(9, 13, 22, 0.94);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .card {
+    background: #1e293b; border: 2px solid #38bdf8; border-radius: 16px;
+    max-width: 560px; width: 100%; padding: 24px; text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+  }
+  .card h1 { font-size: 26px; color: #38bdf8; margin-bottom: 10px; }
+  .disclaimer {
+    background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b;
+    color: #fde68a; padding: 10px; border-radius: 10px; font-size: 12px;
+    margin-bottom: 14px; text-align: left; line-height: 1.4;
+  }
+  .controls-list {
+    text-align: left; background: rgba(15, 23, 42, 0.7);
+    padding: 12px 16px; border-radius: 10px; font-size: 13px;
+    line-height: 1.6; margin-bottom: 18px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #fff; border: none; padding: 12px 28px; border-radius: 10px;
+    font-size: 17px; font-weight: bold; cursor: pointer; transition: 0.2s;
+  }
+  .btn-primary:hover { transform: scale(1.04); filter: brightness(1.1); }
+</style>
+</head>
+<body>
+
+<a href="../index.html" class="back-btn">← В Vibe Games</a>
+
+<div class="hud-top">
+  <div class="objective-box" id="obj-text">Цель: добеги до ВОКЗАЛА (синий пульт) и нажми [E]</div>
+  <div class="timer-box" id="timer-text">ВОЛНА ЗАХВАТА: 35.0с</div>
+</div>
+
+<div class="hud-right">
+  <div class="stat-pill" id="coords-text">Высота: 1.8 м | Скорость: 0</div>
+  <div class="stat-pill" id="hands-text">ЛКМ: Левая рука | ПКМ: Правая рука</div>
+</div>
+
+<div id="prompt-msg">Нажми [E]</div>
+
+<div class="hud-bottom">
+  <span><b>WASD / ЦФЫВ</b> — бег</span>
+  <span><b>Мышь / Стрелки</b> — обзор</span>
+  <span><b>ЛКМ / ПКМ</b> — выдвинуть руки</span>
+  <span><b>Пробел</b> — прыжок</span>
+  <span><b>E</b> — действие</span>
+  <button id="btn-inv-x">Инверсия мыши X: ВЫКЛ</button>
+  <button id="btn-inv-y">Инверсия мыши Y: ВЫКЛ</button>
+  <button id="btn-sens">Чувств.: Средняя</button>
+</div>
+
+<div class="overlay" id="start-overlay">
+  <div class="card">
+    <h1>ПАНЕЛЬКИ 3D: ЗАХВАТ И УБЕЖИЩЕ</h1>
+    <div class="disclaimer">
+      <b>ДИСКЛЕЙМЕР:</b> Это полностью вымышленная аркадная 3D-пародия для развлечения. Все события, постройки и опасности являются игровыми условностями и не связаны с реальными угрозами.
+    </div>
+    <div class="controls-list">
+      <b>Как играть:</b><br>
+      • <b>W A S D</b> (или Ц Ф Ы В / стрелки) — движение по району.<br>
+      • <b>Мышь</b> (клик по экрану для захвата курсора, либо просто зажми и двигай) — поворот камеры.<br>
+      • <b>ЛКМ</b> и <b>ПКМ</b> — выдвинуть эластичные руки, чтобы цепляться за деревья, балконы и стены панелек и забираться наверх.<br>
+      • <b>Пробел</b> — прыжок или отталкивание при лазанье.<br>
+      • <b>Сюжет:</b> Добеги до <b>Вокзала</b> и нажми <b>[E]</b> на синем пульте запуска. Затем спасайся в <b>Бомбоубежище</b> (зелёный бункер с гермодверью) до конца таймера! Остерегайся поезда, луж, щитков под током и падений с высоты.
+    </div>
+    <button class="btn-primary" id="start-btn">ИГРАТЬ В 3D</button>
+  </div>
+</div>
+
+<div class="overlay" id="end-overlay" style="display:none;">
+  <div class="card">
+    <h1 id="end-title">ИГРА ОКОНЧЕНА</h1>
+    <p id="end-desc" style="margin-bottom: 18px; font-size: 16px; color: #cbd5e1;"></p>
+    <button class="btn-primary" id="restart-btn">ИГРАТЬ СНОВА</button>
+  </div>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+// Настройки управления
+let invX = false;
+let invY = false;
+const sensLevels = [
+  { name: 'Низкая', val: 0.0016 },
+  { name: 'Средняя', val: 0.0026 },
+  { name: 'Высокая', val: 0.0040 }
+];
+let sensIdx = 1;
+
+document.getElementById('btn-inv-x').onclick = (e) => {
+  e.stopPropagation();
+  invX = !invX;
+  e.target.textContent = 'Инверсия мыши X: ' + (invX ? 'ВКЛ' : 'ВЫКЛ');
+};
+document.getElementById('btn-inv-y').onclick = (e) => {
+  e.stopPropagation();
+  invY = !invY;
+  e.target.textContent = 'Инверсия мыши Y: ' + (invY ? 'ВКЛ' : 'ВЫКЛ');
+};
+document.getElementById('btn-sens').onclick = (e) => {
+  e.stopPropagation();
+  sensIdx = (sensIdx + 1) % sensLevels.length;
+  e.target.textContent = 'Чувств.: ' + sensLevels[sensIdx].name;
+};
+
+// Состояние игры
+let gameState = 'menu'; // menu, play, dead, win
+let modeActivated = false;
+let waveTimer = 35.0;
+let bunkerClosed = false;
+
+// Игрок в правой системе координат (X - вправо, Y - вверх, Z - вперёд)
+const player = {
+  x: 0, y: 0, z: -25,
+  vx: 0, vy: 0, vz: 0,
+  yaw: 0,   // 0 = смотрим вдоль +Z (вперёд на вокзал)
+  pitch: 0, // >0 = смотрим вверх, <0 = смотрим вниз
+  height: 1.8,
+  radius: 0.45,
+  onGround: false,
+  maxFallY: 0
+};
+
+// Руки (левая и правая)
+const hands = {
+  left: { active: false, anchored: false, x: 0, y: 0, z: 0, len: 0 },
+  right: { active: false, anchored: false, x: 0, y: 0, z: 0, len: 0 }
+};
+
+// Клавиатура (по физическому коду клавиши e.code — работает на любой раскладке RU/EN!)
+const keys = {};
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'Space' && gameState === 'play') {
+    e.preventDefault();
+    if (player.onGround || hands.left.anchored || hands.right.anchored) {
+      player.vy = 8.2;
+      player.onGround = false;
+      hands.left.active = hands.left.anchored = false;
+      hands.right.active = hands.right.anchored = false;
+    }
+  }
+  if (e.code === 'KeyE' && gameState === 'play') {
+    handleInteract();
+  }
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+// Мышь (Pointer Lock + резервный drag мышью, если Pointer Lock заблокирован)
+let isPointerLocked = false;
+let isDragging = false;
+let lastMouseX = 0, lastMouseY = 0;
+
+document.addEventListener('pointerlockchange', () => {
+  isPointerLocked = (document.pointerLockElement === canvas);
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  if (gameState !== 'play') return;
+  if (!isPointerLocked && canvas.requestPointerLock) {
+    try { canvas.requestPointerLock(); } catch(err) {}
+  }
+  isDragging = true;
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+
+  if (e.button === 0) shootHand('left');
+  if (e.button === 2) shootHand('right');
+});
+
+window.addEventListener('mouseup', (e) => {
+  isDragging = false;
+  if (e.button === 0) { hands.left.active = false; hands.left.anchored = false; }
+  if (e.button === 2) { hands.right.active = false; hands.right.anchored = false; }
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+window.addEventListener('mousemove', (e) => {
+  if (gameState !== 'play') return;
+  let dx = 0, dy = 0;
+  if (isPointerLocked) {
+    dx = e.movementX || 0;
+    dy = e.movementY || 0;
+  } else if (isDragging) {
+    dx = e.clientX - lastMouseX;
+    dy = e.clientY - lastMouseY;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+  }
+  const s = sensLevels[sensIdx].val;
+  // Движение мыши вправо (dx > 0) увеличивает yaw -> поворот вправо
+  player.yaw += dx * s * (invX ? -1 : 1);
+  // Движение мыши вверх (dy < 0) увеличивает pitch -> взгляд вверх
+  player.pitch -= dy * s * (invY ? -1 : 1);
+  const maxPitch = Math.PI * 0.46;
+  if (player.pitch > maxPitch) player.pitch = maxPitch;
+  if (player.pitch < -maxPitch) player.pitch = -maxPitch;
+});
+
+// Геометрия мира: коробки (AABB) и полигоны
+const colliders = []; // {minX, maxX, minY, maxY, minZ, maxZ, tag, climbable}
+const polys = [];     // {pts: [{x,y,z}...], color, stroke}
+
+function addSubdividedQuad(p0, p1, p2, p3, color, segU = 1, segV = 1, stroke = null) {
+  for (let i = 0; i < segU; i++) {
+    const u0 = i / segU, u1 = (i + 1) / segU;
+    for (let j = 0; j < segV; j++) {
+      const v0 = j / segV, v1 = (j + 1) / segV;
+      const lerpP = (u, v) => {
+        const ax = p0.x + (p1.x - p0.x) * u;
+        const ay = p0.y + (p1.y - p0.y) * u;
+        const az = p0.z + (p1.z - p0.z) * u;
+        const bx = p3.x + (p2.x - p3.x) * u;
+        const by = p3.y + (p2.y - p3.y) * u;
+        const bz = p3.z + (p2.z - p3.z) * u;
+        return {
+          x: ax + (bx - ax) * v,
+          y: ay + (by - ay) * v,
+          z: az + (bz - az) * v
+        };
+      };
+      polys.push({
+        pts: [lerpP(u0, v0), lerpP(u1, v0), lerpP(u1, v1), lerpP(u0, v1)],
+        color,
+        stroke
+      });
+    }
+  }
+}
+
+function addBox(cx, cy, cz, sx, sy, sz, colors, opts = {}) {
+  const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+  const x0 = cx - hx, x1 = cx + hx;
+  const y0 = cy - hy, y1 = cy + hy;
+  const z0 = cz - hz, z1 = cz + hz;
+
+  if (!opts.noCollide) {
+    colliders.push({
+      minX: x0, maxX: x1, minY: y0, maxY: y1, minZ: z0, maxZ: z1,
+      tag: opts.tag || 'solid',
+      climbable: opts.climbable !== false
+    });
+  }
+
+  const su = opts.segU || 1;
+  const sv = opts.segV || 1;
+  const st = opts.stroke || null;
+
+  // Верх (+Y)
+  if (colors.top) {
+    addSubdividedQuad(
+      {x: x0, y: y1, z: z0}, {x: x1, y: y1, z: z0},
+      {x: x1, y: y1, z: z1}, {x: x0, y: y1, z: z1},
+      colors.top, su, su, st
+    );
+  }
+  // Низ (-Y)
+  if (colors.bottom) {
+    addSubdividedQuad(
+      {x: x0, y: y0, z: z1}, {x: x1, y: y0, z: z1},
+      {x: x1, y: y0, z: z0}, {x: x0, y: y0, z: z0},
+      colors.bottom, 1, 1, st
+    );
+  }
+  // Перед (-Z)
+  if (colors.front) {
+    addSubdividedQuad(
+      {x: x0, y: y0, z: z0}, {x: x1, y: y0, z: z0},
+      {x: x1, y: y1, z: z0}, {x: x0, y: y1, z: z0},
+      colors.front, su, sv, st
+    );
+  }
+  // Зад (+Z)
+  if (colors.back) {
+    addSubdividedQuad(
+      {x: x1, y: y0, z: z1}, {x: x0, y: y0, z: z1},
+      {x: x0, y: y1, z: z1}, {x: x1, y: y1, z: z1},
+      colors.back, su, sv, st
+    );
+  }
+  // Лево (-X)
+  if (colors.left) {
+    addSubdividedQuad(
+      {x: x0, y: y0, z: z1}, {x: x0, y: y0, z: z0},
+      {x: x0, y: y1, z: z0}, {x: x0, y: y1, z: z1},
+      colors.left, su, sv, st
+    );
+  }
+  // Право (+X)
+  if (colors.right) {
+    addSubdividedQuad(
+      {x: x1, y: y0, z: z0}, {x: x1, y: y0, z: z1},
+      {x: x1, y: y1, z: z1}, {x: x1, y: y1, z: z0},
+      colors.right, su, sv, st
+    );
+  }
+}
+
+// Сборка многополигонального дерева (берёза или тополь)
+function addTree(tx, tz, isBirch) {
+  const h = isBirch ? 13 : 16;
+  const r = isBirch ? 0.42 : 0.55;
+  const sides = 8;
+  const segsY = 4;
+
+  colliders.push({
+    minX: tx - r * 1.3, maxX: tx + r * 1.3,
+    minY: 0, maxY: h + 3,
+    minZ: tz - r * 1.3, maxZ: tz + r * 1.3,
+    tag: 'tree', climbable: true
+  });
+
+  for (let s = 0; s < segsY; s++) {
+    const y0 = (h / segsY) * s;
+    const y1 = (h / segsY) * (s + 1);
+    const col = isBirch ? (s % 2 === 0 ? '#e2e8f0' : '#cbd5e1') : '#5c4033';
+    for (let i = 0; i < sides; i++) {
+      const a0 = (i / sides) * Math.PI * 2;
+      const a1 = ((i + 1) / sides) * Math.PI * 2;
+      const p0 = { x: tx + Math.cos(a0) * r, y: y0, z: tz + Math.sin(a0) * r };
+      const p1 = { x: tx + Math.cos(a1) * r, y: y0, z: tz + Math.sin(a1) * r };
+      const p2 = { x: tx + Math.cos(a1) * r * 0.92, y: y1, z: tz + Math.sin(a1) * r * 0.92 };
+      const p3 = { x: tx + Math.cos(a0) * r * 0.92, y: y1, z: tz + Math.sin(a0) * r * 0.92 };
+      polys.push({ pts: [p0, p1, p2, p3], color: col, stroke: isBirch ? '#334155' : '#3e2723' });
+    }
+  }
+
+  // Пышная многоуровневая крона
+  const crownBase = h * 0.55;
+  const tiers = [
+    { y: crownBase, rad: 3.2, ch: 3.0, col: isBirch ? '#22c55e' : '#15803d' },
+    { y: crownBase + 2.4, rad: 2.5, ch: 2.8, col: isBirch ? '#4ade80' : '#16a34a' },
+    { y: crownBase + 4.6, rad: 1.5, ch: 2.5, col: isBirch ? '#86efac' : '#22c55e' }
+  ];
+  tiers.forEach(t => {
+    for (let i = 0; i < sides; i++) {
+      const a0 = (i / sides) * Math.PI * 2;
+      const a1 = ((i + 1) / sides) * Math.PI * 2;
+      const p0 = { x: tx + Math.cos(a0) * t.rad, y: t.y, z: tz + Math.sin(a0) * t.rad };
+      const p1 = { x: tx + Math.cos(a1) * t.rad, y: t.y, z: tz + Math.sin(a1) * t.rad };
+      const p2 = { x: tx + Math.cos(a1) * t.rad * 0.55, y: t.y + t.ch, z: tz + Math.sin(a1) * t.rad * 0.55 };
+      const p3 = { x: tx + Math.cos(a0) * t.rad * 0.55, y: t.y + t.ch, z: tz + Math.sin(a0) * t.rad * 0.55 };
+      polys.push({ pts: [p0, p1, p2, p3], color: t.col, stroke: '#14532d' });
+    }
+  });
+}
+
+// Сборка панельки с балконами
+function addPanelka(px, pz, floors) {
+  const w = 14, d = 10, floorH = 3.2;
+  const totalH = floors * floorH;
+  addBox(px, totalH / 2, pz, w, totalH, d, {
+    top: '#475569',
+    front: '#94a3b8',
+    back: '#78879b',
+    left: '#8596ab',
+    right: '#64748b'
+  }, { segU: 3, segV: floors, stroke: '#475569', tag: 'panelka' });
+
+  // Балконы и окна по этажам
+  for (let f = 1; f < floors; f++) {
+    const by = f * floorH + 0.5;
+    for (let bxOff of [-4, 0, 4]) {
+      addBox(px + bxOff, by, pz - d / 2 - 0.6, 2.4, 1.1, 1.2, {
+        top: '#cbd5e1', front: '#64748b', left: '#475569', right: '#475569', bottom: '#334155'
+      }, { tag: 'balcony' });
+      // Тёмное окно над балконом
+      addBox(px + bxOff, by + 1.2, pz - d / 2 - 0.05, 1.8, 1.3, 0.1, {
+        front: f % 2 === 0 ? '#1e293b' : '#fef08a'
+      }, { noCollide: true });
+    }
+  }
+}
+
+// Координаты ключевых объектов
+const terminalPos = { x: 0, y: 1.5, z: 42 };
+const bunkerPos = { x: -34, y: 1.5, z: -32 };
+let train = { x: -90, y: 1.6, z: 54, speed: 38 };
+
+function buildWorld() {
+  colliders.length = 0;
+  polys.length = 0;
+
+  // Земля района (разбита на плитки, чтобы не пропадала вблизи)
+  addBox(0, -0.5, 0, 140, 1, 140, { top: '#3f6212' }, { segU: 14, segV: 14, stroke: '#365314', tag: 'ground' });
+  // Асфальтовая дорога к вокзалу и убежищу
+  addBox(0, 0.02, 8, 10, 0.04, 72, { top: '#334155' }, { segU: 2, segV: 12, noCollide: true });
+  addBox(-17, 0.02, -32, 36, 0.04, 8, { top: '#334155' }, { segU: 6, segV: 2, noCollide: true });
+
+  // Панельные дома Москвы
+  addPanelka(-24, 12, 5);
+  addPanelka(24, 10, 6);
+  addPanelka(26, -22, 5);
+
+  // Московские деревья (берёзы и тополя)
+  addTree(-11, -8, true);
+  addTree(-14, 24, false);
+  addTree(11, -12, true);
+  addTree(12, 22, false);
+  addTree(-22, -14, true);
+  addTree(16, -34, false);
+
+  // ВОКЗАЛ (на севере, z = 45)
+  addBox(0, 0.3, 45, 34, 0.6, 12, { top: '#94a3b8', front: '#64748b', back: '#64748b', left: '#64748b', right: '#64748b' }, { segU: 5, segV: 1, tag: 'station' });
+  addBox(0, 4.5, 44, 24, 8, 6, { top: '#b45309', front: '#d97706', back: '#b45309', left: '#92400e', right: '#92400e' }, { segU: 4, segV: 2, stroke: '#78350f', tag: 'station' });
+  // Навес платформы
+  addBox(0, 4.8, 49, 28, 0.4, 5, { top: '#0284c7', bottom: '#0369a1', front: '#0369a1', back: '#0369a1' }, { segU: 4, segV: 1, tag: 'station' });
+  // Синий пульт активации на вокзале
+  addBox(terminalPos.x, 1.3, terminalPos.z, 1.4, 1.8, 1.0, {
+    top: '#38bdf8', front: '#0284c7', back: '#0369a1', left: '#0369a1', right: '#0369a1'
+  }, { tag: 'terminal' });
+
+  // Железнодорожные пути
+  addBox(0, 0.05, 54, 140, 0.1, 4.5, { top: '#27272a' }, { segU: 16, segV: 1, noCollide: true });
+
+  // БОМБОУБЕЖИЩЕ (зелёный бетонный бункер на юго-западе)
+  addBox(bunkerPos.x, 2.2, bunkerPos.z, 10, 4.4, 10, {
+    top: '#15803d', front: '#166534', back: '#14532d', left: '#166534', right: '#15803d'
+  }, { segU: 2, segV: 2, stroke: '#052e16', tag: 'bunker' });
+  // Вход и жёлто-чёрная гермодверь
+  addBox(bunkerPos.x + 5.05, 1.5, bunkerPos.z, 0.2, 3.0, 2.6, {
+    right: '#eab308', left: '#ca8a04'
+  }, { noCollide: true });
+
+  // Опасности: токсичные лужи и оголённые щитки под током
+  addBox(7, 0.04, 6, 4.5, 0.08, 4.5, { top: '#84cc16' }, { tag: 'acid', noCollide: true });
+  addBox(-9, 0.04, 18, 4.0, 0.08, 4.0, { top: '#84cc16' }, { tag: 'acid', noCollide: true });
+  addBox(16.8, 1.4, 10, 0.4, 1.6, 1.2, { left: '#ef4444', top: '#facc15' }, { tag: 'electric' });
+}
+
+function resetGame() {
+  buildWorld();
+  player.x = 0; player.y = 0; player.z = -25;
+  player.vx = 0; player.vy = 0; player.vz = 0;
+  player.yaw = 0; player.pitch = 0;
+  player.onGround = true; player.maxFallY = 0;
+  hands.left.active = hands.left.anchored = false;
+  hands.right.active = hands.right.anchored = false;
+  modeActivated = false;
+  waveTimer = 35.0;
+  bunkerClosed = false;
+  train.x = -90;
+  document.getElementById('obj-text').textContent = 'Цель: добеги до ВОКЗАЛА (синий пульт) и нажми [E]';
+  document.getElementById('timer-text').style.display = 'none';
+  document.getElementById('end-overlay').style.display = 'none';
+}
+
+function triggerDeath(reason) {
+  if (gameState !== 'play') return;
+  gameState = 'dead';
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('end-title').textContent = 'ВЫ ПОГИБЛИ!';
+  document.getElementById('end-title').style.color = '#ef4444';
+  document.getElementById('end-desc').textContent = reason;
+  document.getElementById('end-overlay').style.display = 'flex';
+}
+
+function triggerWin() {
+  if (gameState !== 'play') return;
+  gameState = 'win';
+  if (document.pointerLockElement) document.exitPointerLock();
+  document.getElementById('end-title').textContent = 'ВЫ СПАСЛИСЬ В УБЕЖИЩЕ!';
+  document.getElementById('end-title').style.color = '#4ade80';
+  document.getElementById('end-desc').textContent = 'Гермодверь задраена. Вы успешно активировали режим на вокзале и пережили волну захвата!';
+  document.getElementById('end-overlay').style.display = 'flex';
+}
+
+// Направление взгляда камеры (строго согласовано с проекцией!)
+function getLookDir() {
+  const cp = Math.cos(player.pitch);
+  return {
+    x: Math.sin(player.yaw) * cp,
+    y: Math.sin(player.pitch),
+    z: Math.cos(player.yaw) * cp
+  };
+}
+
+// Выдвинуть руку по лучу прицела
+function shootHand(side) {
+  const h = hands[side];
+  h.active = true;
+  h.anchored = false;
+
+  const eyeX = player.x;
+  const eyeY = player.y + player.height * 0.85;
+  const eyeZ = player.z;
+  const dir = getLookDir();
+  const maxReach = 24;
+
+  let bestDist = maxReach;
+  let hitPt = null;
+
+  // Рейкастинг по всем коллайдерам (стены, деревья, крыши, балконы)
+  for (const b of colliders) {
+    if (!b.climbable) continue;
+    let tmin = 0, tmax = bestDist;
+    const axes = [
+      { o: eyeX, d: dir.x, min: b.minX, max: b.maxX },
+      { o: eyeY, d: dir.y, min: b.minY, max: b.maxY },
+      { o: eyeZ, d: dir.z, min: b.minZ, max: b.maxZ }
+    ];
+    let hit = true;
+    for (const ax of axes) {
+      if (Math.abs(ax.d) < 1e-6) {
+        if (ax.o < ax.min || ax.o > ax.max) { hit = false; break; }
+      } else {
+        let t1 = (ax.min - ax.o) / ax.d;
+        let t2 = (ax.max - ax.o) / ax.d;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+        if (t1 > tmin) tmin = t1;
+        if (t2 < tmax) tmax = t2;
+        if (tmin > tmax) { hit = false; break; }
+      }
+    }
+    if (hit && tmin > 0.3 && tmin < bestDist) {
+      bestDist = tmin;
+      hitPt = { x: eyeX + dir.x * tmin, y: eyeY + dir.y * tmin, z: eyeZ + dir.z * tmin };
+    }
+  }
+
+  if (hitPt) {
+    h.anchored = true;
+    h.x = hitPt.x; h.y = hitPt.y; h.z = hitPt.z;
+    h.len = bestDist;
+  } else {
+    h.anchored = false;
+    h.x = eyeX + dir.x * 8;
+    h.y = eyeY + dir.y * 8;
+    h.z = eyeZ + dir.z * 8;
+    setTimeout(() => { if (!h.anchored) h.active = false; }, 160);
+  }
+}
+
+function handleInteract() {
+  // Проверка пульта на вокзале
+  const dt = Math.hypot(player.x - terminalPos.x, player.z - terminalPos.z);
+  if (!modeActivated && dt < 4.5 && player.y < 4) {
+    modeActivated = true;
+    waveTimer = 35.0;
+    document.getElementById('obj-text').textContent = 'ТРЕВОГА! Беги в БОМБОУБЕЖИЩЕ (зелёный бункер) и нажми [E] у двери!';
+    document.getElementById('timer-text').style.display = 'block';
+    return;
+  }
+
+  // Проверка двери бомбоубежища
+  const db = Math.hypot(player.x - (bunkerPos.x + 5), player.z - bunkerPos.z);
+  if (db < 5.0 && player.y < 4) {
+    if (!modeActivated) {
+      document.getElementById('obj-text').textContent = 'Сначала активируй режим на ВОКЗАЛЕ (синий пульт)!';
+    } else {
+      bunkerClosed = true;
+      triggerWin();
+    }
+  }
+}
+
+// Физика и коллизии AABB
+function resolveCollisions() {
+  const r = player.radius;
+  const h = player.height;
+  player.onGround = false;
+
+  for (const b of colliders) {
+    if (player.x + r <= b.minX || player.x - r >= b.maxX) continue;
+    if (player.z + r <= b.minZ || player.z - r >= b.maxZ) continue;
+    if (player.y + h <= b.minY || player.y >= b.maxY) continue;
+
+    if (b.tag === 'electric') {
+      triggerDeath('Вас ударило током от оголённого электрощитка!');
+      return;
+    }
+
+    // Выталкивание по оси наименьшего проникновения
+    const penLeft = (player.x + r) - b.minX;
+    const penRight = b.maxX - (player.x - r);
+    const penBottom = (player.y + h) - b.minY;
+    const penTop = b.maxY - player.y;
+    const penFront = (player.z + r) - b.minZ;
+    const penBack = b.maxZ - (player.z - r);
+
+    const minPen = Math.min(penLeft, penRight, penBottom, penTop, penFront, penBack);
+
+    if (minPen === penTop && player.vy <= 0) {
+      // Приземление сверху
+      const fallDist = player.maxFallY - b.maxY;
+      if (fallDist > 13.5) {
+        triggerDeath('Вы разбились при падении с большой высоты (' + fallDist.toFixed(1) + ' м)!');
+        return;
+      }
+      player.y = b.maxY;
+      player.vy = 0;
+      player.onGround = true;
+      player.maxFallY = player.y;
+    } else if (minPen === penBottom && player.vy > 0) {
+      player.y = b.minY - h;
+      player.vy = 0;
+    } else if (minPen === penLeft) {
+      player.x = b.minX - r;
+      player.vx = 0;
+    } else if (minPen === penRight) {
+      player.x = b.maxX + r;
+      player.vx = 0;
+    } else if (minPen === penFront) {
+      player.z = b.minZ - r;
+      player.vz = 0;
+    } else if (minPen === penBack) {
+      player.z = b.maxZ + r;
+      player.vz = 0;
+    }
+  }
+
+  if (!player.onGround && player.y > player.maxFallY) {
+    player.maxFallY = player.y;
+  }
+  if (player.y < -15) {
+    triggerDeath('Вы упали за пределы района!');
+  }
+}
+
+function updatePhysics(dt) {
+  if (gameState !== 'play') return;
+
+  // Поворот камеры стрелками (на случай игры без мыши)
+  const turnSpeed = 2.1;
+  if (keys['ArrowLeft']) player.yaw -= turnSpeed * dt;
+  if (keys['ArrowRight']) player.yaw += turnSpeed * dt;
+  if (keys['ArrowUp']) player.pitch = Math.min(Math.PI * 0.45, player.pitch + turnSpeed * 0.8 * dt);
+  if (keys['ArrowDown']) player.pitch = Math.max(-Math.PI * 0.45, player.pitch - turnSpeed * 0.8 * dt);
+
+  // Классический WASD строго относительно направления взгляда (yaw)
+  // Forward = (sin(yaw), cos(yaw)), Right = (cos(yaw), -sin(yaw))
+  let moveF = 0;
+  let moveR = 0;
+  if (keys['KeyW']) moveF += 1;
+  if (keys['KeyS']) moveF -= 1;
+  if (keys['KeyD']) moveR += 1;
+  if (keys['KeyA']) moveR -= 1;
+
+  if (moveF !== 0 || moveR !== 0) {
+    const len = Math.hypot(moveF, moveR);
+    moveF /= len;
+    moveR /= len;
+  }
+
+  const fwdX = Math.sin(player.yaw);
+  const fwdZ = Math.cos(player.yaw);
+  const rightX = Math.cos(player.yaw);
+  const rightZ = -Math.sin(player.yaw);
+
+  const runSpeed = 9.5;
+  const targetVx = (fwdX * moveF + rightX * moveR) * runSpeed;
+  const targetVz = (fwdZ * moveF + rightZ * moveR) * runSpeed;
+
+  const accel = player.onGround ? 14.0 : 5.0;
+  player.vx += (targetVx - player.vx) * Math.min(1, accel * dt);
+  player.vz += (targetVz - player.vz) * Math.min(1, accel * dt);
+
+  // Тяга эластичных рук при захвате
+  const eyeX = player.x, eyeY = player.y + player.height * 0.85, eyeZ = player.z;
+  let anchoredCount = 0;
+  for (const side of ['left', 'right']) {
+    const h = hands[side];
+    if (h.active && h.anchored) {
+      anchoredCount++;
+      const dx = h.x - eyeX;
+      const dy = h.y - eyeY;
+      const dz = h.z - eyeZ;
+      const dist = Math.hypot(dx, dy, dz) || 1;
+      const pull = 28.0;
+      player.vx += (dx / dist) * pull * dt;
+      player.vy += (dy / dist) * pull * dt + 9.8 * dt; // компенсация части гравитации
+      player.vz += (dz / dist) * pull * dt;
+      player.maxFallY = player.y; // сброс высоты падения при зацепе рукой!
+    }
+  }
+
+  // Гравитация
+  player.vy -= 21.0 * dt;
+
+  // Демпфирование в воздухе при лазании на руках
+  if (anchoredCount > 0) {
+    player.vx *= Math.pow(0.18, dt);
+    player.vy *= Math.pow(0.18, dt);
+    player.vz *= Math.pow(0.18, dt);
+  }
+
+  // Раздельный шаг по осям для чистых скользящих коллизий
+  player.x += player.vx * dt;
+  resolveCollisions();
+  player.z += player.vz * dt;
+  resolveCollisions();
+  player.y += player.vy * dt;
+  resolveCollisions();
+
+  // Движение скорого поезда по путям
+  train.x += train.speed * dt;
+  if (train.x > 95) train.x = -95;
+  if (Math.abs(player.x - train.x) < 11.5 && Math.abs(player.z - train.z) < 2.2 && player.y < 3.6) {
+    triggerDeath('Вас сбил скоростной поезд на железнодорожных путях!');
+    return;
+  }
+
+  // Токсичные лужи
+  if (player.y < 0.25) {
+    if ((Math.hypot(player.x - 7, player.z - 6) < 2.3) || (Math.hypot(player.x + 9, player.z - 18) < 2.1)) {
+      triggerDeath('Вы наступили в токсичную химическую лужу!');
+      return;
+    }
+  }
+
+  // Таймер волны захвата
+  if (modeActivated && !bunkerClosed) {
+    waveTimer -= dt;
+    document.getElementById('timer-text').textContent = 'ВОЛНА ЗАХВАТА: ' + Math.max(0, waveTimer).toFixed(1) + 'с';
+    if (waveTimer <= 0) {
+      triggerDeath('Время вышло! Вы не успели задраить дверь бомбоубежища.');
+      return;
+    }
+  }
+
+  // Подсказки взаимодействия [E]
+  const prompt = document.getElementById('prompt-msg');
+  const dtTerm = Math.hypot(player.x - terminalPos.x, player.z - terminalPos.z);
+  const dtBunk = Math.hypot(player.x - (bunkerPos.x + 5), player.z - bunkerPos.z);
+  if (!modeActivated && dtTerm < 4.5 && player.y < 4) {
+    prompt.style.display = 'block';
+    prompt.textContent = 'Нажми [E], чтобы активировать режим игры на вокзале';
+  } else if (dtBunk < 5.0 && player.y < 4) {
+    prompt.style.display = 'block';
+    prompt.textContent = modeActivated ? 'Нажми [E], чтобы залезть в БОМБОУБЕЖИЩЕ!' : 'Бункер заперт — сначала активируй пульт на вокзале';
+  } else {
+    prompt.style.display = 'none';
+  }
+
+  const spd = Math.hypot(player.vx, player.vz).toFixed(1);
+  document.getElementById('coords-text').textContent = `Высота: ${player.y.toFixed(1)} м | Скорость: ${spd}`;
+}
+
+// 3D-проекция с отсечением по ближней плоскости (Near-Plane Clipping)
+const NEAR = 0.25;
+
+function worldToCamera(p) {
+  const eyeX = player.x;
+  const eyeY = player.y + player.height * 0.85;
+  const eyeZ = player.z;
+
+  const dx = p.x - eyeX;
+  const dy = p.y - eyeY;
+  const dz = p.z - eyeZ;
+
+  // Поворот вокруг Y на -yaw
+  const cy = Math.cos(player.yaw);
+  const sy = Math.sin(player.yaw);
+  const x1 = dx * cy - dz * sy;
+  const z1 = dx * sy + dz * cy;
+
+  // Поворот вокруг X на -pitch
+  const cp = Math.cos(player.pitch);
+  const sp = Math.sin(player.pitch);
+  const y2 = dy * cp - z1 * sp;
+  const z2 = dy * sp + z1 * cp;
+
+  return { x: x1, y: y2, z: z2 };
+}
+
+function clipPolyNear(camPts) {
+  const out = [];
+  for (let i = 0; i < camPts.length; i++) {
+    const a = camPts[i];
+    const b = camPts[(i + 1) % camPts.length];
+    const aIn = a.z >= NEAR;
+    const bIn = b.z >= NEAR;
+    if (aIn && bIn) {
+      out.push(b);
+    } else if (aIn && !bIn) {
+      const t = (NEAR - a.z) / (b.z - a.z);
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: NEAR });
+    } else if (!aIn && bIn) {
+      const t = (NEAR - a.z) / (b.z - a.z);
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: NEAR });
+      out.push(b);
+    }
+  }
+  return out;
+}
+
+function projectCamPt(c, fov) {
+  return {
+    sx: W * 0.5 + (c.x / c.z) * fov,
+    sy: H * 0.5 - (c.y / c.z) * fov
+  };
+}
+
+function render() {
+  // Небо с учётом угла наклона взгляда (pitch)
+  const fov = Math.min(W, H) * 0.78;
+  const horizonY = H * 0.5 + Math.tan(player.pitch) * fov;
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(100, Math.min(H, horizonY + 200)));
+  if (modeActivated) {
+    skyGrad.addColorStop(0, '#1e1b4b');
+    skyGrad.addColorStop(1, '#7f1d1d');
+  } else {
+    skyGrad.addColorStop(0, '#0284c7');
+    skyGrad.addColorStop(1, '#bae6fd');
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Сбор всех полигонов + динамический поезд
+  const renderList = [];
+
+  for (let i = 0; i < polys.length; i++) {
+    const poly = polys[i];
+    const camPts = poly.pts.map(worldToCamera);
+    const clipped = clipPolyNear(camPts);
+    if (clipped.length < 3) continue;
+
+    let avgZ = 0;
+    for (const c of clipped) avgZ += c.z;
+    avgZ /= clipped.length;
+
+    renderList.push({ clipped, avgZ, color: poly.color, stroke: poly.stroke });
+  }
+
+  // Полигоны поезда
+  const tx0 = train.x - 11, tx1 = train.x + 11;
+  const ty0 = 0.15, ty1 = 3.2;
+  const tz0 = train.z - 1.5, tz1 = train.z + 1.5;
+  const trainFaces = [
+    { pts: [{x:tx0,y:ty1,z:tz0},{x:tx1,y:ty1,z:tz0},{x:tx1,y:ty1,z:tz1},{x:tx0,y:ty1,z:tz1}], color: '#ef4444' },
+    { pts: [{x:tx0,y:ty0,z:tz0},{x:tx1,y:ty0,z:tz0},{x:tx1,y:ty1,z:tz0},{x:tx0,y:ty1,z:tz0}], color: '#dc2626' },
+    { pts: [{x:tx1,y:ty0,z:tz1},{x:tx0,y:ty0,z:tz1},{x:tx0,y:ty1,z:tz1},{x:tx1,y:ty1,z:tz1}], color: '#b91c1c' },
+    { pts: [{x:tx1,y:ty0,z:tz0},{x:tx1,y:ty0,z:tz1},{x:tx1,y:ty1,z:tz1},{x:tx1,y:ty1,z:tz0}], color: '#facc15' },
+    { pts: [{x:tx0,y:ty0,z:tz1},{x:tx0,y:ty0,z:tz0},{x:tx0,y:ty1,z:tz0},{x:tx0,y:ty1,z:tz1}], color: '#facc15' }
+  ];
+  for (const tf of trainFaces) {
+    const clipped = clipPolyNear(tf.pts.map(worldToCamera));
+    if (clipped.length >= 3) {
+      let avgZ = 0;
+      for (const c of clipped) avgZ += c.z;
+      renderList.push({ clipped, avgZ: avgZ / clipped.length, color: tf.color, stroke: '#7f1d1d' });
+    }
+  }
+
+  // Сортировка от дальних к ближним (Алгоритм художника)
+  renderList.sort((a, b) => b.avgZ - a.avgZ);
+
+  for (const item of renderList) {
+    ctx.beginPath();
+    for (let i = 0; i < item.clipped.length; i++) {
+      const p2 = projectCamPt(item.clipped[i], fov);
+      if (i === 0) ctx.moveTo(p2.sx, p2.sy);
+      else ctx.lineTo(p2.sx, p2.sy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = item.color;
+    ctx.fill();
+    if (item.stroke) {
+      ctx.strokeStyle = item.stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  // Маячки над Вокзалом и Бомбоубежищем
+  drawBeacon(terminalPos.x, 7, terminalPos.z, '#38bdf8', 'ВОКЗАЛ [E]', fov);
+  drawBeacon(bunkerPos.x, 6, bunkerPos.z, '#4ade80', 'УБЕЖИЩЕ [E]', fov);
+
+  // Отрисовка эластичных рук от первого лица
+  drawHands(fov);
+
+  // Прицел в центре экрана
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W * 0.5 - 10, H * 0.5); ctx.lineTo(W * 0.5 + 10, H * 0.5);
+  ctx.moveTo(W * 0.5, H * 0.5 - 10); ctx.lineTo(W * 0.5, H * 0.5 + 10);
+  ctx.stroke();
+}
+
+function drawBeacon(wx, wy, wz, color, label, fov) {
+  const c = worldToCamera({ x: wx, y: wy, z: wz });
+  if (c.z <= NEAR) return;
+  const p = projectCamPt(c, fov);
+  ctx.fillStyle = color;
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('▼ ' + label, p.sx, p.sy);
+}
+
+function drawHands(fov) {
+  const drawOneHand = (side, startX, startY) => {
+    const h = hands[side];
+    if (!h.active) {
+      // Рука в покое снизу экрана
+      ctx.fillStyle = '#fcd34d';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(startX - 24, startY - 30, 48, 70, 12);
+      ctx.fill();
+      ctx.stroke();
+      return;
+    }
+    const c = worldToCamera({ x: h.x, y: h.y, z: h.z });
+    if (c.z <= 0.05) return;
+    const target = projectCamPt(c, fov);
+
+    // Эластичная рука-трос
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(target.sx, target.sy);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Кисть на конце
+    ctx.fillStyle = h.anchored ? '#4ade80' : '#fde047';
+    ctx.beginPath();
+    ctx.arc(target.sx, target.sy, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  };
+
+  drawOneHand('left', W * 0.25, H - 15);
+  drawOneHand('right', W * 0.75, H - 15);
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  updatePhysics(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+document.getElementById('start-btn').onclick = () => {
+  resetGame();
+  gameState = 'play';
+  document.getElementById('start-overlay').style.display = 'none';
+  if (canvas.requestPointerLock) {
+    try { canvas.requestPointerLock(); } catch(e) {}
+  }
+};
+
+document.getElementById('restart-btn').onclick = () => {
+  resetGame();
+  gameState = 'play';
+  if (canvas.requestPointerLock) {
+    try { canvas.requestPointerLock(); } catch(e) {}
+  }
+};
+
+resetGame();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
