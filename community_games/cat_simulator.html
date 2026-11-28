@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Симулятор Котика: Дом, Майнинг и Счастье — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  body {
+    background: #0f172a;
+    color: #f8fafc;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  #topbar {
+    min-height: 48px;
+    background: #1e293b;
+    border-bottom: 2px solid #f59e0b;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px;
+    gap: 6px;
+    z-index: 20;
+  }
+  .btn-back {
+    background: #e11d48;
+    color: #fff;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .top-btn {
+    background: #334155;
+    color: #f8fafc;
+    border: 1px solid #64748b;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .top-btn:hover { border-color: #fbbf24; }
+  .top-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .top-btn.gold { background: #b45309; border-color: #fbbf24; }
+
+  #hud {
+    background: rgba(15, 23, 42, 0.92);
+    border-bottom: 1px solid #334155;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    align-items: center;
+    padding: 6px 8px;
+    gap: 6px;
+    font-size: 12px;
+    z-index: 15;
+  }
+  .stat-pill {
+    background: #1e293b;
+    border: 1px solid #475569;
+    padding: 4px 10px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bar-wrap {
+    width: 80px;
+    height: 10px;
+    background: #0f172a;
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid #475569;
+  }
+  .bar-fill { height: 100%; transition: width 0.2s; }
+
+  #game-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background: #0b1120;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  #glitch-banner {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(220, 38, 38, 0.95);
+    border: 2px solid #fef08a;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 14px;
+    text-align: center;
+    display: none;
+    z-index: 25;
+    box-shadow: 0 0 25px #ef4444;
+  }
+
+  #action-prompt {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid #fbbf24;
+    color: #fde047;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 12;
+  }
+
+  /* Экранные кнопки для телефона */
+  #mobile-controls {
+    display: none;
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 30;
+  }
+  #mobile-controls.visible { display: flex; }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(2, 56px);
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .m-btn {
+    background: rgba(30, 41, 59, 0.78);
+    border: 2px solid rgba(148, 163, 184, 0.65);
+    color: #fff;
+    border-radius: 14px;
+    font-size: 22px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    cursor: pointer;
+  }
+  .m-btn:active, .m-btn.pressed {
+    background: rgba(245, 158, 11, 0.85);
+    border-color: #fef08a;
+    transform: scale(0.95);
+  }
+  .action-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .m-btn-e {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: rgba(217, 119, 6, 0.85);
+    border: 3px solid #fde047;
+    font-size: 16px;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+  .m-btn-e:active, .m-btn-e.pressed {
+    background: rgba(234, 88, 12, 0.95);
+    transform: scale(0.94);
+  }
+
+  /* Модальные окна */
+  .modal-bg {
+    position: absolute;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.86);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-card {
+    background: #1e293b;
+    border: 2px solid #f59e0b;
+    border-radius: 12px;
+    max-width: 540px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 18px;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 8px;
+  }
+  .item-row {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .buy-btn {
+    background: #16a34a;
+    color: #fff;
+    border: none;
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .buy-btn:disabled { background: #475569; cursor: not-allowed; }
+  input[type="text"] {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 2px solid #f59e0b;
+    background: #0f172a;
+    color: #fff;
+    font-size: 16px;
+    margin: 12px 0;
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a href="../index.html" class="btn-back">← В Vibe Games</a>
+  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <button class="top-btn gold" id="btn-shop">🛒 Магазин и Работа (B)</button>
+    <button class="top-btn" id="btn-crypto">₿ Майнинг и Биржа (M)</button>
+    <button class="top-btn" id="btn-touch">📱 Кнопки на экране: ВЫКЛ</button>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="stat-pill">🐱 <b id="hud-catname">Барсик</b></div>
+  <div class="stat-pill">
+    ❤️ Счастье: <b id="hud-happy" style="color:#f472b6;">25 / 100%</b>
+    <div class="bar-wrap"><div class="bar-fill" id="bar-happy" style="width:25%; background:#ec4899;"></div></div>
+  </div>
+  <div class="stat-pill">
+    🍖 Сытость: <b id="hud-food">80%</b>
+    <div class="bar-wrap"><div class="bar-fill" id="bar-food" style="width:80%; background:#22c55e;"></div></div>
+  </div>
+  <div class="stat-pill">💰 <b id="hud-money" style="color:#facc15;">100 ₽</b></div>
+  <div class="stat-pill">₿ <b id="hud-btc" style="color:#38bdf8;">0.0000 BTC</b></div>
+</div>
+
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+  <div id="action-prompt">Подойди к объекту и зажми [E]</div>
+  <div id="glitch-banner">⚠️ ОШИБКА ПЕРЕПОЛНЕНИЯ СЧАСТЬЯ!<br>ЛИМИТ ВЗЛОМАН ДО 1 000 000%! ОТКРЫТЫ СЕКРЕТНЫЕ РАБОТЫ!</div>
+
+  <!-- Экранное управление для телефона -->
+  <div id="mobile-controls">
+    <div class="dpad">
+      <div></div>
+      <button class="m-btn" data-key="ArrowUp">▲</button>
+      <div></div>
+      <button class="m-btn" data-key="ArrowLeft">◀</button>
+      <button class="m-btn" data-key="ArrowDown">▼</button>
+      <button class="m-btn" data-key="ArrowRight">▶</button>
+    </div>
+    <div class="action-pad">
+      <button class="m-btn m-btn-e" data-key="KeyE"><span>[E]</span><span style="font-size:11px;">Действие</span></button>
+    </div>
+  </div>
+
+  <!-- Стартовое окно выбора имени котика -->
+  <div class="modal-bg" id="start-modal">
+    <div class="modal-card" style="text-align:center;">
+      <h2 style="color:#fbbf24; margin-bottom:8px;">🐱 Добро пожаловать в новый дом!</h2>
+      <p style="font-size:14px; color:#cbd5e1;">Ты заехал в двухэтажный трёхкомнатный дом вместе со своим котиком. Как его назовём?</p>
+      <input type="text" id="cat-name-input" value="Барсик" maxlength="18" placeholder="Имя котика...">
+      <label style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:14px; font-size:14px; cursor:pointer;">
+        <input type="checkbox" id="start-touch-chk"> Включить кнопки на экране (для телефона)
+      </label>
+      <button class="buy-btn" style="width:100%; padding:12px; font-size:16px;" id="start-game-btn">Начать игру ▶</button>
+    </div>
+  </div>
+
+  <!-- Модалка Магазина и Работы -->
+  <div class="modal-bg" id="shop-modal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🛒 Магазин игрушек и Биржа труда</h3>
+        <button class="top-btn" onclick="closeModals()">✖ Закрыть</button>
+      </div>
+      <div id="shop-content"></div>
+    </div>
+  </div>
+
+  <!-- Модалка Майнинга и Биржи -->
+  <div class="modal-bg" id="crypto-modal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>₿ Майнинг-ферма и Криптобиржа</h3>
+        <button class="top-btn" onclick="closeModals()">✖ Закрыть</button>
+      </div>
+      <div id="crypto-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = 1000, H = 600;
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  W = canvas.width = Math.max(320, rect.width);
+  H = canvas.height = Math.max(300, rect.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Состояние игры
+let state = {
+  catName: 'Барсик',
+  money: 100,
+  btc: 0,
+  btcRate: 6500000,
+  happiness: 25,
+  maxHappiness: 100,
+  overdrive: false,
+  food: 80,
+  litterClean: 100,
+  jobIndex: 0,
+  workProgress: 0,
+  petProgress: 0,
+  toys: [],
+  miners: [],
+  quantumScratch: false
+};
+
+const JOBS = [
+  { name: 'Стажёр-кликер', pay: 20, cost: 0, secret: false },
+  { name: 'Оператор чата', pay: 75, cost: 250, secret: false },
+  { name: 'Программист игр', pay: 240, cost: 1200, secret: false },
+  { name: 'Директор Кото-IT', pay: 850, cost: 6000, secret: false },
+  { name: '☢️ Управляющий 4-м энергоблоком', pay: 15000, cost: 25000, secret: true },
+  { name: '⚛️ Глава Квантового Коллайдера', pay: 120000, cost: 250000, secret: true },
+  { name: '👑 Император Вселенной Котиков', pay: 2500000, cost: 5000000, secret: true }
+];
+
+const TOYS = [
+  { id: 'ball', name: '🧶 Шерстяной клубок', cost: 80, happy: 15, passive: 0, secret: false },
+  { id: 'mouse', name: '🐭 Заводная мышка', cost: 220, happy: 25, passive: 0.2, secret: false },
+  { id: 'tower', name: '🏰 Когтеточка-башня', cost: 650, happy: 40, passive: 0.5, secret: false },
+  { id: 'laser', name: '🔴 Авто-лазер', cost: 1800, happy: 55, passive: 1.5, secret: false },
+  { id: 'reactor', name: '☢️ Мини-реактор тепла', cost: 45000, happy: 15000, passive: 450, secret: true },
+  { id: 'planet', name: '🪐 Личная планета из валерьянки', cost: 1500000, happy: 120000, passive: 4500, secret: true },
+  { id: 'quantum_scratch', name: '⚛️ Квантовая установка чесания за ушком', cost: 1000000000, happy: 500000, passive: 35000, secret: true }
+];
+
+const MINERS = [
+  { id: 'gpu1', name: 'Видеокарта GTX 1060', cost: 400, btcPerSec: 0.00002 },
+  { id: 'rig', name: 'Ферма на 6 RTX 4090', cost: 4500, btcPerSec: 0.00035 },
+  { id: 'asic', name: 'Промышленный ASIC-контейнер', cost: 45000, btcPerSec: 0.005 },
+  { id: 'npp_miner', name: '☢️ Майнинг-зал от 4-го энергоблока', cost: 850000, btcPerSec: 0.14 },
+  { id: 'q_miner', name: '⚛️ Квантовый Биткоин-Синтезатор', cost: 45000000, btcPerSec: 12.5 }
+];
+
+// Дом: 2 этажа (floor 0 — низ: Кухня слева, Гостиная справа; floor 1 — верх: Кабинет с ПК)
+let player = { x: 260, floor: 0, dir: 1, walkAnim: 0 };
+let cat = { x: 480, floor: 0, vx: 35, dir: 1, purr: 0 };
+
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyB') openShop();
+  if (e.code === 'KeyM') openCrypto();
+  if (e.code === 'Escape') closeModals();
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+// Сенсорные кнопки
+const touchBtn = document.getElementById('btn-touch');
+const mobileControls = document.getElementById('mobile-controls');
+let touchEnabled = false;
+
+function setTouchControls(enabled) {
+  touchEnabled = enabled;
+  mobileControls.classList.toggle('visible', enabled);
+  touchBtn.classList.toggle('active', enabled);
+  touchBtn.textContent = enabled ? '📱 Кнопки на экране: ВКЛ' : '📱 Кнопки на экране: ВЫКЛ';
+}
+
+touchBtn.addEventListener('click', () => setTouchControls(!touchEnabled));
+
+// Автоопределение телефона при загрузке
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  document.getElementById('start-touch-chk').checked = true;
+}
+
+document.querySelectorAll('.m-btn').forEach(btn => {
+  const code = btn.dataset.key;
+  const press = (e) => {
+    e.preventDefault();
+    keys[code] = true;
+    btn.classList.add('pressed');
+  };
+  const release = (e) => {
+    e.preventDefault();
+    keys[code] = false;
+    btn.classList.remove('pressed');
+  };
+  btn.addEventListener('touchstart', press, { passive: false });
+  btn.addEventListener('touchend', release, { passive: false });
+  btn.addEventListener('touchcancel', release, { passive: false });
+  btn.addEventListener('mousedown', press);
+  btn.addEventListener('mouseup', release);
+  btn.addEventListener('mouseleave', release);
+});
+
+document.getElementById('start-game-btn').addEventListener('click', () => {
+  const val = document.getElementById('cat-name-input').value.trim();
+  if (val) state.catName = val;
+  document.getElementById('hud-catname').textContent = state.catName;
+  setTouchControls(document.getElementById('start-touch-chk').checked);
+  document.getElementById('start-modal').style.display = 'none';
+});
+
+document.getElementById('btn-shop').addEventListener('click', openShop);
+document.getElementById('btn-crypto').addEventListener('click', openCrypto);
+
+function closeModals() {
+  document.getElementById('shop-modal').style.display = 'none';
+  document.getElementById('crypto-modal').style.display = 'none';
+}
+
+function fmtNum(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + ' млрд';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + ' млн';
+  return Math.floor(n).toLocaleString('ru-RU');
+}
+
+function openShop() {
+  closeModals();
+  const box = document.getElementById('shop-content');
+  let html = `<h4 style="color:#38bdf8; margin-bottom:8px;">💼 Карьера (Текущая: ${JOBS[state.jobIndex].name})</h4>`;
+  JOBS.forEach((j, idx) => {
+    if (j.secret && !state.overdrive) return;
+    const owned = idx <= state.jobIndex;
+    html += `<div class="item-row">
+      <div><b>${j.name}</b><br><span style="font-size:12px;color:#94a3b8;">Доход за цикл за ПК: +${fmtNum(j.pay)} ₽</span></div>
+      <button class="buy-btn" ${owned || state.money < j.cost ? 'disabled' : ''} onclick="buyJob(${idx})">
+        ${owned ? 'Активно' : 'Устроиться (' + fmtNum(j.cost) + ' ₽)'}
+      </button>
+    </div>`;
+  });
+
+  html += `<h4 style="color:#f472b6; margin:14px 0 8px;">🧸 Игрушки и установки для ${state.catName}</h4>`;
+  TOYS.forEach(t => {
+    if (t.secret && !state.overdrive) return;
+    const owned = state.toys.includes(t.id);
+    html += `<div class="item-row">
+      <div><b>${t.name}</b><br><span style="font-size:12px;color:#94a3b8;">+${fmtNum(t.happy)}% счастья ${t.passive ? 'и +' + fmtNum(t.passive) + '%/сек' : ''}</span></div>
+      <button class="buy-btn" ${owned || state.money < t.cost ? 'disabled' : ''} onclick="buyToy('${t.id}')">
+        ${owned ? 'Куплено' : fmtNum(t.cost) + ' ₽'}
+      </button>
+    </div>`;
+  });
+  box.innerHTML = html;
+  document.getElementById('shop-modal').style.display = 'flex';
+}
+
+function buyJob(idx) {
+  const j = JOBS[idx];
+  if (state.money >= j.cost && idx > state.jobIndex) {
+    state.money -= j.cost;
+    state.jobIndex = idx;
+    openShop();
+  }
+}
+
+function buyToy(id) {
+  const t = TOYS.find(x => x.id === id);
+  if (t && state.money >= t.cost && !state.toys.includes(id)) {
+    state.money -= t.cost;
+    state.toys.push(id);
+    state.happiness = Math.min(state.maxHappiness, state.happiness + t.happy);
+    if (id === 'quantum_scratch') state.quantumScratch = true;
+    openShop();
+  }
+}
+
+function openCrypto() {
+  closeModals();
+  const box = document.getElementById('crypto-content');
+  const totalRub = Math.floor(state.btc * state.btcRate);
+  let html = `
+    <div class="item-row" style="background:#172554; border-color:#38bdf8;">
+      <div>
+        <div>Курс 1 BTC: <b style="color:#facc15;">${fmtNum(state.btcRate)} ₽</b></div>
+        <div>Накоплено: <b>${state.btc.toFixed(5)} BTC</b> (~${fmtNum(totalRub)} ₽)</div>
+      </div>
+      <button class="buy-btn" style="background:#0284c7;" ${state.btc <= 0.00001 ? 'disabled' : ''} onclick="sellAllBtc()">Продать всё</button>
+    </div>
+    <h4 style="color:#fbbf24; margin:10px 0 8px;">⚡ Оборудование для майнинга</h4>
+  `;
+  MINERS.forEach(m => {
+    const count = state.miners.filter(x => x === m.id).length;
+    html += `<div class="item-row">
+      <div><b>${m.name}</b> (шт: ${count})<br><span style="font-size:12px;color:#94a3b8;">Добыча: +${m.btcPerSec} BTC/сек</span></div>
+      <button class="buy-btn" ${state.money < m.cost ? 'disabled' : ''} onclick="buyMiner('${m.id}')">${fmtNum(m.cost)} ₽</button>
+    </div>`;
+  });
+  box.innerHTML = html;
+  document.getElementById('crypto-modal').style.display = 'flex';
+}
+
+function buyMiner(id) {
+  const m = MINERS.find(x => x.id === id);
+  if (m && state.money >= m.cost) {
+    state.money -= m.cost;
+    state.miners.push(id);
+    openCrypto();
+  }
+}
+
+function sellAllBtc() {
+  if (state.btc > 0) {
+    state.money += state.btc * state.btcRate;
+    state.btc = 0;
+    openCrypto();
+  }
+}
+
+function triggerOverdrive() {
+  if (state.overdrive) return;
+  state.overdrive = true;
+  state.maxHappiness = 1000000;
+  const banner = document.getElementById('glitch-banner');
+  banner.style.display = 'block';
+  setTimeout(() => banner.style.display = 'none', 5000);
+}
+
+function update(dt) {
+  // Курс биткоина плавает
+  state.btcRate += (Math.random() - 0.49) * 45000 * dt;
+  state.btcRate = Math.max(3000000, Math.min(14000000, state.btcRate));
+
+  // Пассивный майнинг
+  let btcSpeed = 0;
+  state.miners.forEach(id => {
+    const m = MINERS.find(x => x.id === id);
+    if (m) btcSpeed += m.btcPerSec;
+  });
+  state.btc += btcSpeed * dt;
+
+  // Пассивное счастье от игрушек
+  let passiveHappy = 0;
+  state.toys.forEach(id => {
+    const t = TOYS.find(x => x.id === id);
+    if (t) passiveHappy += t.passive;
+  });
+  state.happiness = Math.min(state.maxHappiness, state.happiness + passiveHappy * dt);
+
+  // Сытость и лоток
+  state.food = Math.max(0, state.food - 1.1 * dt);
+  state.litterClean = Math.max(0, state.litterClean - 0.7 * dt);
+  if (state.food < 15 || state.litterClean < 15) {
+    state.happiness = Math.max(0, state.happiness - 1.5 * dt);
+  }
+
+  if (!state.overdrive && state.happiness >= 100) {
+    triggerOverdrive();
+  }
+
+  // Движение игрока по дому (границы дома от x=120 до x=880)
+  const houseLeft = Math.max(40, W * 0.1);
+  const houseRight = Math.min(W - 40, W * 0.9);
+  const stairsX = houseLeft + (houseRight - houseLeft) * 0.52;
+
+  let move = 0;
+  if (keys['KeyA'] || keys['ArrowLeft']) move -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) move += 1;
+  if (move !== 0) {
+    player.dir = move;
+    player.x += move * 240 * dt;
+    player.x = Math.max(houseLeft + 25, Math.min(houseRight - 25, player.x));
+    player.walkAnim += dt * 10;
+  }
+
+  // Лестница между 1-м и 2-м этажом
+  if (Math.abs(player.x - stairsX) < 55) {
+    if ((keys['KeyW'] || keys['ArrowUp']) && player.floor === 0) player.floor = 1;
+    if ((keys['KeyS'] || keys['ArrowDown']) && player.floor === 1) player.floor = 0;
+  }
+
+  // Движение котика
+  cat.x += cat.vx * dt;
+  if (cat.x < houseLeft + 35) { cat.x = houseLeft + 35; cat.vx = Math.abs(cat.vx); }
+  if (cat.x > houseRight - 35) { cat.x = houseRight - 35; cat.vx = -Math.abs(cat.vx); }
+  cat.dir = Math.sign(cat.vx);
+  if (cat.purr > 0) cat.purr -= dt;
+
+  // Координаты объектов в доме
+  const bowlX = houseLeft + 65;
+  const litterX = houseLeft + 150;
+  const pcX = houseRight - 95;
+  const qMachineX = houseRight - 110;
+
+  const prompt = document.getElementById('action-prompt');
+  let promptText = 'Ходи по дому (◀ ▶), лестница (▲ ▼), меню (B / M)';
+
+  // Взаимодействие по зажатию E
+  if (player.floor === 0 && Math.abs(player.x - bowlX) < 50) {
+    promptText = 'Зажми [E], чтобы насыпать корм (15 ₽)';
+    if (keys['KeyE'] && state.food < 98 && state.money >= 15) {
+      state.money -= 15;
+      state.food = 100;
+      state.happiness = Math.min(state.maxHappiness, state.happiness + 4);
+    }
+  } else if (player.floor === 0 && Math.abs(player.x - litterX) < 50) {
+    promptText = 'Зажми [E], чтобы убрать лоток';
+    if (keys['KeyE'] && state.litterClean < 98) {
+      state.litterClean = 100;
+      state.happiness = Math.min(state.maxHappiness, state.happiness + 3);
+    }
+  } else if (player.floor === 0 && state.quantumScratch && Math.abs(player.x - qMachineX) < 65) {
+    promptText = '⚛️ Зажми [E] — Квантовое чесание за ушком (+15 000%!)';
+    if (keys['KeyE']) {
+      state.happiness = Math.min(state.maxHappiness, state.happiness + 15000 * dt);
+      cat.purr = 0.5;
+    }
+  } else if (player.floor === 0 && Math.abs(player.x - cat.x) < 60) {
+    promptText = `Зажми [E], чтобы погладить ${state.catName}`;
+    if (keys['KeyE']) {
+      cat.purr = 0.4;
+      const gain = state.overdrive ? 250 : 12;
+      state.happiness = Math.min(state.maxHappiness, state.happiness + gain * dt);
+    }
+  } else if (player.floor === 1 && Math.abs(player.x - pcX) < 65) {
+    promptText = `Зажми [E] — Работать за ПК (+${fmtNum(JOBS[state.jobIndex].pay)} ₽)`;
+    if (keys['KeyE']) {
+      state.workProgress += dt * 1.4;
+      if (state.workProgress >= 1) {
+        state.workProgress = 0;
+        state.money += JOBS[state.jobIndex].pay;
+      }
+    } else {
+      state.workProgress = Math.max(0, state.workProgress - dt);
+    }
+  } else if (Math.abs(player.x - stairsX) < 55) {
+    promptText = player.floor === 0 ? 'Нажми [▲] или [W], чтобы подняться на 2-й этаж' : 'Нажми [▼] или [S], чтобы спуститься на 1-й этаж';
+  }
+
+  prompt.textContent = promptText;
+
+  // Обновление HUD
+  document.getElementById('hud-happy').textContent = `${fmtNum(state.happiness)} / ${fmtNum(state.maxHappiness)}%`;
+  document.getElementById('bar-happy').style.width = Math.min(100, (state.happiness / state.maxHappiness) * 100) + '%';
+  document.getElementById('hud-food').textContent = Math.round(state.food) + '%';
+  document.getElementById('bar-food').style.width = state.food + '%';
+  document.getElementById('hud-money').textContent = fmtNum(state.money) + ' ₽';
+  document.getElementById('hud-btc').textContent = state.btc.toFixed(4) + ' BTC';
+}
+
+function render() {
+  ctx.fillStyle = '#090e1a';
+  ctx.fillRect(0, 0, W, H);
+
+  const houseLeft = Math.max(40, W * 0.1);
+  const houseRight = Math.min(W - 40, W * 0.9);
+  const houseW = houseRight - houseLeft;
+  const groundY = H - (touchEnabled ? 145 : 30);
+  const floorH = Math.min(175, (groundY - 75) / 2);
+  const floor1Y = groundY;
+  const floor2Y = groundY - floorH;
+  const roofY = floor2Y - floorH;
+  const stairsX = houseLeft + houseW * 0.52;
+
+  // Крыша дома
+  ctx.fillStyle = '#7f1d1d';
+  ctx.beginPath();
+  ctx.moveTo(houseLeft - 20, roofY);
+  ctx.lineTo(houseLeft + houseW / 2, Math.max(36, roofY - 55));
+  ctx.lineTo(houseRight + 20, roofY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Стены 2-го этажа (Кабинет и спальня)
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(houseLeft, roofY, houseW, floorH);
+
+  // Стены 1-го этажа: слева Кухня, справа Гостиная
+  ctx.fillStyle = '#292524';
+  ctx.fillRect(houseLeft, floor2Y, houseW * 0.45, floorH);
+  ctx.fillStyle = '#1e1b4b';
+  ctx.fillRect(houseLeft + houseW * 0.45, floor2Y, houseW * 0.55, floorH);
+
+  // Перегородка и перекрытия
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(houseLeft, roofY, houseW, floorH * 2);
+  ctx.beginPath();
+  ctx.moveTo(houseLeft, floor2Y);
+  ctx.lineTo(houseRight, floor2Y);
+  ctx.stroke();
+
+  // Подписи комнат
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText('🍳 КУХНЯ', houseLeft + 14, floor2Y + 22);
+  ctx.fillText('🛋️ ГОСТИНАЯ', houseLeft + houseW * 0.58, floor2Y + 22);
+  ctx.fillText('💻 КАБИНЕТ И МАЙНИНГ-ЗАЛ (2 ЭТАЖ)', houseLeft + 14, roofY + 22);
+
+  // Лестница
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(stairsX - 24, floor2Y, 48, floorH);
+  for (let sy = floor2Y + 18; sy < floor1Y; sy += 20) {
+    ctx.beginPath();
+    ctx.moveTo(stairsX - 24, sy);
+    ctx.lineTo(stairsX + 24, sy);
+    ctx.stroke();
+  }
+
+  // Миска с кормом и лоток на кухне
+  const bowlX = houseLeft + 65;
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(bowlX - 18, floor1Y - 12, 36, 12);
+  if (state.food > 10) {
+    ctx.fillStyle = '#a16207';
+    ctx.beginPath();
+    ctx.arc(bowlX, floor1Y - 12, 14, Math.PI, 0);
+    ctx.fill();
+  }
+
+  const litterX = houseLeft + 150;
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(litterX - 22, floor1Y - 14, 44, 14);
+  ctx.fillStyle = state.litterClean > 40 ? '#fde68a' : '#713f12';
+  ctx.fillRect(litterX - 18, floor1Y - 16, 36, 4);
+
+  // Игрушки в гостиной
+  if (state.toys.includes('ball')) {
+    ctx.fillStyle = '#ec4899';
+    ctx.beginPath();
+    ctx.arc(houseLeft + houseW * 0.62, floor1Y - 10, 10, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (state.toys.includes('tower')) {
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(houseLeft + houseW * 0.72, floor1Y - 75, 28, 75);
+  }
+  if (state.quantumScratch) {
+    const qx = houseRight - 110;
+    ctx.fillStyle = '#06b6d4';
+    ctx.fillRect(qx - 25, floor1Y - 90, 50, 90);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('⚛️ ЧЕСАЛКА', qx - 32, floor1Y - 96);
+  }
+
+  // Компьютер и майнинг-стойки на 2-м этаже
+  const pcX = houseRight - 95;
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(pcX - 35, floor2Y - 32, 70, 32);
+  ctx.fillStyle = state.jobIndex >= 4 ? '#22c55e' : '#38bdf8';
+  ctx.fillRect(pcX - 20, floor2Y - 62, 40, 26);
+
+  // Полоса прогресса работы над ПК
+  if (state.workProgress > 0) {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(pcX - 30, floor2Y - 78, 60, 8);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(pcX - 30, floor2Y - 78, 60 * state.workProgress, 8);
+  }
+
+  // Визуальные майнинг-фермы на 2-м этаже
+  state.miners.slice(0, 8).forEach((m, idx) => {
+    const mx = houseLeft + 40 + idx * 34;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(mx, floor2Y - 48, 26, 48);
+    ctx.fillStyle = (Math.floor(Date.now() / 200) + idx) % 2 === 0 ? '#22c55e' : '#38bdf8';
+    ctx.fillRect(mx + 5, floor2Y - 40, 16, 6);
+    ctx.fillRect(mx + 5, floor2Y - 26, 16, 6);
+  });
+
+  // Котик на 1-м этаже
+  const cy = floor1Y;
+  ctx.fillStyle = '#f97316';
+  ctx.fillRect(cat.x - 16, cy - 20, 32, 16);
+  ctx.beginPath();
+  ctx.arc(cat.x + cat.dir * 14, cy - 22, 10, 0, Math.PI * 2);
+  ctx.fill();
+  // Ушки
+  ctx.beginPath();
+  ctx.moveTo(cat.x + cat.dir * 10, cy - 30);
+  ctx.lineTo(cat.x + cat.dir * 14, cy - 38);
+  ctx.lineTo(cat.x + cat.dir * 18, cy - 30);
+  ctx.fill();
+
+  if (cat.purr > 0) {
+    ctx.fillStyle = '#f472b6';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText('❤️ Мур-р-р!', cat.x - 28, cy - 44);
+  }
+
+  // Игрок
+  const py = player.floor === 0 ? floor1Y : floor2Y;
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(player.x - 11, py - 46, 22, 32);
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath();
+  ctx.arc(player.x, py - 56, 10, 0, Math.PI * 2);
+  ctx.fill();
+  // Ноги
+  const legOff = Math.sin(player.walkAnim) * 4;
+  ctx.fillStyle = '#1e3a8a';
+  ctx.fillRect(player.x - 9, py - 14, 7, 14 + legOff);
+  ctx.fillRect(player.x + 2, py - 14, 7, 14 - legOff);
+}
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
