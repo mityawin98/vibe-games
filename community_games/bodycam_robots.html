@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BODYCAM // AXON-09: Захват Сектора</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #050709; color: #e2e8f0;
+    font-family: 'Courier New', Courier, monospace;
+    cursor: none;
+  }
+  #gameCanvas {
+    display: block; width: 100%; height: 100%;
+  }
+  .back-btn {
+    position: fixed; top: 12px; left: 14px; z-index: 50;
+    background: rgba(15, 23, 42, 0.85); color: #38bdf8;
+    border: 1px solid #38bdf8; border-radius: 6px;
+    padding: 6px 12px; font-size: 13px; font-weight: bold;
+    text-decoration: none; font-family: sans-serif;
+    cursor: pointer; backdrop-filter: blur(4px);
+    transition: 0.15s;
+  }
+  .back-btn:hover { background: #38bdf8; color: #050709; }
+  #overlay {
+    position: fixed; inset: 0; z-index: 40;
+    background: radial-gradient(circle at center, rgba(12, 18, 28, 0.92), rgba(3, 5, 8, 0.98));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; text-align: center; cursor: default;
+  }
+  .panel {
+    max-width: 620px; width: 100%;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    background: rgba(10, 15, 24, 0.9);
+    padding: 24px; border-radius: 10px;
+    box-shadow: 0 0 35px rgba(0, 0, 0, 0.8);
+  }
+  h1 { font-size: 24px; color: #38bdf8; letter-spacing: 1px; margin-bottom: 8px; }
+  .sub { font-size: 13px; color: #94a3b8; margin-bottom: 16px; }
+  .story {
+    text-align: left; font-size: 13px; line-height: 1.5;
+    background: rgba(2, 6, 12, 0.7); padding: 12px;
+    border-left: 3px solid #ef4444; margin-bottom: 16px; color: #cbd5e1;
+  }
+  .controls-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    text-align: left; font-size: 12px; margin-bottom: 20px;
+    background: rgba(15, 23, 42, 0.6); padding: 12px; border-radius: 6px;
+  }
+  .controls-grid span { color: #38bdf8; font-weight: bold; }
+  .start-btn {
+    background: #ef4444; color: #fff; border: none;
+    padding: 12px 28px; font-size: 16px; font-weight: bold;
+    border-radius: 6px; cursor: pointer; letter-spacing: 1px;
+    font-family: 'Courier New', monospace;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.5);
+  }
+  .start-btn:hover { background: #dc2626; transform: scale(1.03); }
+  #mobileControls {
+    position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 30;
+    display: none; justify-content: space-between; pointer-events: none;
+  }
+  .m-group { display: flex; gap: 8px; pointer-events: auto; }
+  .m-btn {
+    width: 48px; height: 48px; border-radius: 8px;
+    background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.5);
+    color: #fff; font-weight: bold; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  @media (pointer: coarse) {
+    #mobileControls { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<a href="../index.html" class="back-btn">← В Vibe Games</a>
+<canvas id="gameCanvas"></canvas>
+
+<div id="mobileControls">
+  <div class="m-group">
+    <button class="m-btn" id="mLeft">◀</button>
+    <button class="m-btn" id="mUp">▲</button>
+    <button class="m-btn" id="mDown">▼</button>
+    <button class="m-btn" id="mRight">▶</button>
+  </div>
+  <div class="m-group">
+    <button class="m-btn" id="mFlash">🔦</button>
+    <button class="m-btn" id="mSwap">1/2</button>
+    <button class="m-btn" id="mReload">R</button>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="panel">
+    <h1>BODYCAM // AXON-09</h1>
+    <div class="sub">ПРОТОКОЛ ЗАЧИСТКИ • СЕРВЕРНЫЙ КОМПЛЕКС «ВЕКТОР»</div>
+    <div class="story">
+      <b>СВОДКА:</b> Внутренняя сеть здания взломана. Охранные андроиды перешли в боевой режим и заблокировали 3 этажа комплекса.<br><br>
+      <b>ЗАДАЧА:</b> Пройти с 1-го этажа через лифтовые шлюзы на 3-й этаж и уничтожить главный сервер взлома. В арсенале — <b>боевой пистолет 9мм</b> и <b>травматический шок-пистолет</b>.
+    </div>
+    <div class="controls-grid">
+      <div><span>Мышь:</span> прицел по экрану (не камера!)</div>
+      <div><span>ЛКМ / Пробел:</span> огонь</div>
+      <div><span>W / S:</span> шаг вперёд / назад</div>
+      <div><span>A / D:</span> поворот корпуса и камеры</div>
+      <div><span>1 / 2 / Колесо:</span> Пистолет / Травмат</div>
+      <div><span>R / F:</span> перезарядка / фонарик</div>
+    </div>
+    <button class="start-btn" id="startBtn">ВКЛЮЧИТЬ ЗАПИСЬ BODYCAM</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const startBtn = document.getElementById('startBtn');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+// Звуковой движок на Web Audio API
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playSound(type) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  if (type === 'pistol') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.start(now); osc.stop(now + 0.15);
+  } else if (type === 'traumatic') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.11);
+    gain.gain.setValueAtTime(0.26, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.start(now); osc.stop(now + 0.12);
+  } else if (type === 'empty') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(900, now);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    osc.start(now); osc.stop(now + 0.04);
+  } else if (type === 'reload') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.setValueAtTime(480, now + 0.08);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.start(now); osc.stop(now + 0.16);
+  } else if (type === 'hitMetal') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(640, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.start(now); osc.stop(now + 0.09);
+  } else if (type === 'stun') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(1200, now);
+    osc.frequency.linearRampToValueAtTime(300, now + 0.25);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.start(now); osc.stop(now + 0.26);
+  } else if (type === 'hurt') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.linearRampToValueAtTime(55, now + 0.22);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+    osc.start(now); osc.stop(now + 0.23);
+  } else if (type === 'pickup') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.setValueAtTime(780, now + 0.07);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.start(now); osc.stop(now + 0.15);
+  }
+}
+
+// Карты 3 этажей (1 = бетон, 2 = серверная стойка, 3 = дверь-лифт на след. этаж, 4 = главный сервер)
+const FLOORS = [
+  {
+    name: "ЭТАЖ 01 // ХОЛЛ И ОХРАНА",
+    map: [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,1,0,0,0,0,0,1,0,0,1],
+      [1,0,0,0,1,0,2,0,2,0,0,0,0,1],
+      [1,0,0,0,0,0,0,0,0,0,1,0,0,1],
+      [1,1,0,1,1,1,0,1,1,1,1,0,1,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,2,0,1,0,0,2,0,1,0,0,0,1],
+      [1,0,0,0,1,0,0,0,0,1,0,0,3,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ],
+    start: { x: 1.8, y: 1.8, angle: 0.2 },
+    bots: [
+      { x: 6.5, y: 1.8, type: 'guard' },
+      { x: 8.5, y: 5.5, type: 'guard' },
+      { x: 11.5, y: 2.5, type: 'heavy' },
+      { x: 11.2, y: 6.8, type: 'guard' }
+    ],
+    items: [
+      { x: 2.5, y: 6.5, kind: 'ammo' },
+      { x: 8.5, y: 1.5, kind: 'med' }
+    ]
+  },
+  {
+    name: "ЭТАЖ 02 // ЛАБОРАТОРИЯ ИИ",
+    map: [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,0,1,0,0,0,1,0,0,0,0,1],
+      [1,0,2,2,0,1,0,2,0,0,0,2,2,0,1],
+      [1,0,0,0,0,0,0,0,0,1,0,0,0,0,1],
+      [1,1,1,0,1,1,1,0,1,1,1,0,1,1,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,2,0,1,0,2,0,2,0,1,0,2,0,1],
+      [1,0,0,0,1,0,0,0,0,0,1,0,0,3,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ],
+    start: { x: 1.6, y: 1.6, angle: 0 },
+    bots: [
+      { x: 7.5, y: 1.6, type: 'scout' },
+      { x: 12.5, y: 1.8, type: 'heavy' },
+      { x: 5.5, y: 5.5, type: 'guard' },
+      { x: 10.5, y: 5.5, type: 'scout' },
+      { x: 12.2, y: 6.8, type: 'heavy' }
+    ],
+    items: [
+      { x: 1.6, y: 7.2, kind: 'ammo' },
+      { x: 7.5, y: 7.2, kind: 'med' },
+      { x: 13.2, y: 1.6, kind: 'ammo' }
+    ]
+  },
+  {
+    name: "ЭТАЖ 03 // ЯДРО СЕРВЕРА",
+    map: [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,0,0,1,0,0,0,0,0,0,0,1],
+      [1,0,2,0,2,0,0,0,2,0,2,0,4,0,1],
+      [1,0,0,0,0,0,1,0,0,0,0,0,0,0,1],
+      [1,1,0,1,1,0,1,1,0,1,1,0,1,1,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,2,0,2,0,0,2,0,0,2,0,0,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ],
+    start: { x: 1.6, y: 7.2, angle: -0.5 },
+    bots: [
+      { x: 4.5, y: 5.5, type: 'scout' },
+      { x: 8.5, y: 6.5, type: 'heavy' },
+      { x: 4.5, y: 1.8, type: 'guard' },
+      { x: 9.5, y: 1.8, type: 'heavy' },
+      { x: 11.8, y: 2.5, type: 'heavy' }
+    ],
+    items: [
+      { x: 1.6, y: 1.6, kind: 'ammo' },
+      { x: 6.5, y: 7.2, kind: 'med' },
+      { x: 13.2, y: 7.2, kind: 'ammo' }
+    ]
+  }
+];
+
+let state = {
+  running: false,
+  gameOver: false,
+  victory: false,
+  floorIdx: 0,
+  map: [],
+  player: {
+    x: 1.8, y: 1.8, angle: 0,
+    hp: 100, maxHp: 100,
+    flashlight: true,
+    bob: 0,
+    recoil: 0,
+    flashTimer: 0,
+    hurtTimer: 0,
+    weapon: 'pistol', // 'pistol' | 'traumatic'
+    pistolMag: 12, pistolMaxMag: 12, pistolReserve: 36,
+    traumMag: 8, traumMaxMag: 8,
+    reloadTimer: 0
+  },
+  // Свободный прицел на экране (движение мыши двигает прицел, а не камеру)
+  aim: {
+    x: W * 0.5,
+    y: H * 0.5
+  },
+  bots: [],
+  items: [],
+  particles: [],
+  coreHp: 250,
+  coreMaxHp: 250,
+  statusMsg: "",
+  statusTimer: 0
+};
+
+function showStatus(text, time = 2.5) {
+  state.statusMsg = text;
+  state.statusTimer = time;
+}
+
+function loadFloor(idx) {
+  const f = FLOORS[idx];
+  state.floorIdx = idx;
+  state.map = f.map.map(row => [...row]);
+  state.player.x = f.start.x;
+  state.player.y = f.start.y;
+  state.player.angle = f.start.angle;
+  state.bots = f.bots.map((b, i) => ({
+    id: i,
+    x: b.x, y: b.y,
+    type: b.type,
+    hp: b.type === 'heavy' ? 110 : (b.type === 'scout' ? 45 : 70),
+    maxHp: b.type === 'heavy' ? 110 : (b.type === 'scout' ? 45 : 70),
+    stunTimer: 0,
+    hitFlash: 0,
+    shootCooldown: 1.2 + Math.random() * 1.2,
+    state: 'patrol',
+    dir: Math.random() * Math.PI * 2,
+    dead: false
+  }));
+  state.items = f.items.map(it => ({ ...it, taken: false }));
+  state.particles = [];
+  if (idx === 2) state.coreHp = 250;
+  showStatus(`СЕКТОР ЗАГРУЖЕН: ${f.name}`, 3.0);
+}
+
+function startGame() {
+  initAudio();
+  overlay.style.display = 'none';
+  state.running = true;
+  state.gameOver = false;
+  state.victory = false;
+  state.player.hp = 100;
+  state.player.weapon = 'pistol';
+  state.player.pistolMag = 12;
+  state.player.pistolReserve = 36;
+  state.player.traumMag = 8;
+  state.player.reloadTimer = 0;
+  state.aim.x = W * 0.5;
+  state.aim.y = H * 0.5;
+  loadFloor(0);
+}
+
+startBtn.addEventListener('click', startGame);
+
+// Управление мышью (только прицел по экрану!)
+window.addEventListener('mousemove', (e) => {
+  state.aim.x = Math.max(40, Math.min(W - 40, e.clientX));
+  state.aim.y = Math.max(40, Math.min(H - 40, e.clientY));
+});
+
+window.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 0) {
+    const t = e.touches[0];
+    state.aim.x = Math.max(40, Math.min(W - 40, t.clientX));
+    state.aim.y = Math.max(40, Math.min(H - 40, t.clientY));
+  }
+}, { passive: true });
+
+window.addEventListener('touchstart', (e) => {
+  if (!state.running) return;
+  if (e.target.classList.contains('m-btn') || e.target.classList.contains('back-btn')) return;
+  const t = e.touches[0];
+  state.aim.x = Math.max(40, Math.min(W - 40, t.clientX));
+  state.aim.y = Math.max(40, Math.min(H - 40, t.clientY));
+  shoot();
+}, { passive: true });
+
+window.addEventListener('mousedown', (e) => {
+  if (!state.running) return;
+  if (state.gameOver || state.victory) {
+    startGame();
+    return;
+  }
+  if (e.button === 0) shoot();
+});
+
+window.addEventListener('wheel', (e) => {
+  if (!state.running) return;
+  swapWeapon();
+});
+
+const keys = {};
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (!state.running) return;
+  if (e.code === 'Digit1') switchWeapon('pistol');
+  if (e.code === 'Digit2') switchWeapon('traumatic');
+  if (e.code === 'KeyQ') swapWeapon();
+  if (e.code === 'KeyR') triggerReload();
+  if (e.code === 'KeyF') {
+    state.player.flashlight = !state.player.flashlight;
+    playSound('empty');
+  }
+  if (e.code === 'Space') {
+    if (state.gameOver || state.victory) startGame();
+    else shoot();
+  }
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+// Мобильные кнопки
+function bindMobile(id, code, action) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (code) keys[code] = true;
+    if (action) action();
+  });
+  el.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    if (code) keys[code] = false;
+  });
+}
+bindMobile('mLeft', 'KeyA');
+bindMobile('mRight', 'KeyD');
+bindMobile('mUp', 'KeyW');
+bindMobile('mDown', 'KeyS');
+bindMobile('mFlash', null, () => { state.player.flashlight = !state.player.flashlight; });
+bindMobile('mSwap', null, swapWeapon);
+bindMobile('mReload', null, triggerReload);
+
+function switchWeapon(w) {
+  if (state.player.weapon === w) return;
+  state.player.weapon = w;
+  state.player.reloadTimer = 0;
+  playSound('empty');
+  showStatus(w === 'pistol' ? "ОРУЖИЕ: БОЕВОЙ ПИСТОЛЕТ 9ММ" : "ОРУЖИЕ: ТРАВМАТ (ШОК-ИМПУЛЬС)", 1.5);
+}
+function swapWeapon() {
+  switchWeapon(state.player.weapon === 'pistol' ? 'traumatic' : 'pistol');
+}
+
+function triggerReload() {
+  const p = state.player;
+  if (p.reloadTimer > 0) return;
+  if (p.weapon === 'pistol') {
+    if (p.pistolMag >= p.pistolMaxMag || p.pistolReserve <= 0) return;
+    p.reloadTimer = 1.1;
+    playSound('reload');
+    showStatus("ПЕРЕЗАРЯДКА 9ММ...", 1.1);
+  } else {
+    if (p.traumMag >= p.traumMaxMag) return;
+    p.reloadTimer = 1.0;
+    playSound('reload');
+    showStatus("ПОДЗАРЯДКА ТРАВМАТА...", 1.0);
+  }
+}
+
+function spawnSparks(x, y, color, count = 10) {
+  for (let i = 0; i < count; i++) {
+    state.particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 180,
+      vy: (Math.random() - 0.5) * 180 - 40,
+      life: 0.25 + Math.random() * 0.25,
+      color,
+      size: 2 + Math.random() * 3
+    });
+  }
+}
+
+// Хитбоксы на экране для точного попадания прицелом
+let screenTargets = [];
+
+function shoot() {
+  const p = state.player;
+  if (p.reloadTimer > 0) return;
+
+  if (p.weapon === 'pistol') {
+    if (p.pistolMag <= 0) {
+      playSound('empty');
+      showStatus("НЕТ ПАТРОНОВ! НАЖМИТЕ [R] ИЛИ ПЕРЕКЛЮЧИТЕСЬ НА ТРАВМАТ [2]", 1.6);
+      return;
+    }
+    p.pistolMag--;
+    p.recoil = 18;
+    p.flashTimer = 0.06;
+    playSound('pistol');
+  } else {
+    if (p.traumMag <= 0) {
+      playSound('empty');
+      showStatus("ЗАРЯД ТРАВМАТА ИСЧЕРПАН! НАЖМИТЕ [R]", 1.5);
+      return;
+    }
+    p.traumMag--;
+    p.recoil = 11;
+    p.flashTimer = 0.05;
+    playSound('traumatic');
+  }
+
+  // Лёгкий разброс прицела при отдаче
+  const aimX = state.aim.x + (Math.random() - 0.5) * 6;
+  const aimY = state.aim.y + (Math.random() - 0.5) * 6;
+  spawnSparks(aimX, aimY, p.weapon === 'pistol' ? '#fbbf24' : '#38bdf8', 6);
+
+  // Проверяем попадание по отсортированным по глубине целям
+  for (let i = 0; i < screenTargets.length; i++) {
+    const t = screenTargets[i];
+    if (aimX >= t.x1 && aimX <= t.x2 && aimY >= t.y1 && aimY <= t.y2) {
+      if (t.kind === 'bot') {
+        const bot = t.ref;
+        const isHeadshot = aimY <= t.y1 + (t.y2 - t.y1) * 0.28;
+        bot.hitFlash = 0.14;
+        bot.state = 'chase';
+
+        if (p.weapon === 'pistol') {
+          let dmg = isHeadshot ? 55 : 28;
+          if (bot.type === 'heavy' && !isHeadshot) dmg = 16; // Броня поглощает часть урона
+          bot.hp -= dmg;
+          playSound('hitMetal');
+          spawnSparks(aimX, aimY, isHeadshot ? '#ef4444' : '#f59e0b', 14);
+          if (isHeadshot) showStatus("КРИТИЧЕСКОЕ ПОПАДАНИЕ В ВИЗОР!", 1.0);
+        } else {
+          // Травмат: слабый урон, но сильное оглушение и отбрасывание
+          const dmg = isHeadshot ? 18 : 6;
+          bot.hp -= dmg;
+          bot.stunTimer = isHeadshot ? 3.2 : 2.1;
+          const pushAngle = Math.atan2(bot.y - p.y, bot.x - p.x);
+          const nx = bot.x + Math.cos(pushAngle) * 0.35;
+          const ny = bot.y + Math.sin(pushAngle) * 0.35;
+          if (!isWall(nx, bot.y)) bot.x = nx;
+          if (!isWall(bot.x, ny)) bot.y = ny;
+          playSound('stun');
+          spawnSparks(aimX, aimY, '#38bdf8', 16);
+          showStatus(isHeadshot ? "СЕНСОРЫ РОБОТА ЗАКОРОТИЛО!" : "РОБОТ ОГЛУШЁН ТРАВМАТОМ!", 1.2);
+        }
+
+        if (bot.hp <= 0) {
+          bot.dead = true;
+          spawnSparks(aimX, aimY, '#ef4444', 26);
+          showStatus("АНДРОИД НЕЙТРАЛИЗОВАН", 1.3);
+        }
+      } else if (t.kind === 'core') {
+        const dmg = p.weapon === 'pistol' ? 35 : 12;
+        state.coreHp -= dmg;
+        playSound('hitMetal');
+        spawnSparks(aimX, aimY, '#ef4444', 18);
+        if (state.coreHp <= 0) {
+          state.victory = true;
+          showStatus("ГЛАВНЫЙ СЕРВЕР УНИЧТОЖЕН! СЕКТОР ОСВОБОЖДЁН!", 5.0);
+        }
+      }
+      break;
+    }
+  }
+}
+
+function isWall(x, y) {
+  const gx = Math.floor(x);
+  const gy = Math.floor(y);
+  if (gy < 0 || gy >= state.map.length || gx < 0 || gx >= state.map[0].length) return true;
+  const cell = state.map[gy][gx];
+  return cell === 1 || cell === 2;
+}
+
+function hasLineOfSight(x1, y1, x2, y2) {
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const steps = Math.ceil(dist * 6);
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (isWall(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+  }
+  return true;
+}
+
+function update(dt) {
+  if (!state.running || state.gameOver || state.victory) return;
+
+  const p = state.player;
+  if (state.statusTimer > 0) state.statusTimer -= dt;
+  if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 65);
+  if (p.flashTimer > 0) p.flashTimer -= dt;
+  if (p.hurtTimer > 0) p.hurtTimer -= dt;
+
+  // Перезарядка
+  if (p.reloadTimer > 0) {
+    p.reloadTimer -= dt;
+    if (p.reloadTimer <= 0) {
+      p.reloadTimer = 0;
+      if (p.weapon === 'pistol') {
+        const need = p.pistolMaxMag - p.pistolMag;
+        const take = Math.min(need, p.pistolReserve);
+        p.pistolMag += take;
+        p.pistolReserve -= take;
+      } else {
+        p.traumMag = p.traumMaxMag;
+      }
+    }
+  }
+
+  // Поворот корпуса клавишами A / D или стрелками
+  const turnSpeed = 2.2;
+  if (keys['KeyA'] || keys['ArrowLeft']) p.angle -= turnSpeed * dt;
+  if (keys['KeyD'] || keys['ArrowRight']) p.angle += turnSpeed * dt;
+
+  // Шаг вперёд / назад клавишами W / S
+  let moveSpeed = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) moveSpeed = 2.7;
+  if (keys['KeyS'] || keys['ArrowDown']) moveSpeed = -2.0;
+
+  if (moveSpeed !== 0) {
+    const nx = p.x + Math.cos(p.angle) * moveSpeed * dt;
+    const ny = p.y + Math.sin(p.angle) * moveSpeed * dt;
+    if (!isWall(nx, p.y)) p.x = nx;
+    if (!isWall(p.x, ny)) p.y = ny;
+    p.bob += dt * 10;
+  } else {
+    p.bob += dt * 1.8; // Лёгкое дыхание
+  }
+
+  // Проверка лифта (клетка 3)
+  const gx = Math.floor(p.x);
+  const gy = Math.floor(p.y);
+  if (state.map[gy] && state.map[gy][gx] === 3) {
+    const alive = state.bots.filter(b => !b.dead).length;
+    if (alive > 0) {
+      showStatus(`ШЛЮЗ ЗАБЛОКИРОВАН! ОСТАЛОСЬ РОБОТОВ: ${alive}`, 1.2);
+    } else if (state.floorIdx < FLOORS.length - 1) {
+      playSound('pickup');
+      loadFloor(state.floorIdx + 1);
+    }
+  }
+
+  // Подбор предметов
+  state.items.forEach(it => {
+    if (it.taken) return;
+    if (Math.hypot(p.x - it.x, p.y - it.y) < 0.7) {
+      it.taken = true;
+      playSound('pickup');
+      if (it.kind === 'ammo') {
+        p.pistolReserve += 18;
+        showStatus("ПОДОБРАНЫ ПАТРОНЫ 9ММ (+18)", 2.0);
+      } else {
+        p.hp = Math.min(p.maxHp, p.hp + 40);
+        showStatus("ПРИМЕНЁН МЕДПАКЕТ (+40 HP)", 2.0);
+      }
+    }
+  });
+
+  // ИИ взломанных роботов
+  state.bots.forEach(bot => {
+    if (bot.dead) return;
+    if (bot.hitFlash > 0) bot.hitFlash -= dt;
+    if (bot.stunTimer > 0) {
+      bot.stunTimer -= dt;
+      return;
+    }
+
+    const dist = Math.hypot(p.x - bot.x, p.y - bot.y);
+    const canSee = dist < 8.5 && hasLineOfSight(bot.x, bot.y, p.x, p.y);
+
+    if (canSee) {
+      bot.state = 'chase';
+      const toPlayer = Math.atan2(p.y - bot.y, p.x - bot.x);
+      const speed = bot.type === 'scout' ? 1.8 : (bot.type === 'heavy' ? 0.95 : 1.3);
+      if (dist > 1.8) {
+        const bx = bot.x + Math.cos(toPlayer) * speed * dt;
+        const by = bot.y + Math.sin(toPlayer) * speed * dt;
+        if (!isWall(bx, bot.y)) bot.x = bx;
+        if (!isWall(bot.x, by)) bot.y = by;
+      }
+
+      bot.shootCooldown -= dt;
+      if (bot.shootCooldown <= 0) {
+        bot.shootCooldown = bot.type === 'heavy' ? 1.4 : 1.8;
+        playSound('hurt');
+        p.hp -= bot.type === 'heavy' ? 16 : 10;
+        p.hurtTimer = 0.25;
+        showStatus("ВНИМАНИЕ: ПОЛУЧЕН УРОН ОТ РОБОТА!", 1.2);
+        if (p.hp <= 0) {
+          p.hp = 0;
+          state.gameOver = true;
+        }
+      }
+    } else {
+      // Патрулирование
+      const bx = bot.x + Math.cos(bot.dir) * 0.7 * dt;
+      const by = bot.y + Math.sin(bot.dir) * 0.7 * dt;
+      if (isWall(bx, by)) {
+        bot.dir += Math.PI * 0.65;
+      } else {
+        bot.x = bx;
+        bot.y = by;
+      }
+    }
+  });
+
+  // Обновление частиц
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const pt = state.particles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.life -= dt;
+    if (pt.life <= 0) state.particles.splice(i, 1);
+  }
+}
+
+function render() {
+  const p = state.player;
+  const FOV = Math.PI / 2.7; // Широкий угол объектива Bodycam (~66°)
+  const numRays = Math.floor(W / 3);
+  const stripWidth = W / numRays;
+  const bobOffsetY = Math.sin(p.bob) * 9;
+  const bobOffsetX = Math.cos(p.bob * 0.5) * 6;
+  const horizon = H * 0.5 + bobOffsetY;
+
+  // Потолок и пол
+  const ceilGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+  ceilGrad.addColorStop(0, '#040608');
+  ceilGrad.addColorStop(1, '#111827');
+  ctx.fillStyle = ceilGrad;
+  ctx.fillRect(0, 0, W, horizon);
+
+  const floorGrad = ctx.createLinearGradient(0, horizon, 0, H);
+  floorGrad.addColorStop(0, '#0f172a');
+  floorGrad.addColorStop(1, '#1e293b');
+  ctx.fillStyle = floorGrad;
+  ctx.fillRect(0, horizon, W, H - horizon);
+
+  // Z-буфер для спрайтов роботов и предметов
+  const zBuffer = new Array(numRays).fill(100);
+
+  // Рейкастинг стен
+  for (let i = 0; i < numRays; i++) {
+    const rayAngle = (p.angle - FOV / 2) + (i / numRays) * FOV;
+    const sin = Math.sin(rayAngle);
+    const cos = Math.cos(rayAngle);
+
+    let dist = 0;
+    let hit = false;
+    let wallType = 1;
+    let side = 0;
+
+    while (!hit && dist < 18) {
+      dist += 0.03;
+      const rx = p.x + cos * dist;
+      const ry = p.y + sin * dist;
+      const gx = Math.floor(rx);
+      const gy = Math.floor(ry);
+
+      if (gy < 0 || gy >= state.map.length || gx < 0 || gx >= state.map[0].length) {
+        hit = true;
+        dist = 18;
+      } else if (state.map[gy][gx] > 0) {
+        hit = true;
+        wallType = state.map[gy][gx];
+        const fx = rx - gx;
+        const fy = ry - gy;
+        side = (Math.min(fx, 1 - fx) < Math.min(fy, 1 - fy)) ? 1 : 0;
+      }
+    }
+
+    const perpDist = dist * Math.cos(rayAngle - p.angle);
+    zBuffer[i] = perpDist;
+
+    const wallH = (H / perpDist) * 0.92;
+    const top = horizon - wallH * 0.5;
+
+    // Освещение (фонарик подсвечивает центр кадра)
+    const screenNorm = Math.abs((i / numRays) - 0.5) * 2;
+    const flashBoost = p.flashlight ? Math.max(0, 1 - screenNorm * 1.1) * 0.55 : 0;
+    let shade = Math.max(0.08, Math.min(1, (1.4 / (perpDist * 0.55 + 0.6)) + flashBoost));
+    if (side === 1) shade *= 0.78;
+
+    let r = 70, g = 85, b = 105;
+    if (wallType === 2) { r = 30; g = 65; b = 110; } // Серверные шкафы
+    if (wallType === 3) { r = 16; g = 185; b = 129; } // Лифтовой шлюз
+
+    ctx.fillStyle = `rgb(${Math.floor(r * shade)},${Math.floor(g * shade)},${Math.floor(b * shade)})`;
+    ctx.fillRect(i * stripWidth, top, stripWidth + 1, wallH);
+
+    // Неоновые индикаторы на серверных шкафах
+    if (wallType === 2 && i % 4 === 0 && perpDist < 9) {
+      ctx.fillStyle = `rgba(56, 189, 248, ${shade * 0.8})`;
+      ctx.fillRect(i * stripWidth, top + wallH * 0.35, stripWidth, 3);
+      ctx.fillStyle = `rgba(239, 68, 68, ${shade * 0.8})`;
+      ctx.fillRect(i * stripWidth, top + wallH * 0.55, stripWidth, 3);
+    }
+  }
+
+  // Сбор спрайтов (роботы, предметы, главный сервер)
+  const sprites = [];
+  state.bots.forEach(bot => {
+    if (!bot.dead) {
+      sprites.push({
+        x: bot.x, y: bot.y,
+        dist: Math.hypot(bot.x - p.x, bot.y - p.y),
+        kind: 'bot', ref: bot
+      });
+    }
+  });
+  state.items.forEach(it => {
+    if (!it.taken) {
+      sprites.push({
+        x: it.x, y: it.y,
+        dist: Math.hypot(it.x - p.x, it.y - p.y),
+        kind: 'item', ref: it
+      });
+    }
+  });
+  if (state.floorIdx === 2 && state.coreHp > 0) {
+    sprites.push({
+      x: 12.5, y: 2.5,
+      dist: Math.hypot(12.5 - p.x, 2.5 - p.y),
+      kind: 'core', ref: null
+    });
+  }
+
+  // Сортировка от дальних к ближним
+  sprites.sort((a, b) => b.dist - a.dist);
+  screenTargets = [];
+
+  sprites.forEach(sp => {
+    const dx = sp.x - p.x;
+    const dy = sp.y - p.y;
+    let spriteAngle = Math.atan2(dy, dx) - p.angle;
+    while (spriteAngle < -Math.PI) spriteAngle += Math.PI * 2;
+    while (spriteAngle > Math.PI) spriteAngle -= Math.PI * 2;
+
+    if (Math.abs(spriteAngle) > FOV * 0.75) return;
+
+    const screenX = (0.5 + spriteAngle / FOV) * W;
+    const perpDist = sp.dist * Math.cos(spriteAngle);
+    if (perpDist < 0.25) return;
+
+    const rayIdx = Math.floor(screenX / stripWidth);
+    if (rayIdx >= 0 && rayIdx < numRays && zBuffer[rayIdx] < perpDist) return;
+
+    const size = (H / perpDist) * 0.85;
+    const top = horizon - size * 0.45;
+
+    if (sp.kind === 'bot') {
+      const bot = sp.ref;
+      const bw = size * 0.46;
+      const bh = size * 0.88;
+      const bx = screenX - bw * 0.5;
+      const by = top;
+
+      // Корпус андроида
+      ctx.fillStyle = bot.hitFlash > 0 ? '#ffffff' : (bot.type === 'heavy' ? '#334155' : '#475569');
+      ctx.fillRect(bx + bw * 0.15, by + bh * 0.26, bw * 0.7, bh * 0.48);
+
+      // Бронепластины
+      ctx.strokeStyle = bot.stunTimer > 0 ? '#38bdf8' : '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx + bw * 0.15, by + bh * 0.26, bw * 0.7, bh * 0.48);
+
+      // Ноги и руки
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(bx + bw * 0.22, by + bh * 0.74, bw * 0.2, bh * 0.26);
+      ctx.fillRect(bx + bw * 0.58, by + bh * 0.74, bw * 0.2, bh * 0.26);
+      ctx.fillRect(bx, by + bh * 0.28, bw * 0.14, bh * 0.36);
+      ctx.fillRect(bx + bw * 0.86, by + bh * 0.28, bw * 0.14, bh * 0.36);
+
+      // Голова и светящийся визор
+      ctx.fillStyle = bot.hitFlash > 0 ? '#ffffff' : '#1e293b';
+      ctx.fillRect(bx + bw * 0.28, by + bh * 0.04, bw * 0.44, bh * 0.2);
+      ctx.fillStyle = bot.stunTimer > 0 ? '#38bdf8' : '#ef4444';
+      ctx.fillRect(bx + bw * 0.32, by + bh * 0.1, bw * 0.36, bh * 0.06);
+
+      // Эффект искр оглушения от травмата
+      if (bot.stunTimer > 0) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(bx, by + Math.random() * bh);
+        ctx.lineTo(bx + bw, by + Math.random() * bh);
+        ctx.stroke();
+      }
+
+      // Полоска HP
+      const hpRatio = Math.max(0, bot.hp / bot.maxHp);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(bx, by - 10, bw, 4);
+      ctx.fillStyle = bot.stunTimer > 0 ? '#38bdf8' : '#ef4444';
+      ctx.fillRect(bx, by - 10, bw * hpRatio, 4);
+
+      screenTargets.unshift({
+        kind: 'bot', ref: bot,
+        x1: bx, y1: by, x2: bx + bw, y2: by + bh
+      });
+    } else if (sp.kind === 'item') {
+      const it = sp.ref;
+      const iw = size * 0.28;
+      const ih = size * 0.22;
+      const ix = screenX - iw * 0.5;
+      const iy = horizon + size * 0.22;
+      ctx.fillStyle = it.kind === 'ammo' ? '#f59e0b' : '#10b981';
+      ctx.fillRect(ix, iy, iw, ih);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `bold ${Math.max(10, Math.floor(ih * 0.6))}px monospace`;
+      ctx.fillText(it.kind === 'ammo' ? '9MM' : '+HP', ix + 4, iy + ih * 0.7);
+    } else if (sp.kind === 'core') {
+      const cw = size * 0.75;
+      const ch = size * 0.9;
+      const cx = screenX - cw * 0.5;
+      const cy = top;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(cx, cy, cw, ch);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(cx, cy, cw, ch);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(cx + cw * 0.2, cy + ch * 0.25, cw * 0.6, ch * 0.45);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(`ЯДРО: ${state.coreHp}`, cx + 6, cy - 8);
+
+      screenTargets.unshift({
+        kind: 'core', ref: null,
+        x1: cx, y1: cy, x2: cx + cw, y2: cy + ch
+      });
+    }
+  });
+
+  // 3D-модель оружия от первого лица, следящая за прицелом мыши!
+  drawWeaponAndLaser(bobOffsetX, bobOffsetY);
+
+  // Частицы искр
+  state.particles.forEach(pt => {
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+  });
+
+  // Эффект нательной камеры (Bodycam Fisheye Vignette + Scanlines + HUD)
+  drawBodycamHUD();
+}
+
+function drawWeaponAndLaser(bobX, bobY) {
+  const p = state.player;
+  const aimX = state.aim.x;
+  const aimY = state.aim.y;
+
+  // Рука и пистолет в правом нижнем углу поворачиваются вслед за прицелом
+  const baseX = W * 0.68 + bobX + (aimX - W * 0.5) * 0.25;
+  const baseY = H * 0.96 + bobY + (aimY - H * 0.5) * 0.12 + p.recoil;
+
+  const angle = Math.atan2(aimY - baseY, aimX - baseX);
+  const muzzleX = baseX + Math.cos(angle) * 125;
+  const muzzleY = baseY + Math.sin(angle) * 125;
+
+  // Лазерный целеуказатель от ствола прямо в точку прицела
+  ctx.save();
+  ctx.strokeStyle = p.weapon === 'pistol' ? 'rgba(239, 68, 68, 0.38)' : 'rgba(56, 189, 248, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(muzzleX, muzzleY);
+  ctx.lineTo(aimX, aimY);
+  ctx.stroke();
+
+  // Вспышка выстрела
+  if (p.flashTimer > 0) {
+    ctx.fillStyle = p.weapon === 'pistol' ? 'rgba(251, 191, 36, 0.85)' : 'rgba(56, 189, 248, 0.9)';
+    ctx.beginPath();
+    ctx.arc(muzzleX, muzzleY, 22, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Силуэт пистолета
+  ctx.translate(baseX, baseY);
+  ctx.rotate(angle);
+
+  // Тактическая перчатка
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(-20, -14, 55, 34);
+
+  // Затвор пистолета (боевой — тёмно-серый, травмат — с сине-оранжевой маркировкой)
+  ctx.fillStyle = p.weapon === 'pistol' ? '#334155' : '#0284c7';
+  ctx.fillRect(20, -18, 105, 22);
+  ctx.fillStyle = p.weapon === 'pistol' ? '#64748b' : '#f97316';
+  ctx.fillRect(25, -16, 95, 6);
+  ctx.restore();
+
+  // Прицел на экране (перемещается мышкой!)
+  const cColor = p.weapon === 'pistol' ? '#ef4444' : '#38bdf8';
+  ctx.strokeStyle = cColor;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(aimX, aimY, 14 + p.recoil * 0.4, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = cColor;
+  ctx.beginPath();
+  ctx.arc(aimX, aimY, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawBodycamHUD() {
+  const p = state.player;
+
+  // Красная вспышка при ранении
+  if (p.hurtTimer > 0) {
+    ctx.fillStyle = `rgba(220, 38, 38, ${p.hurtTimer * 1.4})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Тёмная виньетка широкоугольного объектива Bodycam
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, H * 0.34, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(0.82, 'rgba(0,0,0,0.45)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.92)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  // Сканлайны видеозаписи
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+  for (let y = 0; y < H; y += 4) {
+    ctx.fillRect(0, y, W, 1);
+  }
+
+  // Верхний правый штамп AXON BODY 3
+  const now = new Date();
+  const timeStr = now.toTimeString().split(' ')[0];
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 14px Courier New, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(`2026-11-28  ${timeStr} MSK`, W - 20, 28);
+  ctx.fillText(`AXON BODY 3 // CAM-09`, W - 20, 46);
+
+  // Мигающая точка REC
+  if (Math.floor(Date.now() / 500) % 2 === 0) {
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(W - 210, 23, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ef4444';
+  ctx.fillText('REC', W - 175, 28);
+
+  // Нижний HUD: здоровье, этаж и боезапас
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 13px Courier New, monospace';
+  ctx.fillText(FLOORS[state.floorIdx].name, 20, H - 62);
+
+  const aliveBots = state.bots.filter(b => !b.dead).length;
+  ctx.fillStyle = aliveBots > 0 ? '#f59e0b' : '#10b981';
+  ctx.fillText(aliveBots > 0 ? `УГРОЗЫ В СЕКТОРЕ: ${aliveBots}` : `СЕКТОР ЧИСТ — ИДИТЕ К ЗЕЛЁНОМУ ШЛЮЗУ`, 20, H - 42);
+
+  ctx.fillStyle = p.hp > 35 ? '#10b981' : '#ef4444';
+  ctx.font = 'bold 18px Courier New, monospace';
+  ctx.fillText(`БРОНЯ / HP: ${p.hp}%`, 20, H - 18);
+
+  // Оружие и патроны справа внизу
+  ctx.textAlign = 'right';
+  if (p.weapon === 'pistol') {
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(`[1] ПИСТОЛЕТ 9ММ: ${p.pistolMag} / ${p.pistolReserve}`, W - 20, H - 38);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '13px Courier New, monospace';
+    ctx.fillText(`[2] ТРАВМАТ (ШОК): ${p.traumMag}/${p.traumMaxMag}`, W - 20, H - 18);
+  } else {
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(`[2] ТРАВМАТ (ШОК): ${p.traumMag} / ∞`, W - 20, H - 38);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '13px Courier New, monospace';
+    ctx.fillText(`[1] ПИСТОЛЕТ 9ММ: ${p.pistolMag}/${p.pistolReserve}`, W - 20, H - 18);
+  }
+
+  // Всплывающее сообщение по центру сверху
+  if (state.statusTimer > 0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.fillRect(W * 0.5 - 240, 62, 480, 28);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 13px Courier New, monospace';
+    ctx.fillText(state.statusMsg, W * 0.5, 80);
+  }
+
+  // Экран поражения или победы
+  if (state.gameOver || state.victory) {
+    ctx.fillStyle = 'rgba(3, 5, 8, 0.86)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = state.victory ? '#10b981' : '#ef4444';
+    ctx.font = 'bold 30px Courier New, monospace';
+    ctx.fillText(state.victory ? 'МИССИЯ ВЫПОЛНЕНА' : 'СИГНАЛ КАМЕРЫ ПОТЕРЯН', W * 0.5, H * 0.45);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '16px Courier New, monospace';
+    ctx.fillText(
+      state.victory
+        ? 'Главный сервер взлома уничтожен. Все роботы отключены.'
+        : 'Оператор выведен из строя. Нажмите ЛКМ или ПРОБЕЛ для повтора.',
+      W * 0.5, H * 0.52
+    );
+  }
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

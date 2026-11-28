@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Windows XP Drum Kit — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: 'Tahoma', 'Trebuchet MS', Arial, sans-serif;
+    /* Классические обои Безмятежность (Bliss) */
+    background: linear-gradient(180deg,
+      #245edb 0%,
+      #4b8cf5 36%,
+      #89bbfc 58%,
+      #7ec845 59%,
+      #59a823 76%,
+      #3b7d11 100%
+    );
+    display: flex; flex-direction: column;
+  }
+
+  /* Облака на фоне */
+  .cloud {
+    position: fixed; background: rgba(255,255,255,0.82);
+    border-radius: 50px; filter: blur(2px); pointer-events: none; z-index: 0;
+  }
+  .c1 { width: 180px; height: 46px; top: 11%; left: 10%; }
+  .c1::before { content:''; position:absolute; width:80px; height:70px; background:rgba(255,255,255,0.88); border-radius:50%; top:-32px; left:28px; }
+  .c1::after { content:''; position:absolute; width:60px; height:52px; background:rgba(255,255,255,0.85); border-radius:50%; top:-20px; left:88px; }
+
+  .c2 { width: 220px; height: 50px; top: 18%; right: 12%; }
+  .c2::before { content:''; position:absolute; width:95px; height:80px; background:rgba(255,255,255,0.88); border-radius:50%; top:-38px; left:40px; }
+  .c2::after { content:''; position:absolute; width:70px; height:60px; background:rgba(255,255,255,0.85); border-radius:50%; top:-24px; left:115px; }
+
+  /* Верхняя панель портала + заголовок окна XP */
+  .top-nav {
+    position: relative; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px;
+    background: linear-gradient(180deg, #0997ff 0%, #0053ee 14%, #0050ee 86%, #06f 100%);
+    border-bottom: 2px solid #003399;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  .back-btn {
+    text-decoration: none;
+    color: #000; font-weight: bold; font-size: 13px;
+    background: linear-gradient(180deg, #ffffff 0%, #ece9d8 85%, #d6d2c2 100%);
+    border: 1px solid #003c74;
+    border-radius: 4px;
+    padding: 5px 12px;
+    box-shadow: inset 1px 1px 0 #fff, 1px 1px 2px rgba(0,0,0,0.4);
+    transition: transform 0.06s;
+  }
+  .back-btn:active { transform: translateY(1px); background: #dcd8c8; }
+
+  .win-title {
+    color: #fff; font-weight: bold; font-size: 15px;
+    text-shadow: 1px 1px 2px #001f66;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .xp-flag {
+    display: inline-grid; grid-template-columns: 1fr 1fr; gap: 2px;
+    width: 18px; height: 18px; transform: skewY(-6deg);
+  }
+  .xp-flag span:nth-child(1) { background: #f25022; border-radius: 1px; }
+  .xp-flag span:nth-child(2) { background: #7fba00; border-radius: 1px; }
+  .xp-flag span:nth-child(3) { background: #00a4ef; border-radius: 1px; }
+  .xp-flag span:nth-child(4) { background: #ffb900; border-radius: 1px; }
+
+  .top-controls { display: flex; gap: 8px; align-items: center; }
+  .xp-btn {
+    font-family: 'Tahoma', sans-serif; font-size: 12px; font-weight: bold;
+    color: #000; cursor: pointer;
+    background: linear-gradient(180deg, #ffffff 0%, #ece9d8 85%, #d6d2c2 100%);
+    border: 1px solid #003c74; border-radius: 4px;
+    padding: 5px 10px;
+    box-shadow: inset 1px 1px 0 #fff;
+  }
+  .xp-btn:hover { border-color: #e68b2c; box-shadow: inset 0 0 0 1px #ffc73c; }
+  .xp-btn:active { background: #dcd8c8; }
+  .xp-btn.active {
+    background: linear-gradient(180deg, #ffcf70 0%, #f59b1a 100%);
+    border-color: #7a3e00;
+  }
+
+  /* Основное окно программы Sound Recorder / XP Drum Studio */
+  .studio-wrap {
+    position: relative; z-index: 10;
+    flex: 1; display: flex; flex-direction: column;
+    max-width: 1120px; width: 96%; margin: 10px auto 44px auto;
+    background: #ece9d8;
+    border: 3px solid #0054e3;
+    border-radius: 8px 8px 4px 4px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    overflow: hidden;
+  }
+
+  /* Панель инструментов и визуализатор как в Windows Media Player / Звукозаписи */
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 8px 12px;
+    background: linear-gradient(180deg, #f6f5ee 0%, #e3dfc8 100%);
+    border-bottom: 1px solid #aca899;
+  }
+  .lcd-screen {
+    background: #071907; border: 2px inset #808080;
+    border-radius: 3px; padding: 4px 10px;
+    min-width: 240px; flex: 1; max-width: 420px;
+    display: flex; align-items: center; justify-content: space-between;
+    color: #39ff14; font-family: 'Courier New', monospace; font-size: 13px;
+  }
+  #waveCanvas { width: 130px; height: 26px; display: block; }
+
+  .beat-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .bpm-label { font-size: 12px; color: #222; font-weight: bold; }
+  input[type=range] { accent-color: #0054e3; cursor: pointer; width: 85px; }
+
+  /* Сцена с барабанами Windows XP */
+  .stage {
+    position: relative; flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    padding: 12px;
+    background: radial-gradient(circle at 50% 42%, #ffffff 0%, #dcd8c4 65%, #bfb99f 100%);
+    overflow: hidden;
+  }
+
+  /* Полоса шагов секвенсора */
+  .step-bar {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;
+    padding: 6px 12px; background: #dfd9c3; border-top: 1px solid #aca899;
+  }
+  .step-led {
+    height: 10px; border-radius: 2px;
+    background: #9e9a89; border: 1px solid #6e6b5e;
+  }
+  .step-led.on {
+    background: #39e600;
+    box-shadow: 0 0 8px #39e600;
+  }
+
+  /* Сетка барабанных пэдов-установок */
+  .kit-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 14px;
+    width: 100%; height: 100%; max-height: 460px;
+  }
+
+  /* Каждый барабан стилизован под круглый XP-барабан с ободом Luna Blue / Silver / Olive / Zune */
+  .drum-pad {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.05s ease, filter 0.05s ease;
+    box-shadow:
+      0 8px 16px rgba(0,0,0,0.32),
+      inset 0 3px 6px rgba(255,255,255,0.85),
+      inset 0 -6px 12px rgba(0,0,0,0.35);
+    border: 6px solid #0054e3;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #ece9d8 62%, #c9c3ad 100%);
+    padding: 8px;
+    text-align: center;
+  }
+
+  /* Фирменные расцветки барабанов в стиле тем Windows XP */
+  .drum-pad.luna-blue {
+    border-color: #0054e3;
+    background: radial-gradient(circle at 35% 30%, #eef6ff 0%, #b7d7ff 58%, #5b9bf8 100%);
+  }
+  .drum-pad.xp-green {
+    border-color: #2c8a1b;
+    background: radial-gradient(circle at 35% 30%, #f1ffe8 0%, #b9f095 58%, #5bbd2a 100%);
+  }
+  .drum-pad.xp-red {
+    border-color: #b81d13;
+    background: radial-gradient(circle at 35% 30%, #fff0ee 0%, #ffc2ba 58%, #e85342 100%);
+  }
+  .drum-pad.xp-yellow {
+    border-color: #c98500;
+    background: radial-gradient(circle at 35% 30%, #fffbe6 0%, #ffe680 58%, #f5b800 100%);
+  }
+  .drum-pad.xp-silver {
+    border-color: #6b7280;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e5e7eb 58%, #9ca3af 100%);
+  }
+  .drum-pad.xp-zune {
+    border-color: #1f2937;
+    background: radial-gradient(circle at 35% 30%, #fff3e6 0%, #ffbb78 58%, #e86c00 100%);
+  }
+
+  /* Болты крепления пластика как на настоящем барабане */
+  .drum-pad::before {
+    content: ''; position: absolute; inset: 4px;
+    border-radius: 50%;
+    border: 2px dashed rgba(0, 45, 130, 0.35);
+    pointer-events: none;
+  }
+
+  .drum-pad.hit {
+    transform: scale(0.92);
+    filter: brightness(1.16);
+    box-shadow: 0 0 24px #3b9eff, inset 0 0 14px rgba(255,255,255,0.95);
+  }
+
+  .pad-icon { font-size: 30px; line-height: 1.1; margin-bottom: 3px; filter: drop-shadow(1px 2px 2px rgba(0,0,0,0.25)); }
+  .pad-name { font-size: 13px; font-weight: bold; color: #002366; text-shadow: 0 1px 0 rgba(255,255,255,0.8); }
+  .pad-sub  { font-size: 11px; color: #333; margin-top: 1px; }
+  .pad-key  {
+    position: absolute; bottom: 8px;
+    background: #ece9d8; border: 1px solid #7f9db9;
+    border-radius: 3px; padding: 1px 6px;
+    font-size: 11px; font-weight: bold; color: #000;
+    box-shadow: 1px 1px 0 #fff;
+  }
+
+  /* Всплывающие ретро-окошки при ударе */
+  .pop-toast {
+    position: absolute; pointer-events: none; z-index: 30;
+    background: #ffffe1; border: 1px solid #000;
+    border-radius: 5px; padding: 4px 8px;
+    font-size: 11px; font-weight: bold; color: #000;
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.35);
+    animation: floatUp 0.65s ease-out forwards;
+    white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0%   { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
+    100% { opacity: 0; transform: translate(-50%, -44px) scale(1.05); }
+  }
+
+  /* Нижняя панель задач Windows XP */
+  .taskbar {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 34px; z-index: 40;
+    background: linear-gradient(180deg, #3168d5 0%, #4993e6 10%, #235bdb 25%, #1941a5 100%);
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid #59a4ff;
+  }
+  .start-btn {
+    height: 100%; padding: 0 16px 0 12px;
+    background: linear-gradient(180deg, #54b848 0%, #3a9c30 15%, #2f8726 85%, #1e6317 100%);
+    border: none; border-radius: 0 12px 12px 0;
+    color: #fff; font-weight: bold; font-style: italic; font-size: 15px;
+    text-shadow: 1px 1px 2px #0f3d0b;
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer;
+    box-shadow: inset 0 2px 2px rgba(255,255,255,0.5), 2px 0 5px rgba(0,0,0,0.4);
+  }
+  .start-btn:active { filter: brightness(0.92); }
+
+  .task-items { flex: 1; display: flex; align-items: center; gap: 6px; padding: 0 10px; overflow: hidden; }
+  .task-tab {
+    background: #1c50b8; border: 1px solid #10337d; border-radius: 3px;
+    color: #fff; font-size: 12px; padding: 4px 10px;
+    box-shadow: inset 1px 1px 2px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+  .tray {
+    height: 100%; padding: 0 12px;
+    background: linear-gradient(180deg, #1290e8 0%, #0d74c7 100%);
+    border-left: 1px solid #095296;
+    color: #fff; font-size: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  @media (max-width: 720px) {
+    .kit-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(4, 1fr); gap: 8px; }
+    .pad-icon { font-size: 22px; }
+    .pad-name { font-size: 11px; }
+    .pad-sub  { display: none; }
+    .pad-key  { bottom: 4px; font-size: 10px; padding: 0 4px; }
+  }
+</style>
+</head>
+<body>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+
+  <div class="top-nav">
+    <a class="back-btn" href="../index.html">← В Vibe Games</a>
+    <div class="win-title">
+      <div class="xp-flag"><span></span><span></span><span></span><span></span></div>
+      <span>XP Drum Studio 2002 — Барабаны Windows XP</span>
+    </div>
+    <div class="top-controls">
+      <button class="xp-btn" id="recBtn" onclick="toggleRecord()">● Запись</button>
+      <button class="xp-btn" id="playRecBtn" onclick="playRecording()">▶ Повтор</button>
+    </div>
+  </div>
+
+  <div class="studio-wrap">
+    <div class="toolbar">
+      <div class="lcd-screen">
+        <span id="statusText">ГОТОВ К ИГРЕ (КЛАВИШИ 1–8)</span>
+        <canvas id="waveCanvas" width="130" height="26"></canvas>
+      </div>
+      <div class="beat-box">
+        <button class="xp-btn" id="beatBtn" onclick="toggleAutoBeat()">🎵 XP-Бит: ВЫКЛ</button>
+        <button class="xp-btn" onclick="presetGroove()">⚡ Мелодия Ошибок</button>
+        <span class="bpm-label">Темп: <span id="bpmVal">128</span></span>
+        <input type="range" id="bpmRange" min="80" max="180" value="128" oninput="updateBpm(this.value)">
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="kit-grid" id="kitGrid"></div>
+    </div>
+
+    <div class="step-bar" id="stepBar">
+      <div class="step-led"></div><div class="step-led"></div><div class="step-led"></div><div class="step-led"></div>
+      <div class="step-led"></div><div class="step-led"></div><div class="step-led"></div><div class="step-led"></div>
+    </div>
+  </div>
+
+  <div class="taskbar">
+    <button class="start-btn" onclick="triggerStartStartup()">
+      <div class="xp-flag"><span></span><span></span><span></span><span></span></div>
+      <span>Пуск</span>
+    </button>
+    <div class="task-items">
+      <div class="task-tab">🥁 Барабанная установка Windows XP</div>
+      <div class="task-tab" id="comboTab">Ударов: 0</div>
+    </div>
+    <div class="tray">
+      <span>🔊 XP Audio</span>
+      <span id="clock">15:42</span>
+    </div>
+  </div>
+
+<script>
+const PADS = [
+  { id: 'kick',     key: '1', alt: 'Q', name: 'XP Kick',       sub: 'Бас + Выключение', icon: '🔵', theme: 'luna-blue',  toast: 'Завершение работы...' },
+  { id: 'error',    key: '2', alt: 'W', name: 'Critical Stop', sub: 'Snare Ошибка',     icon: '❌', theme: 'xp-red',     toast: 'Ошибка 0x0000007B!' },
+  { id: 'ding',     key: '3', alt: 'E', name: 'XP Ding!',      sub: 'Hi-Hat Динь',      icon: '🔔', theme: 'xp-yellow',  toast: 'Динь!' },
+  { id: 'balloon',  key: '4', alt: 'R', name: 'Всплывашка',    sub: 'Том Уведомление',  icon: '💬', theme: 'xp-green',   toast: 'Найдено новое оборудование' },
+  { id: 'recycle',  key: '5', alt: 'A', name: 'Корзина XP',    sub: 'Тарелка Очистки',  icon: '🗑️', theme: 'xp-silver',  toast: 'Корзина очищена!' },
+  { id: 'chord',    key: '6', alt: 'S', name: 'XP Chord',      sub: 'Синт-Аккорд',      icon: '🎹', theme: 'luna-blue',  toast: 'Windows XP Chord' },
+  { id: 'usb',      key: '7', alt: 'D', name: 'USB Втык',      sub: 'Перкуссия 2-ноты', icon: '🔌', theme: 'xp-zune',    toast: 'Устройство подключено' },
+  { id: 'startup',  key: '8', alt: 'F', name: 'XP Startup',    sub: 'Финал / Включение',icon: '🪟', theme: 'xp-green',   toast: 'Добро пожаловать!' }
+];
+
+let audioCtx = null;
+let hitCount = 0;
+let waveEnergy = 0;
+let isRecording = false;
+let recStart = 0;
+let recordedEvents = [];
+let autoBeatTimer = null;
+let autoStep = 0;
+let bpm = 128;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+// Синтезатор звуков барабанов в стиле Windows XP
+function playXPSound(id) {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+
+  if (id === 'kick') {
+    // Мощный бас-бочка + нисходящий тон выключения Windows XP
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+    gain.gain.setValueAtTime(0.95, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.33);
+
+    // Мягкий XP-хвост
+    const notes = [659.25, 493.88];
+    notes.forEach((f, i) => {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f, now + i * 0.06);
+      g.gain.setValueAtTime(0.14, now + i * 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.14);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.15);
+    });
+  }
+
+  else if (id === 'error') {
+    // Классический двойной аккорд критической ошибки XP + удар малого барабана
+    [160, 235, 320, 470].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.setValueAtTime(freq * 0.94, now + 0.07);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.25);
+    });
+    playNoiseBurst(0.14, 1400, 0.32);
+  }
+
+  else if (id === 'ding') {
+    // Звонкий Windows XP Ding (высокий колокольчик + хэт)
+    [1567.98, 3135.96].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(idx === 0 ? 0.35 : 0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.27);
+    });
+    playNoiseBurst(0.05, 6500, 0.22);
+  }
+
+  else if (id === 'balloon') {
+    // Звук всплывающего жёлтого облачка в трее XP (быстрый глиссандо вверх)
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+    osc.frequency.exponentialRampToValueAtTime(740, now + 0.16);
+    gain.gain.setValueAtTime(0.42, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.19);
+  }
+
+  else if (id === 'recycle') {
+    // Шуршание бумаги при очистке корзины Windows XP
+    playNoiseBurst(0.28, 2600, 0.45);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(320, now + 0.18);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.2);
+  }
+
+  else if (id === 'chord') {
+    // Фирменный минорно-мажорный аккорд Windows Chord
+    [293.66, 369.99, 440.00, 587.33].forEach((freq) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.37);
+    });
+  }
+
+  else if (id === 'usb') {
+    // Двухнотный звук подключения USB-устройства в Windows XP (ту-дум!)
+    const notes = [440, 587.33];
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.095;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.38, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.15);
+    });
+  }
+
+  else if (id === 'startup') {
+    // Короткая легендарная мелодия приветствия Windows XP (Брайан Ино стиль)
+    const seq = [
+      { f: 659.25, t: 0.00, d: 0.18 }, // E5
+      { f: 493.88, t: 0.11, d: 0.16 }, // B4
+      { f: 440.00, t: 0.22, d: 0.24 }, // A4
+      { f: 659.25, t: 0.38, d: 0.22 }, // E5
+      { f: 987.77, t: 0.50, d: 0.45 }  // B5
+    ];
+    seq.forEach(n => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.f, now + n.t);
+      gain.gain.setValueAtTime(0.26, now + n.t);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + n.t); osc.stop(now + n.t + n.d + 0.02);
+    });
+  }
+}
+
+function playNoiseBurst(duration, cutoff, vol) {
+  const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = cutoff;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  noise.start();
+}
+
+// Построение барабанов на экране
+const grid = document.getElementById('kitGrid');
+PADS.forEach(pad => {
+  const el = document.createElement('div');
+  el.className = `drum-pad ${pad.theme}`;
+  el.id = `pad-${pad.id}`;
+  el.innerHTML = `
+    <div class="pad-icon">${pad.icon}</div>
+    <div class="pad-name">${pad.name}</div>
+    <div class="pad-sub">${pad.sub}</div>
+    <div class="pad-key">${pad.key} / ${pad.alt}</div>
+  `;
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    hitPad(pad.id);
+  });
+  grid.appendChild(el);
+});
+
+function hitPad(id) {
+  const pad = PADS.find(p => p.id === id);
+  if (!pad) return;
+
+  playXPSound(id);
+  waveEnergy = 1.0;
+  hitCount++;
+  document.getElementById('comboTab').textContent = `Ударов: ${hitCount}`;
+  document.getElementById('statusText').textContent = `ЗВУК: ${pad.name.toUpperCase()}`;
+
+  if (isRecording) {
+    recordedEvents.push({ id, time: performance.now() - recStart });
+  }
+
+  const el = document.getElementById(`pad-${id}`);
+  if (el) {
+    el.classList.remove('hit');
+    void el.offsetWidth;
+    el.classList.add('hit');
+    setTimeout(() => el.classList.remove('hit'), 110);
+
+    // Всплывающая подсказка Windows XP
+    const stage = document.getElementById('stage');
+    const rect = el.getBoundingClientRect();
+    const stRect = stage.getBoundingClientRect();
+    const toast = document.createElement('div');
+    toast.className = 'pop-toast';
+    toast.textContent = pad.toast;
+    toast.style.left = (rect.left - stRect.left + rect.width / 2) + 'px';
+    toast.style.top = (rect.top - stRect.top + 14) + 'px';
+    stage.appendChild(toast);
+    setTimeout(() => toast.remove(), 650);
+  }
+}
+
+// Управление с клавиатуры
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  const k = e.key.toUpperCase();
+  const found = PADS.find(p => p.key === k || p.alt === k);
+  if (found) {
+    hitPad(found.id);
+  } else if (e.code === 'Space') {
+    e.preventDefault();
+    toggleAutoBeat();
+  }
+});
+
+// Запись и повтор ритма
+function toggleRecord() {
+  const btn = document.getElementById('recBtn');
+  if (!isRecording) {
+    isRecording = true;
+    recordedEvents = [];
+    recStart = performance.now();
+    btn.classList.add('active');
+    btn.textContent = '■ Стоп';
+    document.getElementById('statusText').textContent = 'ИДЁТ ЗАПИСЬ РИТМА...';
+  } else {
+    isRecording = false;
+    btn.classList.remove('active');
+    btn.textContent = '● Запись';
+    document.getElementById('statusText').textContent = `ЗАПИСАНО НОТ: ${recordedEvents.length}`;
+  }
+}
+
+function playRecording() {
+  if (recordedEvents.length === 0) {
+    document.getElementById('statusText').textContent = 'НЕТ ЗАПИСИ ДЛЯ ПОВТОРА';
+    playXPSound('error');
+    return;
+  }
+  document.getElementById('statusText').textContent = 'ВОСПРОИЗВЕДЕНИЕ ЗАПИСИ...';
+  recordedEvents.forEach(ev => {
+    setTimeout(() => hitPad(ev.id), ev.time);
+  });
+}
+
+// Встроенный драм-бит Windows XP (8 шагов)
+const PATTERN = [
+  ['kick', 'ding'],
+  ['ding'],
+  ['error', 'ding'],
+  ['balloon'],
+  ['kick', 'ding'],
+  ['usb'],
+  ['error', 'recycle'],
+  ['chord']
+];
+
+function toggleAutoBeat() {
+  const btn = document.getElementById('beatBtn');
+  if (autoBeatTimer) {
+    clearInterval(autoBeatTimer);
+    autoBeatTimer = null;
+    btn.classList.remove('active');
+    btn.textContent = '🎵 XP-Бит: ВЫКЛ';
+    updateLeds(-1);
+  } else {
+    autoStep = 0;
+    btn.classList.add('active');
+    btn.textContent = '🎵 XP-Бит: ВКЛ';
+    startBeatLoop();
+  }
+}
+
+function startBeatLoop() {
+  if (autoBeatTimer) clearInterval(autoBeatTimer);
+  const stepMs = (60 / bpm / 2) * 1000;
+  autoBeatTimer = setInterval(() => {
+    updateLeds(autoStep);
+    PATTERN[autoStep].forEach(id => hitPad(id));
+    autoStep = (autoStep + 1) % 8;
+  }, stepMs);
+}
+
+function updateBpm(val) {
+  bpm = Number(val);
+  document.getElementById('bpmVal').textContent = bpm;
+  if (autoBeatTimer) startBeatLoop();
+}
+
+function updateLeds(activeIdx) {
+  const leds = document.querySelectorAll('.step-led');
+  leds.forEach((led, i) => {
+    led.classList.toggle('on', i === activeIdx);
+  });
+}
+
+// Готовый мемный проигрыш из звуков Windows XP
+function presetGroove() {
+  const seq = [
+    { id: 'kick', t: 0 },
+    { id: 'ding', t: 180 },
+    { id: 'error', t: 360 },
+    { id: 'balloon', t: 540 },
+    { id: 'kick', t: 720 },
+    { id: 'usb', t: 900 },
+    { id: 'error', t: 1120 },
+    { id: 'error', t: 1260 },
+    { id: 'startup', t: 1450 }
+  ];
+  seq.forEach(item => setTimeout(() => hitPad(item.id), item.t));
+}
+
+function triggerStartStartup() {
+  hitPad('startup');
+}
+
+// Зелёный осциллограф в стиле стандартной «Звукозаписи» Windows XP
+const wCanvas = document.getElementById('waveCanvas');
+const wCtx = wCanvas.getContext('2d');
+let phase = 0;
+
+function drawOscilloscope() {
+  wCtx.fillStyle = '#071907';
+  wCtx.fillRect(0, 0, wCanvas.width, wCanvas.height);
+
+  // Сетка
+  wCtx.strokeStyle = '#123b12';
+  wCtx.lineWidth = 1;
+  wCtx.beginPath();
+  wCtx.moveTo(0, 13); wCtx.lineTo(130, 13);
+  wCtx.stroke();
+
+  // Волна
+  wCtx.strokeStyle = '#39ff14';
+  wCtx.lineWidth = 1.6;
+  wCtx.beginPath();
+  for (let x = 0; x < wCanvas.width; x++) {
+    const amp = waveEnergy * 10 * Math.sin((x / wCanvas.width) * Math.PI);
+    const y = 13 + Math.sin(x * 0.25 + phase) * amp;
+    if (x === 0) wCtx.moveTo(x, y);
+    else wCtx.lineTo(x, y);
+  }
+  wCtx.stroke();
+
+  phase += 0.45;
+  waveEnergy *= 0.91;
+  requestAnimationFrame(drawOscilloscope);
+}
+drawOscilloscope();
+
+// Часы в трее
+function updateClock() {
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  document.getElementById('clock').textContent = `${hh}:${mm}`;
+}
+updateClock();
+setInterval(updateClock, 15000);
+</script>
+</body>
+</html>
