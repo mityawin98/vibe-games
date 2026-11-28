@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Defender vs Errors — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #0d1117;
+    color: #fff;
+    font-family: 'Tahoma', 'Segoe UI', sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #topbar {
+    background: linear-gradient(90deg, #003399, #0055ea, #003399);
+    border-bottom: 2px solid #7aa8ff;
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.6);
+    z-index: 10;
+  }
+  .back-btn {
+    background: linear-gradient(180deg, #ff5e5e, #cc0000);
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1px solid #ff9999;
+    font-weight: bold;
+    font-size: 13px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+  .back-btn:hover { filter: brightness(1.15); }
+  #hud {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    font-size: 14px;
+    font-weight: bold;
+    text-shadow: 1px 1px 2px #000;
+  }
+  .hud-pill {
+    background: rgba(0, 15, 45, 0.65);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 4px 12px;
+    border-radius: 4px;
+  }
+  #game-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #000;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 12, 32, 0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+  }
+  .win-dialog {
+    width: 480px;
+    max-width: 92%;
+    background: #ece9d8;
+    color: #000;
+    border: 3px solid #0054e3;
+    border-radius: 8px 8px 4px 4px;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.75);
+    overflow: hidden;
+  }
+  .win-titlebar {
+    background: linear-gradient(180deg, #0997ff 0%, #0053ee 40%, #0050ee 88%, #06f 100%);
+    color: #fff;
+    font-weight: bold;
+    padding: 8px 12px;
+    font-size: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-shadow: 1px 1px 1px #000;
+  }
+  .win-body {
+    padding: 20px;
+    text-align: center;
+    line-height: 1.5;
+  }
+  .win-body h2 {
+    color: #003399;
+    margin-bottom: 10px;
+    font-size: 20px;
+  }
+  .win-body p {
+    font-size: 14px;
+    margin-bottom: 14px;
+    color: #222;
+  }
+  .levels-list {
+    background: #fff;
+    border: 1px solid #999;
+    padding: 10px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    text-align: left;
+    border-radius: 3px;
+  }
+  .win-btn {
+    background: linear-gradient(180deg, #fff, #e3dfd2);
+    border: 2px solid #003c74;
+    border-radius: 4px;
+    padding: 8px 26px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #000;
+    cursor: pointer;
+    box-shadow: inset 0 -2px 3px rgba(0,0,0,0.15);
+  }
+  .win-btn:hover {
+    background: linear-gradient(180deg, #fff6e0, #ffe099);
+    border-color: #e68b2c;
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div id="hud">
+    <div class="hud-pill">🛡️ Система: <span id="hp-val" style="color:#4ade80;">100%</span></div>
+    <div class="hud-pill">🖼️ Обои: <span id="lvl-val" style="color:#fde047;">1/5 Windows XP</span></div>
+    <div class="hud-pill">⭐ Очки: <span id="score-val" style="color:#38bdf8;">0</span></div>
+    <div class="hud-pill">🎯 До след. обоев: <span id="next-val" style="color:#f472b6;">500</span></div>
+  </div>
+  <div style="font-size:12px;color:#dbeafe;">A/D или ←/→ — ход | W/Пробел — прыжок | Мышь — стрелять</div>
+</div>
+
+<div id="game-wrap">
+  <canvas id="c"></canvas>
+
+  <div id="overlay">
+    <div class="win-dialog">
+      <div class="win-titlebar">
+        <span>🛡️ Windows Defender — Защита обоев</span>
+        <span style="background:#e81123;padding:0 6px;border-radius:2px;">✕</span>
+      </div>
+      <div class="win-body">
+        <h2 id="dlg-title">Защити рабочий стол от ошибок!</h2>
+        <p id="dlg-text">
+          На значок <b>Windows Defender</b> со всех сторон летят системные ошибки, баги и синие экраны! Расстреливай их лучами антивируса, набирай очки и проходи через историю обоев Windows:
+        </p>
+        <div class="levels-list">
+          <b>Этапы обоев:</b><br>
+          1. 🌄 <b>Windows XP</b> — «Безмятежность» (Зелёный холм и облака)<br>
+          2. 💎 <b>Windows 7</b> — «Гармония» (Бирюзовый свет и логотип)<br>
+          3. 🪟 <b>Windows 10</b> — «Герой» (Тёмно-синий лазерный тоннель)<br>
+          4. 🌸 <b>Windows 11</b> — «Bloom» (Синий светящийся цветок)<br>
+          5. 💾 <b>ФИНАЛ: Windows 98</b> — Классический бирюзовый стол &laquo;Clouds / Teal&raquo;
+        </div>
+        <button class="win-btn" id="start-btn">Запустить сканирование ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W = 960, H = 540;
+function resize() {
+  W = canvas.width = canvas.clientWidth || 960;
+  H = canvas.height = canvas.clientHeight || 540;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Звуки Windows в ретро-стиле
+let actx = null;
+function playSound(freq1, freq2, dur, type='square', vol=0.08) {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq1, actx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq2, actx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, actx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(actx.destination);
+    osc.start();
+    osc.stop(actx.currentTime + dur);
+  } catch(e) {}
+}
+
+const WALLPAPERS = [
+  { name: "Windows XP (Безмятежность)", target: 450, spawnRate: 1.35 },
+  { name: "Windows 7 (Гармония)", target: 1100, spawnRate: 1.1 },
+  { name: "Windows 10 (Hero)", target: 1950, spawnRate: 0.9 },
+  { name: "Windows 11 (Bloom)", target: 3000, spawnRate: 0.75 },
+  { name: "ФИНАЛ: Windows 98", target: 4500, spawnRate: 0.6 }
+];
+
+let state = 'menu'; // menu, play, win, over
+let levelIdx = 0;
+let score = 0;
+let hp = 100;
+let levelFlash = 0;
+
+const player = {
+  x: 480,
+  y: 400,
+  vx: 0,
+  vy: 0,
+  w: 44,
+  h: 50,
+  grounded: false,
+  invuln: 0
+};
+
+let bullets = [];
+let enemies = [];
+let particles = [];
+let floatingTexts = [];
+let keys = {};
+let mouse = { x: 480, y: 200, down: false };
+let shootCooldown = 0;
+let spawnTimer = 0;
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if ((e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') && player.grounded && state === 'play') {
+    player.vy = -540;
+    player.grounded = false;
+    playSound(280, 520, 0.14, 'sine', 0.09);
+  }
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - rect.left) * (W / rect.width);
+  mouse.y = (e.clientY - rect.top) * (H / rect.height);
+});
+canvas.addEventListener('mousedown', e => {
+  mouse.down = true;
+  if (state === 'play') fireBullet();
+});
+window.addEventListener('mouseup', () => mouse.down = false);
+
+function getGroundY(x) {
+  const base = H - 78;
+  if (levelIdx === 0) {
+    // Плавный зелёный холм как на обоях Windows XP
+    return base - Math.sin((x / W) * Math.PI) * 36;
+  }
+  return base;
+}
+
+function fireBullet() {
+  if (shootCooldown > 0) return;
+  shootCooldown = 0.16;
+  const cx = player.x;
+  const cy = player.y - player.h * 0.55;
+  const ang = Math.atan2(mouse.y - cy, mouse.x - cx);
+  bullets.push({
+    x: cx,
+    y: cy,
+    vx: Math.cos(ang) * 820,
+    vy: Math.sin(ang) * 820,
+    r: 6
+  });
+  playSound(760, 220, 0.09, 'triangle', 0.07);
+}
+
+function spawnEnemy() {
+  const types = [
+    { kind: 'error', title: 'Error 404', color: '#ef4444', hp: 1, pts: 50, speed: 120 + levelIdx * 18, w: 68, h: 42 },
+    { kind: 'warn', title: 'Warning!', color: '#f59e0b', hp: 1, pts: 65, speed: 155 + levelIdx * 20, w: 64, h: 40 },
+    { kind: 'bsod', title: 'BSOD :(', color: '#1d4ed8', hp: 3, pts: 150, speed: 85 + levelIdx * 12, w: 84, h: 54 },
+    { kind: 'trojan', title: 'Trojan.exe', color: '#9333ea', hp: 2, pts: 100, speed: 135 + levelIdx * 16, w: 74, h: 44 }
+  ];
+  const t = types[Math.floor(Math.random() * types.length)];
+  const side = Math.floor(Math.random() * 4); // 0: сверху, 1: слева, 2: справа, 3: снизу (из-под земли/панели)
+  let x, y;
+  if (side === 0) {
+    x = 60 + Math.random() * (W - 120);
+    y = -30;
+  } else if (side === 1) {
+    x = -40;
+    y = 60 + Math.random() * (H - 160);
+  } else if (side === 2) {
+    x = W + 40;
+    y = 60 + Math.random() * (H - 160);
+  } else {
+    // Снизу выскакивает ошибка
+    x = 80 + Math.random() * (W - 160);
+    y = H + 25;
+  }
+
+  enemies.push({
+    ...t,
+    x, y,
+    maxHp: t.hp,
+    fromBottom: side === 3,
+    vy: side === 3 ? -360 : 0,
+    wobble: Math.random() * 6
+  });
+}
+
+function spawnParticles(x, y, color, count=12) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 60 + Math.random() * 220;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      life: 0.45 + Math.random() * 0.25,
+      color,
+      size: 3 + Math.random() * 4
+    });
+  }
+}
+
+function addFloatText(x, y, text, color='#fde047') {
+  floatingTexts.push({ x, y, text, color, life: 0.9 });
+}
+
+function updateHUD() {
+  document.getElementById('hp-val').textContent = Math.max(0, Math.ceil(hp)) + '%';
+  document.getElementById('hp-val').style.color = hp > 50 ? '#4ade80' : (hp > 25 ? '#facc15' : '#f87171');
+  document.getElementById('lvl-val').textContent = `${levelIdx + 1}/5 ${WALLPAPERS[levelIdx].name}`;
+  document.getElementById('score-val').textContent = score;
+  const rem = Math.max(0, WALLPAPERS[levelIdx].target - score);
+  document.getElementById('next-val').textContent = rem > 0 ? rem : 'ГОТОВО!';
+}
+
+function update(dt) {
+  if (state !== 'play') return;
+
+  if (shootCooldown > 0) shootCooldown -= dt;
+  if (mouse.down) fireBullet();
+  if (player.invuln > 0) player.invuln -= dt;
+  if (levelFlash > 0) levelFlash -= dt;
+
+  // Движение Defender влево/вправо
+  const speed = 350;
+  if (keys['KeyA'] || keys['ArrowLeft']) player.vx = -speed;
+  else if (keys['KeyD'] || keys['ArrowRight']) player.vx = speed;
+  else player.vx *= 0.78;
+
+  player.x += player.vx * dt;
+  player.x = Math.max(30, Math.min(W - 30, player.x));
+
+  player.vy += 1250 * dt;
+  player.y += player.vy * dt;
+
+  const gy = getGroundY(player.x);
+  if (player.y >= gy) {
+    player.y = gy;
+    player.vy = 0;
+    player.grounded = true;
+  }
+
+  // Пули антивируса
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    if (b.x < -30 || b.x > W + 30 || b.y < -30 || b.y > H + 30) {
+      bullets.splice(i, 1);
+    }
+  }
+
+  // Спавн ошибок
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnEnemy();
+    spawnTimer = WALLPAPERS[levelIdx].spawnRate * (0.75 + Math.random() * 0.5);
+  }
+
+  // Движение ошибок
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    e.wobble += dt * 5;
+    const tx = player.x;
+    const ty = player.y - player.h * 0.5;
+    const ang = Math.atan2(ty - e.y, tx - e.x);
+
+    if (e.fromBottom && e.y > H - 140) {
+      e.vy += 320 * dt;
+      e.y += e.vy * dt;
+      e.x += Math.cos(ang) * e.speed * 0.6 * dt;
+      if (e.vy >= 0) e.fromBottom = false;
+    } else {
+      e.x += Math.cos(ang) * e.speed * dt;
+      e.y += Math.sin(ang) * e.speed * dt + Math.sin(e.wobble) * 18 * dt;
+    }
+
+    // Попадание пули
+    let killed = false;
+    for (let j = bullets.length - 1; j >= 0; j--) {
+      const b = bullets[j];
+      if (Math.abs(b.x - e.x) < e.w * 0.55 && Math.abs(b.y - e.y) < e.h * 0.55) {
+        bullets.splice(j, 1);
+        e.hp--;
+        spawnParticles(b.x, b.y, '#38bdf8', 6);
+        if (e.hp <= 0) {
+          score += e.pts;
+          spawnParticles(e.x, e.y, e.color, 16);
+          addFloatText(e.x, e.y - 10, `+${e.pts}`, '#fde047');
+          playSound(440, 880, 0.12, 'sine', 0.08);
+          enemies.splice(i, 1);
+          killed = true;
+          checkLevelUp();
+        } else {
+          playSound(220, 180, 0.07, 'square', 0.06);
+        }
+        break;
+      }
+    }
+    if (killed) continue;
+
+    // Столкновение с игроком
+    if (Math.abs(e.x - player.x) < (e.w + player.w) * 0.42 && Math.abs(e.y - (player.y - player.h * 0.5)) < (e.h + player.h) * 0.42) {
+      if (player.invuln <= 0) {
+        hp -= (e.kind === 'bsod' ? 25 : 15);
+        player.invuln = 0.8;
+        spawnParticles(player.x, player.y - 25, '#ef4444', 14);
+        addFloatText(player.x, player.y - 55, 'ОШИБКА!', '#f87171');
+        playSound(160, 65, 0.25, 'sawtooth', 0.12);
+      }
+      enemies.splice(i, 1);
+      if (hp <= 0) {
+        hp = 0;
+        endGame(false);
+        return;
+      }
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const f = floatingTexts[i];
+    f.y -= 38 * dt;
+    f.life -= dt;
+    if (f.life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  updateHUD();
+}
+
+function checkLevelUp() {
+  if (score >= WALLPAPERS[levelIdx].target) {
+    if (levelIdx < WALLPAPERS.length - 1) {
+      levelIdx++;
+      hp = Math.min(100, hp + 25);
+      enemies = [];
+      levelFlash = 1.6;
+      playSound(330, 660, 0.35, 'triangle', 0.12);
+      addFloatText(W / 2, H / 2 - 40, `НОВЫЕ ОБОИ: ${WALLPAPERS[levelIdx].name}!`, '#4ade80');
+    } else {
+      endGame(true);
+    }
+  }
+}
+
+// Отрисовка культовых обоев Windows на каждом уровне
+function drawWallpaper() {
+  if (levelIdx === 0) {
+    // 1. Windows XP — Безмятежность (Bliss)
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.72);
+    sky.addColorStop(0, '#1e69de');
+    sky.addColorStop(0.65, '#6cb2f7');
+    sky.addColorStop(1, '#cde6ff');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Перистые облака XP
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    [[180, 95, 70], [230, 88, 55], [140, 105, 45], [640, 75, 85], [705, 82, 60], [585, 86, 50]].forEach(([cx, cy, r]) => {
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Дальний холм
+    ctx.fillStyle = '#4f9a24';
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.72);
+    ctx.quadraticCurveTo(W * 0.7, H * 0.56, W, H * 0.68);
+    ctx.lineTo(W, H); ctx.lineTo(0, H);
+    ctx.fill();
+
+    // Передний яркий зелёный холм XP
+    const hill = ctx.createLinearGradient(0, H * 0.58, 0, H);
+    hill.addColorStop(0, '#78c828');
+    hill.addColorStop(1, '#3b7d14');
+    ctx.fillStyle = hill;
+    ctx.beginPath();
+    ctx.moveTo(0, H - 78);
+    ctx.quadraticCurveTo(W * 0.5, H - 150, W, H - 78);
+    ctx.lineTo(W, H); ctx.lineTo(0, H);
+    ctx.fill();
+
+  } else if (levelIdx === 1) {
+    // 2. Windows 7 — Гармония (сине-бирюзовый свет + лента и логотип)
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 30, W * 0.5, H * 0.45, W * 0.65);
+    bg.addColorStop(0, '#5eead4');
+    bg.addColorStop(0.35, '#0284c7');
+    bg.addColorStop(1, '#082f49');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Световые волны Win7
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(-40, H * 0.7);
+    ctx.bezierCurveTo(W * 0.3, H * 0.2, W * 0.7, H * 0.85, W + 40, H * 0.25);
+    ctx.stroke();
+
+    // Четырёхцветное окно Windows 7 по центру
+    const wx = W / 2 - 34, wy = H * 0.36;
+    const cols = ['#f25022', '#7fba00', '#00a4ef', '#ffb900'];
+    [[0,0],[36,0],[0,36],[36,36]].forEach(([dx, dy], idx) => {
+      ctx.fillStyle = cols[idx];
+      ctx.globalAlpha = 0.75;
+      ctx.fillRect(wx + dx, wy + dy, 30, 30);
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = '#0c4a6e';
+    ctx.fillRect(0, H - 78, W, 78);
+
+  } else if (levelIdx === 2) {
+    // 3. Windows 10 — Hero (тёмный фон и лучи света из окна)
+    ctx.fillStyle = '#030b1c';
+    ctx.fillRect(0, 0, W, H);
+
+    const ox = W * 0.62, oy = H * 0.42;
+    for (let i = 0; i < 8; i++) {
+      const grad = ctx.createLinearGradient(ox, oy, ox - 380, oy - 180 + i * 52);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+      grad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(ox - 450, oy - 210 + i * 56);
+      ctx.lineTo(ox - 450, oy - 175 + i * 56);
+      ctx.fill();
+    }
+    // Силуэт окна Win10
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(ox, oy - 65, 55, 55);
+    ctx.fillRect(ox + 63, oy - 72, 65, 62);
+    ctx.fillRect(ox, oy - 2, 55, 55);
+    ctx.fillRect(ox + 63, oy - 2, 65, 62);
+
+    ctx.fillStyle = '#071936';
+    ctx.fillRect(0, H - 78, W, 78);
+
+  } else if (levelIdx === 3) {
+    // 4. Windows 11 — Bloom (синий шелковый цветок в центре)
+    const bg = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W * 0.6);
+    bg.addColorStop(0, '#1e40af');
+    bg.addColorStop(1, '#090d24');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Лепестки Bloom
+    const petalCols = ['rgba(59,130,246,0.55)', 'rgba(96,165,250,0.6)', 'rgba(37,99,235,0.65)', 'rgba(147,197,253,0.5)'];
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.translate(W / 2, H * 0.44);
+      ctx.rotate((i * Math.PI) / 3 + 0.2);
+      ctx.fillStyle = petalCols[i % petalCols.length];
+      ctx.beginPath();
+      ctx.ellipse(0, -58, 42, 85, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = '#11183c';
+    ctx.fillRect(0, H - 78, W, 78);
+
+  } else {
+    // 5. ФИНАЛ: Windows 98 — Классический бирюзовый рабочий стол (#008080) + сетка
+    ctx.fillStyle = '#008080';
+    ctx.fillRect(0, 0, W, H);
+
+    // Ретро-иконки рабочего стола Win98 на фоне
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = '11px Tahoma, monospace';
+    ctx.textAlign = 'center';
+    const icons = [['💻', 'Мой компьютер', 55, 65], ['🗑️', 'Корзина', 55, 135], ['🌐', 'Internet', 55, 205]];
+    icons.forEach(([ico, lbl, ix, iy]) => {
+      ctx.font = '24px sans-serif';
+      ctx.fillText(ico, ix, iy);
+      ctx.font = '11px Tahoma, monospace';
+      ctx.fillText(lbl, ix, iy + 16);
+    });
+
+    // Классическая серая панель задач Windows 98 внизу!
+    ctx.fillStyle = '#c0c0c0';
+    ctx.fillRect(0, H - 78, W, 78);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, H - 78, W, 3);
+    // Кнопка Пуск Win98
+    ctx.fillStyle = '#c0c0c0';
+    ctx.fillRect(10, H - 68, 86, 30);
+    ctx.strokeStyle = '#000';
+    ctx.strokeRect(10, H - 68, 86, 30);
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 13px Tahoma, sans-serif';
+    ctx.fillText('🪟 Пуск', 53, H - 48);
+  }
+}
+
+// Рисуем персонажа — Щит Windows Defender
+function drawDefender() {
+  if (player.invuln > 0 && Math.floor(player.invuln * 16) % 2 === 0) return;
+
+  const cx = player.x;
+  const cy = player.y - player.h * 0.5;
+  const w = player.w;
+  const h = player.h;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Тень под щитом
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, h * 0.52, w * 0.55, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Форма щита Windows Defender (4 сектора: светло-синий и тёмно-синий)
+  ctx.beginPath();
+  ctx.moveTo(0, -h * 0.5);
+  ctx.lineTo(w * 0.5, -h * 0.34);
+  ctx.quadraticCurveTo(w * 0.5, h * 0.25, 0, h * 0.52);
+  ctx.quadraticCurveTo(-w * 0.5, h * 0.25, -w * 0.5, -h * 0.34);
+  ctx.closePath();
+  ctx.fillStyle = '#0078d4';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+
+  // Четыре сегмента внутри щита как у логотипа Defender
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#50e6ff';
+  ctx.fillRect(-w, -h, w, h); // верх-лево
+  ctx.fillStyle = '#005a9e';
+  ctx.fillRect(0, -h, w, h);  // верх-право
+  ctx.fillStyle = '#005a9e';
+  ctx.fillRect(-w, 0, w, h);  // низ-лево
+  ctx.fillStyle = '#28a8ea';
+  ctx.fillRect(0, 0, w, h);   // низ-право
+  ctx.restore();
+
+  // Крестовина щита
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -h * 0.5); ctx.lineTo(0, h * 0.52);
+  ctx.moveTo(-w * 0.5, -h * 0.05); ctx.lineTo(w * 0.5, -h * 0.05);
+  ctx.stroke();
+
+  // Антивирусная пушка-сканер, направленная на курсор
+  const ang = Math.atan2(mouse.y - cy, mouse.x - cx);
+  ctx.rotate(ang);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(6, -5, 24, 10);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(24, -4, 8, 8);
+
+  ctx.restore();
+}
+
+// Рисуем врагов — системные окна ошибок Windows
+function drawEnemy(e) {
+  ctx.save();
+  ctx.translate(e.x, e.y);
+
+  // Окно ошибки в стиле Windows
+  ctx.fillStyle = '#ece9d8';
+  ctx.fillRect(-e.w / 2, -e.h / 2, e.w, e.h);
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-e.w / 2, -e.h / 2, e.w, e.h);
+
+  // Заголовок окна
+  ctx.fillStyle = e.color;
+  ctx.fillRect(-e.w / 2 + 1, -e.h / 2 + 1, e.w - 2, 13);
+
+  // Крестик закрытия
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('✕', e.w / 2 - 4, -e.h / 2 + 11);
+
+  // Текст ошибки
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 11px Tahoma, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(e.title, 0, 7);
+
+  // Полоска HP для жирных ошибок (BSOD)
+  if (e.maxHp > 1) {
+    ctx.fillStyle = '#333';
+    ctx.fillRect(-e.w / 2 + 4, e.h / 2 - 7, e.w - 8, 4);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(-e.w / 2 + 4, e.h / 2 - 7, (e.w - 8) * (e.hp / e.maxHp), 4);
+  }
+
+  ctx.restore();
+}
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  drawWallpaper();
+
+  if (levelFlash > 0) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.45, levelFlash * 0.3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Пули антивируса
+  for (const b of bullets) {
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Ошибки
+  for (const e of enemies) drawEnemy(e);
+
+  // Игрок
+  drawDefender();
+
+  // Частицы
+  for (const p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life * 1.5);
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+
+  // Всплывающие очки
+  ctx.font = 'bold 14px Tahoma, sans-serif';
+  ctx.textAlign = 'center';
+  for (const f of floatingTexts) {
+    ctx.fillStyle = f.color;
+    ctx.globalAlpha = Math.min(1, f.life * 1.4);
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function endGame(win) {
+  state = win ? 'win' : 'over';
+  const ov = document.getElementById('overlay');
+  const title = document.getElementById('dlg-title');
+  const text = document.getElementById('dlg-text');
+  const btn = document.getElementById('start-btn');
+
+  ov.style.display = 'flex';
+  if (win) {
+    playSound(523, 1046, 0.45, 'triangle', 0.14);
+    title.textContent = '🎉 Система полностью очищена!';
+    title.style.color = '#15803d';
+    text.innerHTML = `Ты защитил все обои от <b>Windows XP</b> до легендарных <b>Windows 98</b>!<br>Итоговый счёт: <b>${score} очков</b>.`;
+  } else {
+    playSound(180, 50, 0.5, 'sawtooth', 0.14);
+    title.textContent = '💥 Критическая ошибка системы (BSOD)!';
+    title.style.color = '#dc2626';
+    text.innerHTML = `Ошибки захватили экран на этапе <b>${WALLPAPERS[levelIdx].name}</b>.<br>Набрано очков: <b>${score}</b>.`;
+  }
+  btn.textContent = 'Перезагрузить и сыграть снова ↻';
+}
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  document.getElementById('overlay').style.display = 'none';
+  levelIdx = 0;
+  score = 0;
+  hp = 100;
+  bullets = [];
+  enemies = [];
+  particles = [];
+  floatingTexts = [];
+  player.x = W / 2;
+  player.y = getGroundY(player.x);
+  player.vy = 0;
+  state = 'play';
+  updateHUD();
+  playSound(440, 660, 0.25, 'sine', 0.1);
+});
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
