@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AeroCraft Studio — Конструктор Самолётов | Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top-bar {
+    height: 46px;
+    background: rgba(15, 23, 42, 0.96);
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    z-index: 30;
+    gap: 10px;
+  }
+  .back-btn {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    border: 1px solid #60a5fa;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+  }
+  .back-btn:hover { filter: brightness(1.12); }
+
+  .stats-strip {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 4px 10px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+  }
+  .stat-val { color: #38bdf8; font-variant-numeric: tabular-nums; }
+  .stat-good { color: #4ade80; }
+  .stat-warn { color: #facc15; }
+  .stat-bad { color: #f87171; }
+
+  .mode-btn {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    border: 1px solid #34d399;
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
+  }
+  .mode-btn.hangar {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #fbbf24;
+    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+  }
+  .mode-btn:hover { filter: brightness(1.1); }
+
+  /* HANGAR UI */
+  #hangarView {
+    flex: 1;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+  }
+  .sidebar {
+    width: 265px;
+    background: rgba(15, 23, 42, 0.94);
+    border-right: 1px solid #1e293b;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    z-index: 10;
+  }
+  .sec-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+  .parts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .part-card {
+    background: #1e293b;
+    border: 2px solid #334155;
+    border-radius: 9px;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: 0.12s;
+    text-align: center;
+  }
+  .part-card:hover { border-color: #64748b; background: #263349; }
+  .part-card.active {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.16);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  }
+  .part-name { font-size: 12px; font-weight: 700; color: #f1f5f9; }
+  .part-desc { font-size: 10px; color: #94a3b8; line-height: 1.2; }
+
+  .presets-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .preset-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+  .preset-btn:hover { background: #293548; border-color: #475569; }
+
+  .hangar-canvas-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  #hangarCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+  .hangar-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid #334155;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: #cbd5e1;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* FLIGHT UI */
+  #flightView {
+    flex: 1;
+    display: none;
+    position: relative;
+    overflow: hidden;
+  }
+  #flightCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hud-gauges {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(15, 23, 42, 0.84);
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 215px;
+    pointer-events: none;
+  }
+  .gauge-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .gauge-head { display: flex; justify-content: space-between; }
+  .bar-bg {
+    height: 7px;
+    background: #0f172a;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #334155;
+  }
+  .bar-fill { height: 100%; width: 100%; transition: width 0.08s linear; }
+
+  .flight-controls-bar {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid #334155;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    color: #cbd5e1;
+    pointer-events: none;
+  }
+  .touch-controls {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    display: flex;
+    gap: 6px;
+    z-index: 20;
+  }
+  .t-btn {
+    background: rgba(30, 41, 59, 0.88);
+    color: #fff;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .t-btn:active { background: #38bdf8; color: #0f172a; }
+  .t-btn.boost { background: rgba(234, 88, 12, 0.88); border-color: #fb923c; }
+
+  .toast {
+    position: absolute;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid #38bdf8;
+    color: #f8fafc;
+    padding: 8px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 40;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+
+  <div class="stats-strip" id="hangarStats">
+    <div class="stat-pill">Масса: <span class="stat-val" id="stMass">0 т</span></div>
+    <div class="stat-pill">Тяга: <span class="stat-val" id="stThrust">0 кН</span></div>
+    <div class="stat-pill">Крылья: <span class="stat-val" id="stLift">0</span></div>
+    <div class="stat-pill">Обтекаемость: <span class="stat-val" id="stAero">0%</span></div>
+  </div>
+
+  <div class="stats-strip" id="flightStats" style="display:none;">
+    <div class="stat-pill">Скорость: <span class="stat-val" id="flSpeed">0 км/ч</span></div>
+    <div class="stat-pill">Высота: <span class="stat-val" id="flAlt">0 м</span></div>
+    <div class="stat-pill">Плотн. воздуха: <span class="stat-val" id="flAir">100%</span></div>
+    <div class="stat-pill">Биом: <span class="stat-val" id="flBiome">Аэродром (ВПП)</span></div>
+  </div>
+
+  <button class="mode-btn" id="toggleModeBtn">🚀 В полёт!</button>
+</div>
+
+<div class="toast" id="toastBox">Сообщение</div>
+
+<!-- АНГАР -->
+<div id="hangarView">
+  <div class="sidebar">
+    <div class="sec-title">1. Детали самолёта</div>
+    <div class="parts-grid" id="partsPalette"></div>
+
+    <div class="sec-title" style="margin-top:4px;">2. Готовые чертежи</div>
+    <div class="presets-row">
+      <button class="preset-btn" onclick="loadPreset('jet')">✈️ Истребитель «Стрела»</button>
+      <button class="preset-btn" onclick="loadPreset('liner')">🛫 Стратолайнер «Атлант»</button>
+      <button class="preset-btn" onclick="loadPreset('rocket')">🚀 Ракетоплан X-99</button>
+      <button class="preset-btn" onclick="clearGrid()" style="color:#fca5a5;">🗑️ Очистить ангар</button>
+    </div>
+
+    <div class="sec-title" style="margin-top:4px;">3. Аэродинамика</div>
+    <div style="font-size:11px; color:#94a3b8; line-height:1.45;">
+      • <b>Носовой обтекатель</b> (спереди) снижает сопротивление воздуха и даёт +120 км/ч к макс. скорости.<br>
+      • <b>Крылья</b> дают подъёмную силу — без них тяжело оторваться от ВПП.<br>
+      • <b>Ракетные ускорители</b> включаются на <b>Пробел</b> и дают мощный рывок!
+    </div>
+  </div>
+
+  <div class="hangar-canvas-wrap">
+    <canvas id="hangarCanvas"></canvas>
+    <div class="hangar-hint">ЛКМ — поставить деталь (или тяни кистью) • ПКМ / Ластик — убрать • Поток воздуха показывает обтекаемость</div>
+  </div>
+</div>
+
+<!-- ПОЛЁТ -->
+<div id="flightView">
+  <canvas id="flightCanvas"></canvas>
+
+  <div class="hud-gauges">
+    <div class="gauge-row">
+      <div class="gauge-head"><span>Тяга турбин</span><span id="gThrottleTxt">100%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="gThrottleBar" style="background:#38bdf8;"></div></div>
+    </div>
+    <div class="gauge-row">
+      <div class="gauge-head"><span>Топливо</span><span id="gFuelTxt">100%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="gFuelBar" style="background:#4ade80;"></div></div>
+    </div>
+    <div class="gauge-row">
+      <div class="gauge-head"><span>Ускорители (Пробел)</span><span id="gBoostTxt">100%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="gBoostBar" style="background:#fb923c;"></div></div>
+    </div>
+  </div>
+
+  <div class="flight-controls-bar">
+    <b>W / S</b> — Тяга | <b>A / D</b> (или <b>← / →</b>) — Угол носа | <b>ПРОБЕЛ</b> — Ускорители | <b>R</b> — На старт ВПП
+  </div>
+
+  <div class="touch-controls">
+    <button class="t-btn" id="btnPitchUp">▲ Нос</button>
+    <button class="t-btn" id="btnPitchDown">▼ Нос</button>
+    <button class="t-btn" id="btnThrUp">+Тяга</button>
+    <button class="t-btn" id="btnThrDown">-Тяга</button>
+    <button class="t-btn boost" id="btnBoost">🔥 БУСТ</button>
+  </div>
+</div>
+
+<script>
+const GRID_W = 18;
+const GRID_H = 9;
+let grid = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(null));
+
+const PARTS = {
+  nose:    { name: 'Обтекатель', desc: 'Режет воздух', mass: 0.6, thrust: 0, lift: 0.4, drag: 0.15, color: '#e2e8f0' },
+  cockpit: { name: 'Кабина',     desc: 'Центр связи',  mass: 1.0, thrust: 0, lift: 0.5, drag: 0.45, color: '#38bdf8' },
+  hull:    { name: 'Фюзеляж',    desc: 'Лёгкий корпус',mass: 0.8, thrust: 0, lift: 0.3, drag: 0.55, color: '#94a3b8' },
+  wing:    { name: 'Крыло',      desc: '+Подъём сила', mass: 0.7, thrust: 0, lift: 3.4, drag: 0.35, color: '#60a5fa' },
+  tank:    { name: 'Топл. бак',  desc: '+Запас хода',  mass: 1.1, thrust: 0, lift: 0.2, drag: 0.50, color: '#facc15', fuel: 120 },
+  jet:     { name: 'Турбина',    desc: 'Мощная тяга',  mass: 1.3, thrust: 58,lift: 0.2, drag: 0.45, color: '#34d399' },
+  booster: { name: 'Ускоритель', desc: 'Рывок (Space)',mass: 1.0, thrust: 0, lift: 0.1, drag: 0.40, color: '#fb923c', boostThrust: 135, boostFuel: 100 },
+  wheel:   { name: 'Шасси',      desc: 'Разгон по ВПП',mass: 0.4, thrust: 0, lift: 0.0, drag: 0.35, color: '#475569' },
+  erase:   { name: 'Ластик',     desc: 'Убрать блок',  mass: 0,   thrust: 0, lift: 0,   drag: 0,    color: '#ef4444' }
+};
+
+let selectedPart = 'hull';
+let mode = 'hangar'; // 'hangar' | 'flight'
+
+// Построение палитры
+const paletteEl = document.getElementById('partsPalette');
+Object.entries(PARTS).forEach(([key, p]) => {
+  const card = document.createElement('div');
+  card.className = 'part-card' + (key === selectedPart ? ' active' : '');
+  card.dataset.part = key;
+  card.innerHTML = `
+    <div style="width:26px;height:18px;border-radius:4px;background:${p.color};border:1px solid rgba(255,255,255,0.35);"></div>
+    <div class="part-name">${p.name}</div>
+    <div class="part-desc">${p.desc}</div>
+  `;
+  card.onclick = () => {
+    selectedPart = key;
+    document.querySelectorAll('.part-card').forEach(c => c.classList.toggle('active', c.dataset.part === key));
+  };
+  paletteEl.appendChild(card);
+});
+
+function showToast(msg) {
+  const t = document.getElementById('toastBox');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function clearGrid() {
+  grid = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(null));
+  recalcStats();
+}
+
+function loadPreset(type) {
+  clearGrid();
+  if (type === 'jet') {
+    // Истребитель "Стрела"
+    grid[4][3] = 'jet'; grid[4][4] = 'tank'; grid[4][5] = 'hull'; grid[4][6] = 'cockpit'; grid[4][7] = 'nose';
+    grid[3][4] = 'wing'; grid[3][5] = 'wing';
+    grid[5][4] = 'wing'; grid[5][5] = 'booster';
+    grid[6][4] = 'wheel'; grid[6][6] = 'wheel';
+  } else if (type === 'liner') {
+    // Стратолайнер "Атлант"
+    for (let x = 2; x <= 10; x++) grid[4][x] = 'hull';
+    grid[4][11] = 'cockpit'; grid[4][12] = 'nose';
+    grid[3][5] = 'wing'; grid[3][6] = 'wing'; grid[3][7] = 'wing';
+    grid[5][4] = 'jet'; grid[5][6] = 'tank'; grid[5][8] = 'jet';
+    grid[6][4] = 'wheel'; grid[6][9] = 'wheel';
+  } else if (type === 'rocket') {
+    // Ракетоплан X-99
+    grid[4][2] = 'jet'; grid[4][3] = 'jet'; grid[4][4] = 'tank'; grid[4][5] = 'tank'; grid[4][6] = 'cockpit'; grid[4][7] = 'nose';
+    grid[3][3] = 'booster'; grid[3][4] = 'wing'; grid[3][5] = 'wing';
+    grid[5][3] = 'booster'; grid[5][4] = 'wing'; grid[5][5] = 'wing';
+    grid[6][4] = 'wheel'; grid[6][6] = 'wheel';
+  }
+  recalcStats();
+}
+
+let craftStats = {
+  mass: 5, thrust: 60, lift: 5, dragCoeff: 0.4, aeroPct: 80,
+  maxFuel: 200, boostThrust: 0, maxBoost: 0, blockCount: 0,
+  minX: 0, maxX: 0, minY: 0, maxY: 0
+};
+
+function recalcStats() {
+  let mass = 0, thrust = 0, lift = 0, fuel = 120, boostThrust = 0, maxBoost = 0, count = 0;
+  let minX = GRID_W, maxX = -1, minY = GRID_H, maxY = -1;
+  let frontExposed = 0, frontNosed = 0;
+
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      const id = grid[y][x];
+      if (!id) continue;
+      const p = PARTS[id];
+      count++;
+      mass += p.mass;
+      thrust += p.thrust;
+      lift += p.lift;
+      if (p.fuel) fuel += p.fuel;
+      if (p.boostThrust) boostThrust += p.boostThrust;
+      if (p.boostFuel) maxBoost += p.boostFuel;
+
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+
+      // Проверка передней кромки (справа, x+1)
+      const inFront = (x + 1 < GRID_W) ? grid[y][x + 1] : null;
+      if (!inFront) {
+        frontExposed++;
+        if (id === 'nose' || id === 'cockpit' || id === 'wing') frontNosed++;
+      }
+    }
+  }
+
+  if (count === 0) {
+    mass = 1; thrust = 0; lift = 0;
+  }
+
+  const aeroRatio = frontExposed > 0 ? (frontNosed / frontExposed) : 0.5;
+  const aeroPct = Math.round(35 + aeroRatio * 65);
+  // Низкое лобовое сопротивление при хорошей обтекаемости
+  const dragCoeff = 0.00055 * (1.55 - aeroRatio * 0.95);
+
+  craftStats = {
+    mass: Math.max(1.5, mass),
+    thrust,
+    lift,
+    dragCoeff,
+    aeroPct,
+    maxFuel: fuel,
+    boostThrust,
+    maxBoost,
+    blockCount: count,
+    minX, maxX, minY, maxY
+  };
+
+  document.getElementById('stMass').textContent = craftStats.mass.toFixed(1) + ' т';
+  document.getElementById('stThrust').textContent = craftStats.thrust + ' кН';
+  document.getElementById('stLift').textContent = craftStats.lift.toFixed(1);
+  const aeroEl = document.getElementById('stAero');
+  aeroEl.textContent = craftStats.aeroPct + '%';
+  aeroEl.className = 'stat-val ' + (aeroPct >= 75 ? 'stat-good' : (aeroPct >= 55 ? 'stat-warn' : 'stat-bad'));
+}
+
+// ================= АНГАР РЕНДЕР И АЭРОДИНАМИЧЕСКАЯ ТРУБА =================
+const hCanvas = document.getElementById('hangarCanvas');
+const hCtx = hCanvas.getContext('2d');
+let windParticles = Array.from({ length: 55 }, () => ({
+  x: Math.random() * 1200,
+  y: Math.random() * 700,
+  vx: -4 - Math.random() * 3,
+  vy: 0,
+  good: true
+}));
+
+function getHangarMetrics() {
+  const w = hCanvas.width;
+  const h = hCanvas.height;
+  const cell = Math.max(26, Math.min(54, Math.floor(Math.min((w - 60) / GRID_W, (h - 80) / GRID_H))));
+  const ox = Math.floor((w - cell * GRID_W) / 2);
+  const oy = Math.floor((h - cell * GRID_H) / 2);
+  return { w, h, cell, ox, oy };
+}
+
+function drawPartBlock(ctx, id, x, y, size) {
+  const p = PARTS[id];
+  if (!p) return;
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (id === 'nose') {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(0, 2);
+    ctx.lineTo(size - 2, size * 0.5);
+    ctx.lineTo(0, size - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Красный наконечник
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(size * 0.65, size * 0.34);
+    ctx.lineTo(size - 2, size * 0.5);
+    ctx.lineTo(size * 0.65, size * 0.66);
+    ctx.closePath();
+    ctx.fill();
+  } else if (id === 'cockpit') {
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(1, 3, size - 2, size - 6);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(4, size * 0.55);
+    ctx.quadraticCurveTo(size * 0.5, 2, size - 3, size * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  } else if (id === 'wing') {
+    ctx.fillStyle = '#3b82f6';
+    ctx.beginPath();
+    ctx.moveTo(2, size * 0.35);
+    ctx.lineTo(size - 2, size * 0.45);
+    ctx.lineTo(size - 4, size * 0.68);
+    ctx.lineTo(0, size * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  } else if (id === 'jet') {
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(4, 4, size - 6, size - 8);
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(size * 0.35, 6, size * 0.45, size - 12);
+    // Сопло слева
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(0, 7, 5, size - 14);
+  } else if (id === 'booster') {
+    ctx.fillStyle = '#ea580c';
+    ctx.beginPath();
+    ctx.roundRect(3, 6, size - 5, size - 12, 4);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(0, 8, 4, size - 16);
+  } else if (id === 'tank') {
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath();
+    ctx.roundRect(2, 3, size - 4, size - 6, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#fef08a';
+    ctx.strokeRect(5, 6, size - 10, size - 12);
+  } else if (id === 'wheel') {
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(size * 0.5, 0);
+    ctx.lineTo(size * 0.5, size * 0.62);
+    ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(size * 0.5, size * 0.72, size * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  } else {
+    // hull
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(1, 2, size - 2, size - 4);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(2, 3, size - 4, size - 6);
+  }
+  ctx.restore();
+}
+
+let isDrawing = false;
+let drawButton = 0;
+
+function applyGridTool(e) {
+  const rect = hCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const { cell, ox, oy } = getHangarMetrics();
+  const gx = Math.floor((mx - ox) / cell);
+  const gy = Math.floor((my - oy) / cell);
+  if (gx >= 0 && gx < GRID_W && gy >= 0 && gy < GRID_H) {
+    if (drawButton === 2 || selectedPart === 'erase') {
+      grid[gy][gx] = null;
+    } else {
+      grid[gy][gx] = selectedPart;
+    }
+    recalcStats();
+  }
+}
+
+hCanvas.addEventListener('mousedown', (e) => {
+  isDrawing = true;
+  drawButton = e.button;
+  applyGridTool(e);
+});
+window.addEventListener('mouseup', () => { isDrawing = false; });
+hCanvas.addEventListener('mousemove', (e) => { if (isDrawing) applyGridTool(e); });
+hCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+function renderHangar() {
+  if (hCanvas.width !== hCanvas.clientWidth || hCanvas.height !== hCanvas.clientHeight) {
+    hCanvas.width = hCanvas.clientWidth;
+    hCanvas.height = hCanvas.clientHeight;
+  }
+  const { w, h, cell, ox, oy } = getHangarMetrics();
+  hCtx.fillStyle = '#0b1324';
+  hCtx.fillRect(0, 0, w, h);
+
+  // Аэродинамический поток справа налево
+  windParticles.forEach(wp => {
+    wp.x += wp.vx;
+    wp.y += wp.vy;
+    wp.vy *= 0.92;
+    if (wp.x < 0) {
+      wp.x = w + Math.random() * 80;
+      wp.y = Math.random() * h;
+      wp.vy = 0;
+      wp.good = true;
+    }
+    const gx = Math.floor((wp.x - ox) / cell);
+    const gy = Math.floor((wp.y - oy) / cell);
+    if (gx >= 0 && gx < GRID_W && gy >= 0 && gy < GRID_H && grid[gy][gx]) {
+      const part = grid[gy][gx];
+      if (part === 'nose' || part === 'cockpit' || part === 'wing') {
+        wp.vy = (wp.y < oy + (gy + 0.5) * cell) ? -2.4 : 2.4;
+        wp.good = true;
+      } else {
+        wp.vy = (Math.random() - 0.5) * 6;
+        wp.good = false;
+      }
+    }
+    hCtx.strokeStyle = wp.good ? 'rgba(74, 222, 128, 0.32)' : 'rgba(248, 113, 113, 0.55)';
+    hCtx.lineWidth = 2;
+    hCtx.beginPath();
+    hCtx.moveTo(wp.x, wp.y);
+    hCtx.lineTo(wp.x + 26, wp.y - wp.vy * 2);
+    hCtx.stroke();
+  });
+
+  // Сетка ангара
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      const px = ox + x * cell;
+      const py = oy + y * cell;
+      hCtx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      hCtx.lineWidth = 1;
+      hCtx.strokeRect(px, py, cell, cell);
+      if (grid[y][x]) {
+        drawPartBlock(hCtx, grid[y][x], px, py, cell);
+      }
+    }
+  }
+
+  // Стрелка направления полёта
+  hCtx.fillStyle = '#38bdf8';
+  hCtx.font = 'bold 13px sans-serif';
+  hCtx.fillText('НАПРАВЛЕНИЕ ПОЛЁТА ➔', ox + GRID_W * cell - 175, oy - 12);
+}
+
+// ================= ПОЛЁТ И УЛУЧШЕННАЯ ФИЗИКА =================
+const fCanvas = document.getElementById('flightCanvas');
+const fCtx = fCanvas.getContext('2d');
+
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') e.preventDefault();
+  if (mode === 'flight' && e.code === 'KeyR') resetFlight();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+function bindTouch(id, code) {
+  const el = document.getElementById(id);
+  el.addEventListener('mousedown', () => keys[code] = true);
+  el.addEventListener('mouseup', () => keys[code] = false);
+  el.addEventListener('mouseleave', () => keys[code] = false);
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[code] = true; });
+  el.addEventListener('touchend', (e) => { e.preventDefault(); keys[code] = false; });
+}
+bindTouch('btnPitchUp', 'KeyA');
+bindTouch('btnPitchDown', 'KeyD');
+bindTouch('btnThrUp', 'KeyW');
+bindTouch('btnThrDown', 'KeyS');
+bindTouch('btnBoost', 'Space');
+
+let plane = {
+  x: 120,
+  y: 0, // высота над землёй в метрах (0 = ВПП)
+  vx: 0, // м/с (1 м/с = 3.6 км/ч)
+  vy: 0, // м/с
+  angle: 0, // радианы, положительный = нос вверх
+  throttle: 1.0,
+  fuel: 200,
+  boostFuel: 100
+};
+
+let particles = [];
+let clouds = Array.from({ length: 24 }, (_, i) => ({
+  x: i * 450 + Math.random() * 200,
+  y: 180 + Math.random() * 1600,
+  w: 110 + Math.random() * 140,
+  h: 36 + Math.random() * 28
+}));
+
+function resetFlight() {
+  recalcStats();
+  plane = {
+    x: 120,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    angle: 0,
+    throttle: 1.0,
+    fuel: craftStats.maxFuel,
+    boostFuel: craftStats.maxBoost
+  };
+  particles = [];
+}
+
+document.getElementById('toggleModeBtn').onclick = () => {
+  if (mode === 'hangar') {
+    recalcStats();
+    if (craftStats.blockCount === 0) {
+      showToast('Сначала собери самолёт или выбери чертёж!');
+      return;
+    }
+    if (craftStats.thrust <= 0 && craftStats.boostThrust <= 0) {
+      showToast('Добавь хотя бы одну турбину или ускоритель!');
+      return;
+    }
+    mode = 'flight';
+    document.getElementById('hangarView').style.display = 'none';
+    document.getElementById('flightView').style.display = 'block';
+    document.getElementById('hangarStats').style.display = 'none';
+    document.getElementById('flightStats').style.display = 'flex';
+    const btn = document.getElementById('toggleModeBtn');
+    btn.textContent = '🔧 В ангар';
+    btn.classList.add('hangar');
+    resetFlight();
+  } else {
+    mode = 'hangar';
+    document.getElementById('hangarView').style.display = 'flex';
+    document.getElementById('flightView').style.display = 'none';
+    document.getElementById('hangarStats').style.display = 'flex';
+    document.getElementById('flightStats').style.display = 'none';
+    const btn = document.getElementById('toggleModeBtn');
+    btn.textContent = '🚀 В полёт!';
+    btn.classList.remove('hangar');
+  }
+};
+
+function getBiomeInfo(distM) {
+  if (distM < 2200) return { name: 'Аэродром (ВПП)', ground: '#334155', sub: '#1e293b' };
+  const cycle = Math.floor((distM - 2200) / 3500) % 4;
+  if (cycle === 0) return { name: 'Мегаполис', ground: '#3f3f46', sub: '#27272a' };
+  if (cycle === 1) return { name: 'Открытое море', ground: '#0284c7', sub: '#0369a1' };
+  if (cycle === 2) return { name: 'Пустыня Дюн', ground: '#d97706', sub: '#b45309' };
+  return { name: 'Горный хребет', ground: '#475569', sub: '#334155' };
+}
+
+function updateFlight(dt) {
+  // Регулировка тяги W / S
+  if (keys['KeyW'] || keys['ArrowUp']) plane.throttle = Math.min(1, plane.throttle + dt * 0.75);
+  if (keys['KeyS'] || keys['ArrowDown']) plane.throttle = Math.max(0, plane.throttle - dt * 0.75);
+
+  // Управление углом носа A / D или Стрелки влево/вправо
+  const speed = Math.hypot(plane.vx, plane.vy);
+  const airDensity = Math.max(0.05, Math.exp(-plane.y / 5200)); // 1.0 у земли, падает к стратосфере
+  const controlAuth = Math.min(1.35, 0.35 + (speed / 45) * airDensity);
+
+  if (keys['KeyA'] || keys['ArrowLeft']) {
+    plane.angle += 1.35 * controlAuth * dt;
+  }
+  if (keys['KeyD'] || keys['ArrowRight']) {
+    plane.angle -= 1.35 * controlAuth * dt;
+  }
+
+  // На ВПП нельзя опустить нос ниже горизонта
+  if (plane.y <= 0.1 && plane.angle < 0) {
+    plane.angle = 0;
+  }
+  plane.angle = Math.max(-1.25, Math.min(1.25, plane.angle));
+
+  // Расход топлива и расчёт силы тяги (в ньютонах -> ускорение a = F / m)
+  // Калибровка: 1 турбина (58 кН) на 6-тонном самолёте даёт отличное ускорение ~28-35 м/с²!
+  let thrustForce = 0;
+  if (plane.fuel > 0 && plane.throttle > 0.01) {
+    // Турбины теряют эффективность только высоко в стратосфере (>5500 м)
+    const jetAirFactor = Math.max(0.12, Math.min(1.0, airDensity * 1.45));
+    thrustForce += craftStats.thrust * 3.2 * plane.throttle * jetAirFactor;
+    plane.fuel = Math.max(0, plane.fuel - plane.throttle * (craftStats.thrust / 60) * 1.6 * dt);
+  }
+
+  // Ракетные ускорители на Пробел (работают даже в разреженном воздухе!)
+  let boosting = false;
+  if (keys['Space'] && plane.boostFuel > 0 && craftStats.boostThrust > 0) {
+    boosting = true;
+    thrustForce += craftStats.boostThrust * 3.8;
+    plane.boostFuel = Math.max(0, plane.boostFuel - 16 * dt);
+  }
+
+  const mass = craftStats.mass;
+  const axThrust = (Math.cos(plane.angle) * thrustForce) / mass;
+  const ayThrust = (Math.sin(plane.angle) * thrustForce) / mass;
+
+  // Аэродинамическое сопротивление (квадратичное, адекватное для быстрого разгона)
+  const dragMag = craftStats.dragCoeff * airDensity * speed * speed;
+  const axDrag = speed > 0.01 ? -(plane.vx / speed) * (dragMag / mass) : 0;
+  const ayDrag = speed > 0.01 ? -(plane.vy / speed) * (dragMag / mass) : 0;
+
+  // Подъёмная сила крыльев: пропорциональна горизонтальной скорости, площади крыльев, плотности воздуха и углу атаки
+  const effectiveAoA = Math.sin(plane.angle) + 0.14; // базовый профиль крыла даёт подъём даже при 0°
+  const liftForce = Math.max(0, plane.vx) * craftStats.lift * 0.42 * airDensity * Math.max(-0.3, effectiveAoA * 2.2);
+  const ayLift = liftForce / mass;
+
+  // Гравитация
+  const gravity = 9.81;
+
+  // Суммарные ускорения
+  let ax = axThrust + axDrag;
+  let ay = ayThrust + ayDrag + ayLift - gravity;
+
+  // Трение качения по земле (очень маленькое, чтобы самолёт легко разгонялся по ВПП)
+  if (plane.y <= 0.05) {
+    ax -= plane.vx * 0.04;
+    if (ay < 0) ay = 0;
+  }
+
+  plane.vx = Math.max(0, plane.vx + ax * dt);
+  plane.vy += ay * dt;
+
+  // Естественное выравнивание носа по вектору скорости в разреженном воздухе (не даёт улететь в космос)
+  if (airDensity < 0.35 && plane.vy < 0) {
+    plane.angle += (-0.35 - plane.angle) * dt * 0.8;
+  }
+
+  plane.x += plane.vx * dt;
+  plane.y += plane.vy * dt;
+
+  // Контакт с землёй / ВПП
+  if (plane.y <= 0) {
+    plane.y = 0;
+    if (plane.vy < -28) {
+      // Жёсткая посадка — гасим скорость и подпрыгиваем чуть-чуть
+      plane.vx *= 0.65;
+      plane.vy = 0;
+      showToast('Жёсткая посадка! Выравнивай нос перед землёй');
+    } else {
+      plane.vy = 0;
+    }
+    if (!keys['KeyA'] && !keys['ArrowLeft']) {
+      plane.angle *= 0.85;
+    }
+  }
+
+  // Потолок стратосферы (9500 м) — плавный возврат
+  if (plane.y > 9500) {
+    plane.y = 9500;
+    if (plane.vy > 0) plane.vy *= 0.5;
+  }
+
+  // Частицы выхлопа турбин и бустеров
+  if ((thrustForce > 5 && Math.random() < 0.7) || boosting) {
+    const tailDist = 36;
+    const tx = plane.x - Math.cos(plane.angle) * tailDist;
+    const ty = plane.y - Math.sin(plane.angle) * tailDist;
+    particles.push({
+      x: tx,
+      y: Math.max(0.5, ty),
+      vx: plane.vx * 0.3 - Math.cos(plane.angle) * (boosting ? 45 : 22) + (Math.random() - 0.5) * 6,
+      vy: plane.vy * 0.3 - Math.sin(plane.angle) * (boosting ? 45 : 22) + (Math.random() - 0.5) * 6,
+      life: 1.0,
+      boost: boosting
+    });
+  }
+  particles.forEach(pt => {
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.life -= dt * (pt.boost ? 2.4 : 1.7);
+  });
+  particles = particles.filter(pt => pt.life > 0);
+
+  // Обновление HUD
+  const kmh = Math.round(plane.vx * 3.6);
+  document.getElementById('flSpeed').textContent = kmh + ' км/ч';
+  document.getElementById('flAlt').textContent = Math.round(plane.y) + ' м';
+  document.getElementById('flAir').textContent = Math.round(airDensity * 100) + '%';
+  document.getElementById('flBiome').textContent = getBiomeInfo(plane.x).name;
+
+  document.getElementById('gThrottleTxt').textContent = Math.round(plane.throttle * 100) + '%';
+  document.getElementById('gThrottleBar').style.width = (plane.throttle * 100) + '%';
+
+  const fuelPct = craftStats.maxFuel > 0 ? Math.round((plane.fuel / craftStats.maxFuel) * 100) : 0;
+  document.getElementById('gFuelTxt').textContent = fuelPct + '%';
+  document.getElementById('gFuelBar').style.width = fuelPct + '%';
+
+  const boostPct = craftStats.maxBoost > 0 ? Math.round((plane.boostFuel / craftStats.maxBoost) * 100) : 0;
+  document.getElementById('gBoostTxt').textContent = boostPct + '%';
+  document.getElementById('gBoostBar').style.width = boostPct + '%';
+}
+
+function drawScenery(ctx, camX, groundScreenY, w) {
+  const biome = getBiomeInfo(plane.x);
+  // Полоса земли
+  ctx.fillStyle = biome.ground;
+  ctx.fillRect(0, groundScreenY, w, 200);
+  ctx.fillStyle = biome.sub;
+  ctx.fillRect(0, groundScreenY + 14, w, 200);
+
+  const pxPerMeter = 4.5;
+  const startM = Math.floor(camX / pxPerMeter) - 40;
+  const endM = startM + Math.ceil(w / pxPerMeter) + 80;
+
+  // ВПП от 0 до 2200 м
+  if (startM < 2200) {
+    const x1 = Math.max(0, (0 - camX / pxPerMeter) * pxPerMeter);
+    const x2 = Math.min(w, (2200 - camX / pxPerMeter) * pxPerMeter);
+    if (x2 > x1) {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x1, groundScreenY, x2 - x1, 12);
+      // Белая разметка ВПП
+      ctx.fillStyle = '#f8fafc';
+      for (let m = Math.max(20, Math.floor(startM / 40) * 40); m < Math.min(2180, endM); m += 40) {
+        const sx = (m * pxPerMeter) - camX;
+        ctx.fillRect(sx, groundScreenY + 4, 18, 3);
+      }
+    }
+  }
+
+  // Декорации биомов каждые 180 м
+  const firstStep = Math.max(2300, Math.floor(startM / 180) * 180);
+  for (let m = firstStep; m < endM; m += 180) {
+    const sx = m * pxPerMeter - camX;
+    const bCycle = Math.floor((m - 2200) / 3500) % 4;
+    const seed = (m * 9301 + 49297) % 233280;
+    const hVar = (seed % 70) + 40;
+
+    if (bCycle === 0) {
+      // Небоскрёбы мегаполиса
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(sx - 22, groundScreenY - hVar * 1.6, 44, hVar * 1.6);
+      ctx.fillStyle = '#fef08a';
+      for (let wy = groundScreenY - hVar * 1.6 + 10; wy < groundScreenY - 12; wy += 16) {
+        ctx.fillRect(sx - 14, wy, 6, 7);
+        ctx.fillRect(sx + 6, wy, 6, 7);
+      }
+    } else if (bCycle === 1) {
+      // Корабли и маяки в море
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.moveTo(sx - 28, groundScreenY - 10);
+      ctx.lineTo(sx + 28, groundScreenY - 10);
+      ctx.lineTo(sx + 18, groundScreenY);
+      ctx.lineTo(sx - 18, groundScreenY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(sx - 8, groundScreenY - 22, 16, 12);
+    } else if (bCycle === 2) {
+      // Пирамиды в пустыне
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.moveTo(sx - hVar, groundScreenY);
+      ctx.lineTo(sx, groundScreenY - hVar * 1.1);
+      ctx.lineTo(sx + hVar, groundScreenY);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Горы
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(sx - hVar * 1.4, groundScreenY);
+      ctx.lineTo(sx, groundScreenY - hVar * 2.1);
+      ctx.lineTo(sx + hVar * 1.4, groundScreenY);
+      ctx.closePath();
+      ctx.fill();
+      // Снежная шапка
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath();
+      ctx.moveTo(sx - hVar * 0.42, groundScreenY - hVar * 1.47);
+      ctx.lineTo(sx, groundScreenY - hVar * 2.1);
+      ctx.lineTo(sx + hVar * 0.42, groundScreenY - hVar * 1.47);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+}
+
+function renderFlight() {
+  if (fCanvas.width !== fCanvas.clientWidth || fCanvas.height !== fCanvas.clientHeight) {
+    fCanvas.width = fCanvas.clientWidth;
+    fCanvas.height = fCanvas.clientHeight;
+  }
+  const w = fCanvas.width;
+  const h = fCanvas.height;
+
+  // Цвет неба плавно темнеет с высотой (от ярко-голубого до тёмно-синей стратосферы)
+  const altRatio = Math.min(1, plane.y / 8500);
+  const rTop = Math.round(14 * (1 - altRatio) + 6 * altRatio);
+  const gTop = Math.round(165 * (1 - altRatio) + 12 * altRatio);
+  const bTop = Math.round(233 * (1 - altRatio) + 38 * altRatio);
+
+  const rBot = Math.round(125 * (1 - altRatio) + 25 * altRatio);
+  const gBot = Math.round(211 * (1 - altRatio) + 55 * altRatio);
+  const bBot = Math.round(252 * (1 - altRatio) + 115 * altRatio);
+
+  const skyGrad = fCtx.createLinearGradient(0, 0, 0, h);
+  skyGrad.addColorStop(0, `rgb(${rTop},${gTop},${bTop})`);
+  skyGrad.addColorStop(1, `rgb(${rBot},${gBot},${bBot})`);
+  fCtx.fillStyle = skyGrad;
+  fCtx.fillRect(0, 0, w, h);
+
+  // Звёзды только высоко в стратосфере (> 4500 м)
+  if (plane.y > 4500) {
+    const starAlpha = Math.min(0.85, (plane.y - 4500) / 4000);
+    fCtx.fillStyle = `rgba(255,255,255,${starAlpha})`;
+    for (let i = 0; i < 45; i++) {
+      const sx = (i * 197) % w;
+      const sy = (i * 89) % (h * 0.75);
+      fCtx.fillRect(sx, sy, 2, 2);
+    }
+  }
+
+  const pxPerMeter = 4.5;
+  const planeScreenX = Math.min(w * 0.28, 280);
+  const camX = plane.x * pxPerMeter - planeScreenX;
+
+  // Позиция земли и самолёта на экране
+  const planeAltitudePx = plane.y * pxPerMeter;
+  let groundScreenY = h - 55;
+  let planeScreenY = groundScreenY - planeAltitudePx - 18;
+
+  if (planeScreenY < h * 0.42) {
+    const shift = (h * 0.42) - planeScreenY;
+    planeScreenY = h * 0.42;
+    groundScreenY += shift;
+  }
+
+  // Облака
+  clouds.forEach(c => {
+    const cx = ((c.x - plane.x * 0.4) % (w + 600) + (w + 600)) % (w + 600) - 200;
+    const cy = groundScreenY - c.y * pxPerMeter;
+    if (cy > -100 && cy < h + 100) {
+      fCtx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      fCtx.beginPath();
+      fCtx.roundRect(cx, cy, c.w, c.h, 20);
+      fCtx.fill();
+    }
+  });
+
+  // Ландшафт и ВПП
+  if (groundScreenY < h + 50) {
+    drawScenery(fCtx, camX, groundScreenY, w);
+  }
+
+  // Частицы выхлопа
+  particles.forEach(pt => {
+    const sx = pt.x * pxPerMeter - camX;
+    const sy = groundScreenY - pt.y * pxPerMeter - 14;
+    fCtx.fillStyle = pt.boost
+      ? `rgba(251, 146, 60, ${pt.life})`
+      : `rgba(226, 232, 240, ${pt.life * 0.55})`;
+    fCtx.beginPath();
+    fCtx.arc(sx, sy, pt.boost ? 6 * pt.life + 2 : 5 * (1.2 - pt.life) + 2, 0, Math.PI * 2);
+    fCtx.fill();
+  });
+
+  // Отрисовка собранного самолёта
+  const bSize = 11;
+  const cw = (craftStats.maxX - craftStats.minX + 1) * bSize;
+  const ch = (craftStats.maxY - craftStats.minY + 1) * bSize;
+
+  fCtx.save();
+  fCtx.translate(planeScreenX, planeScreenY);
+  fCtx.rotate(-plane.angle);
+  fCtx.translate(-cw / 2, -ch / 2);
+
+  for (let y = craftStats.minY; y <= craftStats.maxY; y++) {
+    for (let x = craftStats.minX; x <= craftStats.maxX; x++) {
+      if (grid[y][x]) {
+        drawPartBlock(fCtx, grid[y][x], (x - craftStats.minX) * bSize, (y - craftStats.minY) * bSize, bSize);
+      }
+    }
+  }
+  fCtx.restore();
+}
+
+// Главный цикл
+loadPreset('jet');
+let lastTime = performance.now();
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (mode === 'hangar') {
+    renderHangar();
+  } else {
+    updateFlight(dt);
+    renderFlight();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

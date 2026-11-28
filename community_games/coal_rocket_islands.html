@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Coal Rocket Islands — Пародия на Roblox</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0; padding: 0; overflow: hidden;
+    background: #1a2639; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #fff;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  #top-bar {
+    position: fixed; top: 10px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 20; gap: 10px; flex-wrap: wrap;
+  }
+  .back-btn {
+    pointer-events: auto; text-decoration: none;
+    background: rgba(15, 23, 42, 0.88); color: #38bdf8;
+    border: 2px solid #38bdf8; padding: 8px 14px; border-radius: 10px;
+    font-weight: 800; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .back-btn:hover { background: #38bdf8; color: #0f172a; transform: scale(1.04); }
+
+  .hud-panel {
+    display: flex; gap: 8px; flex-wrap: wrap; pointer-events: auto;
+    background: rgba(15, 23, 42, 0.85); padding: 8px 14px;
+    border-radius: 12px; border: 2px solid rgba(255,255,255,0.15);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4); align-items: center;
+  }
+  .stat-badge {
+    background: rgba(30, 41, 59, 0.95); padding: 5px 10px; border-radius: 8px;
+    font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .stat-coal { color: #cbd5e1; }
+  .stat-coins { color: #fbbf24; }
+  .stat-fuel { color: #f97316; }
+  .stat-dist { color: #34d399; }
+
+  #action-hint {
+    position: fixed; bottom: 95px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92); border: 2px solid #fbbf24;
+    color: #fef08a; padding: 10px 20px; border-radius: 12px;
+    font-weight: 800; font-size: 16px; display: none; z-index: 15;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5); text-align: center;
+    cursor: pointer;
+  }
+
+  /* Модальные окна */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(7, 11, 20, 0.82);
+    display: none; justify-content: center; align-items: center; z-index: 50;
+    padding: 15px;
+  }
+  .modal-box {
+    background: #1e293b; border: 3px solid #475569; border-radius: 16px;
+    max-width: 540px; width: 100%; padding: 20px;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.65); text-align: center;
+    position: relative; max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title {
+    font-size: 22px; font-weight: 900; margin: 0 0 8px 0; color: #38bdf8;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .modal-sub { font-size: 14px; color: #cbd5e1; margin-bottom: 16px; }
+
+  .btn {
+    background: #22c55e; color: #052e16; border: none; border-bottom: 4px solid #15803d;
+    padding: 10px 18px; border-radius: 10px; font-weight: 900; font-size: 15px;
+    cursor: pointer; transition: transform 0.1s; margin: 4px;
+  }
+  .btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+  .btn:disabled { background: #475569; color: #94a3b8; border-bottom-color: #334155; cursor: not-allowed; }
+  .btn-blue { background: #38bdf8; color: #082f49; border-bottom-color: #0284c7; }
+  .btn-orange { background: #f97316; color: #431407; border-bottom-color: #c2410c; }
+  .btn-red { background: #ef4444; color: #fff; border-bottom-color: #b91c1c; }
+
+  .upgrade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; text-align: left; }
+  .upg-card {
+    background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 12px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .upg-name { font-weight: 800; font-size: 15px; color: #f8fafc; }
+  .upg-lvl { font-size: 12px; color: #38bdf8; font-weight: 700; margin: 3px 0; }
+  .upg-desc { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
+
+  /* Мини-игры */
+  #mg-area {
+    background: #0f172a; border: 2px solid #334155; border-radius: 12px;
+    padding: 16px; min-height: 200px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; margin-bottom: 12px;
+  }
+  .timing-bar {
+    width: 100%; height: 32px; background: #334155; border-radius: 16px;
+    position: relative; overflow: hidden; border: 2px solid #64748b; margin: 15px 0;
+  }
+  .timing-zone {
+    position: absolute; top: 0; bottom: 0; background: #22c55e;
+  }
+  .timing-cursor {
+    position: absolute; top: 0; bottom: 0; width: 8px; background: #fbbf24;
+    box-shadow: 0 0 10px #fbbf24;
+  }
+  .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .memory-grid { display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; justify-content: center; }
+  .mem-tile {
+    width: 64px; height: 64px; background: #334155; border-radius: 10px;
+    border: 2px solid #475569; cursor: pointer; font-size: 24px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mem-tile.lit { background: #38bdf8; border-color: #fff; transform: scale(1.06); }
+
+  /* Мобильное управление */
+  #mobile-controls {
+    position: fixed; bottom: 15px; left: 15px; right: 15px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    pointer-events: none; z-index: 25;
+  }
+  .dpad {
+    display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px);
+    gap: 5px; pointer-events: auto; opacity: 0.78;
+  }
+  .dpad-btn {
+    background: rgba(15, 23, 42, 0.85); border: 2px solid #475569; color: #fff;
+    border-radius: 10px; font-weight: 900; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dpad-btn:active { background: #38bdf8; color: #0f172a; }
+  .mob-act {
+    pointer-events: auto; background: rgba(251, 191, 36, 0.9); color: #0f172a;
+    border: 2px solid #fff; border-radius: 14px; padding: 14px 20px;
+    font-weight: 900; font-size: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  @media (min-width: 820px) {
+    #mobile-controls { opacity: 0.35; }
+    #mobile-controls:hover { opacity: 0.9; }
+  }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div class="hud-panel">
+    <div class="stat-badge stat-coal">🪨 Ресурс: <span id="ui-bag">0</span>/<span id="ui-bag-max">10</span></div>
+    <div class="stat-badge stat-fuel">🔥 Топливо в ракете: <span id="ui-fuel">0</span>/<span id="ui-fuel-max">20</span></div>
+    <div class="stat-badge stat-coins">🪙 Монеты: <span id="ui-coins">0</span></div>
+    <div class="stat-badge stat-dist">🚀 Рекорд: <span id="ui-best">0</span> м</div>
+    <button class="btn btn-blue" style="padding:5px 10px;font-size:13px;" onclick="openShop()">🛒 Апгрейды [B]</button>
+  </div>
+</div>
+
+<div id="action-hint" onclick="triggerInteract()">Нажми [E] для действия</div>
+
+<canvas id="game"></canvas>
+
+<div id="mobile-controls">
+  <div class="dpad">
+    <div></div>
+    <div class="dpad-btn" data-key="KeyW">▲</div>
+    <div></div>
+    <div class="dpad-btn" data-key="KeyA">◀</div>
+    <div class="dpad-btn" data-key="KeyS">▼</div>
+    <div class="dpad-btn" data-key="KeyD">▶</div>
+  </div>
+  <button class="mob-act" onclick="triggerInteract()">⚡ ДЕЙСТВИЕ [E]</button>
+</div>
+
+<!-- Магазин улучшений -->
+<div class="modal-overlay" id="shop-modal">
+  <div class="modal-box">
+    <h2 class="modal-title">🛒 Лавка Инженера (Остров)</h2>
+    <div class="modal-sub">Улучшай кирку, рюкзак и ракету, чтобы улететь к далёким островам!</div>
+    <div class="upgrade-grid" id="shop-list"></div>
+    <button class="btn btn-red" onclick="closeModals()">Закрыть [ESC]</button>
+  </div>
+</div>
+
+<!-- Окно мини-игры на острове -->
+<div class="modal-overlay" id="mg-modal">
+  <div class="modal-box">
+    <h2 class="modal-title" id="mg-title">🎮 Испытание Острова</h2>
+    <div class="modal-sub" id="mg-desc">Пройди мини-игру, чтобы получить бонус монет!</div>
+    <div id="mg-area"></div>
+    <div id="mg-footer"></div>
+  </div>
+</div>
+
+<!-- Итоги полёта -->
+<div class="modal-overlay" id="flight-modal">
+  <div class="modal-box">
+    <h2 class="modal-title" id="fl-title">🚀 Полёт завершён!</h2>
+    <div class="modal-sub" id="fl-desc">Топливо закончилось!</div>
+    <div id="fl-stats" style="background:#0f172a;padding:12px;border-radius:10px;margin-bottom:14px;font-size:15px;line-height:1.6;"></div>
+    <button class="btn" onclick="returnFromFlight()">Вернуться на базу и улучшить 🚀</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+// Звуковой движок (Web Audio API)
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let actx = null;
+function playTone(freq, type, dur, vol=0.12, slide=0) {
+  try {
+    if (!actx) actx = new AudioCtx();
+    if (actx.state === 'suspended') actx.resume();
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, actx.currentTime);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), actx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, actx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    osc.connect(gain); gain.connect(actx.destination);
+    osc.start(); osc.stop(actx.currentTime + dur);
+  } catch(e){}
+}
+
+// Состояние игры
+const state = {
+  mode: 'island', // 'island', 'flying', 'minigame'
+  bag: 0,
+  bagType: 'Уголь',
+  coins: 15,
+  rocketFuel: 0,
+  bestDist: 0,
+  currentIslandTier: 0,
+  upgrades: {
+    pickaxe: 1,   // сила добычи
+    bag: 1,       // вместимость рюкзака
+    tank: 1,      // бак ракеты
+    engine: 1,    // дальность с 1 ед. топлива
+    boots: 1      // скорость бега
+  }
+};
+
+const ISLAND_TYPES = [
+  { name: 'Угольный Остров', resName: 'Уголь', resColor: '#1e293b', veinColor: '#0f172a', spark: '#94a3b8', fuelVal: 2, coinVal: 3, ground: '#4ade80', dirt: '#854d0e', skyTop: '#38bdf8', skyBot: '#bae6fd', reqDist: 0 },
+  { name: 'Магмовый Атолл', resName: 'Огненный Уголь', resColor: '#7f1d1d', veinColor: '#f97316', spark: '#fbbf24', fuelVal: 4, coinVal: 7, ground: '#dc2626', dirt: '#450a0a', skyTop: '#7c2d12', skyBot: '#fdba74', reqDist: 300 },
+  { name: 'Кристальный Архипелаг', resName: 'Энерго-Кристалл', resColor: '#0e7490', veinColor: '#22d3ee', spark: '#a5f3fc', fuelVal: 7, coinVal: 15, ground: '#2dd4bf', dirt: '#115e59', skyTop: '#1e1b4b', skyBot: '#6366f1', reqDist: 900 },
+  { name: 'Урановая Станция', resName: 'Плутоний', resColor: '#14532d', veinColor: '#a3e635', spark: '#d9f99d', fuelVal: 12, coinVal: 30, ground: '#84cc16', dirt: '#365314', skyTop: '#052e16', skyBot: '#4ade80', reqDist: 2000 }
+];
+
+function getBagMax() { return 8 + (state.upgrades.bag - 1) * 8; }
+function getTankMax() { return 16 + (state.upgrades.tank - 1) * 16; }
+function getPickPower() { return state.upgrades.pickaxe; }
+function getMetersPerFuel() { return 22 + (state.upgrades.engine - 1) * 14; }
+function getMoveSpeed() { return 210 + (state.upgrades.boots - 1) * 35; }
+
+// Игрок на острове (стиль Roblox-человечка)
+const player = {
+  x: 0, y: 60, vx: 0, vy: 0,
+  walkPhase: 0, swingTimer: 0, facing: 1
+};
+
+let nodes = [];
+let particles = [];
+let floatingTexts = [];
+let mgStation = { x: 220, y: -110, done: false };
+let shopStall = { x: -210, y: -110 };
+let rocketPad = { x: 0, y: -130 };
+let portalGate = { x: 240, y: 110 };
+
+// Полёт ракеты
+const flight = {
+  x: 0, y: 0, vx: 0, vy: 0,
+  fuelLeft: 0, maxFuel: 0,
+  dist: 0,
+  clouds: [],
+  skyIslands: [],
+  visitedMiniGames: 0,
+  coinsEarned: 0
+};
+
+function spawnIsland(tierIndex) {
+  state.currentIslandTier = tierIndex;
+  const isl = ISLAND_TYPES[tierIndex];
+  player.x = 0; player.y = 50;
+  nodes = [];
+  mgStation.done = false;
+
+  // Генерируем залежи угля/ресурсов по бокам и снизу острова
+  const positions = [
+    [-250, 40], [-280, 130], [-180, 160],
+    [250, 40], [280, 130], [180, 160],
+    [-90, 175], [90, 175]
+  ];
+  positions.forEach((p, idx) => {
+    nodes.push({
+      id: idx,
+      x: p[0], y: p[1],
+      hp: 3 + tierIndex * 2,
+      maxHp: 3 + tierIndex * 2,
+      respawn: 0,
+      shake: 0
+    });
+  });
+
+  addFloatingText(0, -30, `🏝 ${isl.name}!`, '#38bdf8');
+}
+
+function addFloatingText(x, y, text, color='#fff') {
+  floatingTexts.push({ x, y, text, color, life: 1.3, vy: -35 });
+}
+
+function addParticles(x, y, color, count=8) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 40 + Math.random() * 110;
+    particles.push({
+      x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp,
+      color, size: 3 + Math.random()*4, life: 0.4 + Math.random()*0.3
+    });
+  }
+}
+
+// Ввод с клавиатуры и тача
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyE' || e.code === 'Space') {
+    if (state.mode === 'island') triggerInteract();
+  }
+  if (e.code === 'KeyB' && state.mode === 'island') openShop();
+  if (e.code === 'Escape') closeModals();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+document.querySelectorAll('.dpad-btn').forEach(btn => {
+  const k = btn.dataset.key;
+  if (!k) return;
+  btn.addEventListener('touchstart', e => { e.preventDefault(); keys[k] = true; });
+  btn.addEventListener('touchend', e => { e.preventDefault(); keys[k] = false; });
+  btn.addEventListener('mousedown', () => keys[k] = true);
+  btn.addEventListener('mouseup', () => keys[k] = false);
+});
+
+canvas.addEventListener('mousedown', e => {
+  if (state.mode !== 'island') return;
+  const rect = canvas.getBoundingClientRect();
+  const wx = (e.clientX - rect.left) - W/2;
+  const wy = (e.clientY - rect.top) - H/2;
+  // Проверка клика по камню рядом
+  for (let n of nodes) {
+    if (n.respawn <= 0 && Math.hypot(wx - n.x, wy - n.y) < 48 && Math.hypot(player.x - n.x, player.y - n.y) < 110) {
+      mineNode(n);
+      return;
+    }
+  }
+  if (Math.hypot(wx - rocketPad.x, wy - rocketPad.y) < 65 && Math.hypot(player.x - rocketPad.x, player.y - rocketPad.y) < 120) {
+    interactRocket();
+  } else if (Math.hypot(wx - shopStall.x, wy - shopStall.y) < 55 && Math.hypot(player.x - shopStall.x, player.y - shopStall.y) < 115) {
+    openShop();
+  } else if (Math.hypot(wx - mgStation.x, wy - mgStation.y) < 55 && Math.hypot(player.x - mgStation.x, player.y - mgStation.y) < 115) {
+    startIslandMiniGame(false);
+  }
+});
+
+function mineNode(n) {
+  if (state.bag >= getBagMax()) {
+    addFloatingText(player.x, player.y - 35, 'Рюкзак полон! Неси в ракету!', '#f87171');
+    playTone(150, 'sawtooth', 0.15);
+    return;
+  }
+  player.swingTimer = 0.25;
+  n.shake = 0.2;
+  const pwr = getPickPower();
+  n.hp -= pwr;
+  const isl = ISLAND_TYPES[state.currentIslandTier];
+  addParticles(n.x, n.y, isl.spark, 7);
+  playTone(220 + Math.random()*60, 'square', 0.08, 0.1, -80);
+
+  if (n.hp <= 0) {
+    const gained = Math.min(getBagMax() - state.bag, 1 + Math.floor(pwr / 2));
+    state.bag += gained;
+    state.bagType = isl.resName;
+    n.respawn = 4.5;
+    n.hp = n.maxHp;
+    addFloatingText(n.x, n.y - 20, `+${gained} ${isl.resName}`, '#fbbf24');
+    playTone(520, 'triangle', 0.15, 0.14, 180);
+  }
+  updateHUD();
+}
+
+function interactRocket() {
+  const isl = ISLAND_TYPES[state.currentIslandTier];
+  if (state.bag > 0) {
+    const fuelAdded = state.bag * isl.fuelVal;
+    const coinsAdded = state.bag * isl.coinVal;
+    const space = getTankMax() - state.rocketFuel;
+    const actualFuel = Math.min(space, fuelAdded);
+    state.rocketFuel += actualFuel;
+    state.coins += coinsAdded;
+    addFloatingText(rocketPad.x, rocketPad.y - 40, `+${actualFuel}🔥 Топлива  +${coinsAdded}🪙`, '#4ade80');
+    addParticles(rocketPad.x, rocketPad.y, '#f97316', 14);
+    playTone(340, 'sine', 0.25, 0.15, 220);
+    state.bag = 0;
+    updateHUD();
+    return;
+  }
+  if (state.rocketFuel > 0) {
+    launchRocket();
+  } else {
+    addFloatingText(rocketPad.x, rocketPad.y - 40, 'Загрузи уголь в ракету!', '#fbbf24');
+    playTone(180, 'sawtooth', 0.15);
+  }
+}
+
+function getNearestInteractable() {
+  let best = null;
+  let minD = 95;
+  // Ракета
+  let dR = Math.hypot(player.x - rocketPad.x, player.y - rocketPad.y);
+  if (dR < minD) { minD = dR; best = { type: 'rocket' }; }
+  // Магазин
+  let dS = Math.hypot(player.x - shopStall.x, player.y - shopStall.y);
+  if (dS < minD) { minD = dS; best = { type: 'shop' }; }
+  // Автомат мини-игры на острове
+  let dM = Math.hypot(player.x - mgStation.x, player.y - mgStation.y);
+  if (dM < minD && !mgStation.done) { minD = dM; best = { type: 'mg' }; }
+  // Портал смены острова
+  let dP = Math.hypot(player.x - portalGate.x, player.y - portalGate.y);
+  if (dP < minD) { minD = dP; best = { type: 'portal' }; }
+  // Залежи угля
+  for (let n of nodes) {
+    if (n.respawn <= 0) {
+      let dn = Math.hypot(player.x - n.x, player.y - n.y);
+      if (dn < minD) { minD = dn; best = { type: 'node', node: n }; }
+    }
+  }
+  return best;
+}
+
+function triggerInteract() {
+  if (state.mode !== 'island') return;
+  const target = getNearestInteractable();
+  if (!target) return;
+  if (target.type === 'node') mineNode(target.node);
+  else if (target.type === 'rocket') interactRocket();
+  else if (target.type === 'shop') openShop();
+  else if (target.type === 'mg') startIslandMiniGame(false);
+  else if (target.type === 'portal') cycleIsland();
+}
+
+function cycleIsland() {
+  // Переход на следующий доступный остров по рекорду дальности
+  let next = (state.currentIslandTier + 1) % ISLAND_TYPES.length;
+  if (state.bestDist < ISLAND_TYPES[next].reqDist) {
+    // Ищем максимально доступный
+    let maxAvail = 0;
+    for (let i = 0; i < ISLAND_TYPES.length; i++) {
+      if (state.bestDist >= ISLAND_TYPES[i].reqDist) maxAvail = i;
+    }
+    if (maxAvail === state.currentIslandTier) {
+      addFloatingText(portalGate.x, portalGate.y - 30, `Нужен рекорд ${ISLAND_TYPES[next].reqDist}м!`, '#f87171');
+      playTone(150, 'sawtooth', 0.2);
+      return;
+    }
+    next = (state.currentIslandTier + 1) % (maxAvail + 1);
+  }
+  playTone(600, 'sine', 0.3, 0.15, 300);
+  spawnIsland(next);
+}
+
+// Запуск ракеты и полёт мимо небесных островов!
+function launchRocket() {
+  state.mode = 'flying';
+  flight.fuelLeft = state.rocketFuel;
+  flight.maxFuel = state.rocketFuel;
+  state.rocketFuel = 0;
+  flight.dist = 0;
+  flight.x = 0;
+  flight.y = H * 0.68;
+  flight.visitedMiniGames = 0;
+  flight.coinsEarned = 0;
+  flight.clouds = [];
+  flight.skyIslands = [];
+
+  for (let i = 0; i < 14; i++) {
+    flight.clouds.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      w: 70 + Math.random() * 90,
+      speed: 80 + Math.random() * 120
+    });
+  }
+  // Небесные острова с мини-играми каждые ~250 метров
+  for (let m = 220; m <= 6000; m += 260) {
+    flight.skyIslands.push({
+      dist: m,
+      x: (Math.random() > 0.5 ? 1 : -1) * (90 + Math.random() * 130),
+      triggered: false,
+      color: ['#4ade80', '#38bdf8', '#f472b6', '#facc15'][Math.floor(Math.random()*4)]
+    });
+  }
+  playTone(110, 'sawtooth', 0.8, 0.2, 240);
+  updateHUD();
+}
+
+// Магазин апгрейдов
+const UPGRADE_DEFS = [
+  { key: 'pickaxe', name: '⛏ Кирка Шахтёра', desc: 'Быстрее ломает уголь и даёт больше руды', base: 15, mult: 1.75 },
+  { key: 'bag', name: '🎒 Рюкзак Угольщика', desc: 'Увеличивает вместимость (+8 слотов)', base: 12, mult: 1.65 },
+  { key: 'tank', name: '🛢 Бак Ракеты', desc: 'Вмещает больше топлива (+16 ед.)', base: 20, mult: 1.7 },
+  { key: 'engine', name: '🔥 Ракетный Двигатель', desc: 'Больше метров полёта за 1 ед. топлива', base: 25, mult: 1.8 },
+  { key: 'boots', name: '👟 Ботинки Роблоксера', desc: 'Ускоряет бег по острову', base: 10, mult: 1.6 }
+];
+
+function getUpgradeCost(def) {
+  const lvl = state.upgrades[def.key];
+  return Math.floor(def.base * Math.pow(def.mult, lvl - 1));
+}
+
+function openShop() {
+  if (state.mode !== 'island') return;
+  const list = document.getElementById('shop-list');
+  list.innerHTML = '';
+  UPGRADE_DEFS.forEach(def => {
+    const lvl = state.upgrades[def.key];
+    const cost = getUpgradeCost(def);
+    const card = document.createElement('div');
+    card.className = 'upg-card';
+    card.innerHTML = `
+      <div>
+        <div class="upg-name">${def.name}</div>
+        <div class="upg-lvl">Уровень ${lvl}</div>
+        <div class="upg-desc">${def.desc}</div>
+      </div>
+      <button class="btn" ${state.coins < cost ? 'disabled' : ''} onclick="buyUpgrade('${def.key}')">
+        Купить за ${cost} 🪙
+      </button>
+    `;
+    list.appendChild(card);
+  });
+  document.getElementById('shop-modal').style.display = 'flex';
+}
+
+function buyUpgrade(key) {
+  const def = UPGRADE_DEFS.find(d => d.key === key);
+  const cost = getUpgradeCost(def);
+  if (state.coins < cost) return;
+  state.coins -= cost;
+  state.upgrades[key]++;
+  playTone(680, 'sine', 0.18, 0.15, 220);
+  updateHUD();
+  openShop();
+}
+
+function closeModals() {
+  document.getElementById('shop-modal').style.display = 'none';
+}
+
+// Система мини-игр на островах (в полёте и на базе)
+let mgInterval = null;
+function startIslandMiniGame(fromFlight) {
+  const prevMode = state.mode;
+  state.mode = 'minigame';
+  const modal = document.getElementById('mg-modal');
+  const title = document.getElementById('mg-title');
+  const desc = document.getElementById('mg-desc');
+  const area = document.getElementById('mg-area');
+  const footer = document.getElementById('mg-footer');
+  modal.style.display = 'flex';
+  footer.innerHTML = '';
+  if (mgInterval) clearInterval(mgInterval);
+
+  const rewardBase = (fromFlight ? Math.max(20, Math.floor(flight.dist / 12)) : 18) * (state.currentIslandTier + 1);
+  const pick = Math.floor(Math.random() * 3);
+
+  function finishMG(won, mult=1) {
+    if (mgInterval) clearInterval(mgInterval);
+    const prize = won ? Math.floor(rewardBase * mult) : Math.floor(rewardBase * 0.25);
+    state.coins += prize;
+    if (fromFlight) {
+      flight.coinsEarned += prize;
+      flight.visitedMiniGames++;
+      // Бонус немного топлива за победу в полёте!
+      if (won) flight.fuelLeft = Math.min(flight.maxFuel, flight.fuelLeft + 3);
+    } else {
+      mgStation.done = true;
+    }
+    playTone(won ? 740 : 220, 'triangle', 0.25, 0.15, won ? 200 : -60);
+    area.innerHTML = `<div style="font-size:20px;font-weight:900;color:${won ? '#4ade80' : '#fbbf24'};">
+      ${won ? '🎉 ОТЛИЧНО!' : '😅 ПОЧТИ ПОЛУЧИЛОСЬ!'}<br>Награда: +${prize} 🪙 ${won && fromFlight ? 'и +3🔥 топлива!' : ''}
+    </div>`;
+    footer.innerHTML = `<button class="btn" onclick="endMG('${prevMode}')">Продолжить!</button>`;
+    updateHUD();
+  }
+
+  if (pick === 0) {
+    // 1. Тайминг-реактор (попади в зелёную зону)
+    title.textContent = '⚡ Остров Реактора: Попади в зону!';
+    desc.textContent = 'Останови бегунок в зелёной зоне для максимальной награды!';
+    let pos = 0, dir = 1;
+    const zoneLeft = 36 + Math.random() * 24;
+    const zoneWidth = 22;
+    area.innerHTML = `
+      <div class="timing-bar">
+        <div class="timing-zone" style="left:${zoneLeft}%;width:${zoneWidth}%;"></div>
+        <div class="timing-cursor" id="t-cur" style="left:0%;"></div>
+      </div>
+      <button class="btn btn-orange" id="t-stop">СТОП!</button>
+    `;
+    mgInterval = setInterval(() => {
+      pos += dir * 2.4;
+      if (pos >= 98) { pos = 98; dir = -1; }
+      if (pos <= 0) { pos = 0; dir = 1; }
+      const el = document.getElementById('t-cur');
+      if (el) el.style.left = pos + '%';
+    }, 20);
+    document.getElementById('t-stop').onclick = () => {
+      const hit = pos >= zoneLeft && pos <= (zoneLeft + zoneWidth);
+      finishMG(hit, hit ? 1.5 : 1);
+    };
+  } else if (pick === 1) {
+    // 2. Быстрый кликер по кристаллам за 5 секунд
+    title.textContent = '💎 Остров Кристаллов: Разбей руду!';
+    desc.textContent = 'Сделай 15 кликов по кристаллу за 5 секунд!';
+    let clicks = 0, timeLeft = 5.0;
+    area.innerHTML = `
+      <div style="font-size:18px;font-weight:800;margin-bottom:8px;">Кликов: <span id="mg-c">0</span>/15 • Осталось: <span id="mg-t">5.0</span>с</div>
+      <button class="btn btn-blue" id="mg-tap" style="font-size:28px;padding:18px 32px;">💎 КЛИКАЙ!</button>
+    `;
+    document.getElementById('mg-tap').onclick = () => {
+      clicks++;
+      playTone(300 + clicks*25, 'sine', 0.06, 0.1);
+      const cEl = document.getElementById('mg-c');
+      if (cEl) cEl.textContent = clicks;
+      if (clicks >= 15) finishMG(true, 1.4);
+    };
+    mgInterval = setInterval(() => {
+      timeLeft -= 0.1;
+      const tEl = document.getElementById('mg-t');
+      if (tEl) tEl.textContent = Math.max(0, timeLeft).toFixed(1);
+      if (timeLeft <= 0) finishMG(clicks >= 15, 1);
+    }, 100);
+  } else {
+    // 3. Космическая математика / шифр
+    title.textContent = '🧠 Остров Учёных: Взломай код!';
+    desc.textContent = 'Реши пример, чтобы открыть сундук с монетами!';
+    const a = 7 + Math.floor(Math.random() * 18);
+    const b = 6 + Math.floor(Math.random() * 15);
+    const ans = a + b;
+    const opts = [ans, ans + 3, ans - 2, ans + 5].sort(() => Math.random() - 0.5);
+    area.innerHTML = `
+      <div style="font-size:26px;font-weight:900;margin-bottom:14px;color:#fbbf24;">${a} + ${b} = ?</div>
+      <div class="quiz-options" id="q-opts"></div>
+    `;
+    const qBox = document.getElementById('q-opts');
+    opts.forEach(val => {
+      const bEl = document.createElement('button');
+      bEl.className = 'btn btn-blue';
+      bEl.textContent = val;
+      bEl.onclick = () => finishMG(val === ans, 1.3);
+      qBox.appendChild(bEl);
+    });
+  }
+}
+
+function endMG(prevMode) {
+  document.getElementById('mg-modal').style.display = 'none';
+  state.mode = prevMode;
+}
+
+function showFlightSummary() {
+  state.mode = 'summary';
+  const d = Math.floor(flight.dist);
+  const distBonus = Math.floor(d / 10);
+  state.coins += distBonus;
+  const isRecord = d > state.bestDist;
+  if (isRecord) state.bestDist = d;
+
+  // Проверяем, открылся ли новый остров
+  let unlockedMsg = '';
+  ISLAND_TYPES.forEach(isl => {
+    if (d >= isl.reqDist && isl.reqDist > 0) {
+      unlockedMsg = `<div style="color:#38bdf8;font-weight:800;margin-top:6px;">🏝 Доступен остров: ${isl.name}!</div>`;
+    }
+  });
+
+  document.getElementById('fl-title').textContent = isRecord ? '🏆 НОВЫЙ РЕКОРД ПОЛЁТА!' : '🚀 Топливо закончилось!';
+  document.getElementById('fl-stats').innerHTML = `
+    📏 Пройдено расстояние: <b>${d} м</b><br>
+    🎮 Островов с мини-играми пройдено: <b>${flight.visitedMiniGames}</b><br>
+    🪙 Монеты за мини-игры: <b>+${flight.coinsEarned}</b><br>
+    🪙 Бонус за дистанцию: <b>+${distBonus}</b>
+    ${unlockedMsg}
+  `;
+  document.getElementById('flight-modal').style.display = 'flex';
+  updateHUD();
+}
+
+function returnFromFlight() {
+  document.getElementById('flight-modal').style.display = 'none';
+  state.mode = 'island';
+  player.x = 0; player.y = 60;
+}
+
+function updateHUD() {
+  document.getElementById('ui-bag').textContent = state.bag;
+  document.getElementById('ui-bag-max').textContent = getBagMax();
+  document.getElementById('ui-fuel').textContent = state.mode === 'flying' ? Math.ceil(flight.fuelLeft) : state.rocketFuel;
+  document.getElementById('ui-fuel-max').textContent = state.mode === 'flying' ? flight.maxFuel : getTankMax();
+  document.getElementById('ui-coins').textContent = state.coins;
+  document.getElementById('ui-best').textContent = Math.floor(state.bestDist);
+}
+
+// Главный цикл обновления
+let lastTime = performance.now();
+function update(dt) {
+  // Частицы и всплывающий текст
+  for (let i = particles.length - 1; i >= 0; i--) {
+    let p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    let f = floatingTexts[i];
+    f.y += f.vy * dt; f.life -= dt;
+    if (f.life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  if (state.mode === 'island') {
+    let mx = 0, my = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+    if (mx !== 0 || my !== 0) {
+      const len = Math.hypot(mx, my);
+      mx /= len; my /= len;
+      const spd = getMoveSpeed();
+      player.x += mx * spd * dt;
+      player.y += my * spd * dt;
+      player.walkPhase += dt * 12;
+      if (mx !== 0) player.facing = mx > 0 ? 1 : -1;
+    } else {
+      player.walkPhase = 0;
+    }
+
+    // Границы острова (овал)
+    const rx = 340, ry = 215;
+    const norm = (player.x*player.x)/(rx*rx) + (player.y*player.y)/(ry*ry);
+    if (norm > 1) {
+      const ang = Math.atan2(player.y / ry, player.x / rx);
+      player.x = Math.cos(ang) * rx;
+      player.y = Math.sin(ang) * ry;
+    }
+
+    if (player.swingTimer > 0) player.swingTimer -= dt;
+
+    nodes.forEach(n => {
+      if (n.respawn > 0) n.respawn -= dt;
+      if (n.shake > 0) n.shake -= dt;
+    });
+
+    // Подсказка взаимодействия
+    const hint = document.getElementById('action-hint');
+    const target = getNearestInteractable();
+    if (target) {
+      hint.style.display = 'block';
+      if (target.type === 'node') hint.textContent = `⛏ [E] Добыть: ${ISLAND_TYPES[state.currentIslandTier].resName}`;
+      else if (target.type === 'rocket') {
+        hint.textContent = state.bag > 0
+          ? `🔥 [E] Загрузить ${state.bag} ед. в ракету!`
+          : `🚀 [E] ЗАПУСТИТЬ РАКЕТУ! (Топливо: ${state.rocketFuel})`;
+      }
+      else if (target.type === 'shop') hint.textContent = `🛒 [E] Открыть лавку апгрейдов`;
+      else if (target.type === 'mg') hint.textContent = `🎮 [E] Сыграть в мини-игру острова (+монеты)`;
+      else if (target.type === 'portal') hint.textContent = `🌀 [E] Портал: сменить остров`;
+    } else {
+      hint.style.display = 'none';
+    }
+  } else if (state.mode === 'flying') {
+    document.getElementById('action-hint').style.display = 'none';
+    // Управление ракетой влево/вправо чтобы залетать на острова с мини-играми
+    let steer = 0;
+    if (keys['KeyA'] || keys['ArrowLeft']) steer -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) steer += 1;
+    flight.x += steer * 260 * dt;
+    flight.x = Math.max(-W*0.38, Math.min(W*0.38, flight.x));
+
+    const fuelBurnRate = 1.6; // ед. топлива в секунду
+    flight.fuelLeft -= fuelBurnRate * dt;
+    const speedMeters = fuelBurnRate * getMetersPerFuel();
+    flight.dist += speedMeters * dt;
+
+    // Дым и огонь из сопла
+    if (Math.random() < 0.85) {
+      addParticles(W/2 + flight.x + (Math.random()-0.5)*14, flight.y + 42, Math.random() > 0.4 ? '#f97316' : '#fbbf24', 2);
+    }
+
+    flight.clouds.forEach(c => {
+      c.y += (c.speed + 180) * dt;
+      if (c.y > H + 50) { c.y = -50; c.x = Math.random() * W; }
+    });
+
+    // Проверка небесных островов
+    for (let si of flight.skyIslands) {
+      if (!si.triggered && Math.abs(si.dist - flight.dist) < 28) {
+        // Если ракета пролетает близко по X — запускаем мини-игру острова!
+        if (Math.abs(flight.x - si.x) < 95) {
+          si.triggered = true;
+          startIslandMiniGame(true);
+          break;
+        }
+      }
+    }
+
+    updateHUD();
+    if (flight.fuelLeft <= 0) {
+      flight.fuelLeft = 0;
+      updateHUD();
+      showFlightSummary();
+    }
+  }
+}
+
+// Отрисовка
+function drawRobloxChar(x, y, walk, swing, facing) {
+  ctx.save();
+  ctx.translate(x, y);
+  // Тень
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(0, 22, 16, 7, 0, 0, Math.PI*2); ctx.fill();
+
+  const bob = Math.abs(Math.sin(walk)) * 3;
+  // Ноги (синие джинсы нуба Roblox)
+  ctx.fillStyle = '#16a34a';
+  ctx.fillRect(-10, 6 - bob, 8, 15);
+  ctx.fillRect(2, 6 + bob - 3, 8, 15);
+
+  // Торс (синяя рубашка)
+  ctx.fillStyle = '#2563eb';
+  ctx.fillRect(-12, -14 - bob, 24, 21);
+
+  // Голова (жёлтая классика Roblox)
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath(); ctx.roundRect(-10, -32 - bob, 20, 18, 5); ctx.fill();
+  // Лицо :)
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-5 + facing*2, -26 - bob, 3, 3);
+  ctx.fillRect(3 + facing*2, -26 - bob, 3, 3);
+  ctx.beginPath(); ctx.arc(facing*2, -21 - bob, 4, 0.1*Math.PI, 0.9*Math.PI); ctx.stroke();
+
+  // Рука с киркой
+  ctx.save();
+  ctx.translate(facing * 12, -10 - bob);
+  const swingAng = swing > 0 ? Math.sin(swing * 25) * 1.4 : 0.2;
+  ctx.rotate(facing * swingAng);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(-4, 0, 8, 14);
+  // Кирка
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(-2, 10, 4, 22);
+  ctx.fillStyle = state.upgrades.pickaxe >= 3 ? '#22d3ee' : '#cbd5e1';
+  ctx.fillRect(-12, 26, 24, 5);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function drawRocket(x, y, scale=1, inFlight=false) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Стабилизаторы
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath(); ctx.moveTo(-18, 25); ctx.lineTo(-34, 44); ctx.lineTo(-14, 40); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(18, 25); ctx.lineTo(34, 44); ctx.lineTo(14, 40); ctx.fill();
+
+  // Корпус ракеты
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath(); ctx.roundRect(-18, -35, 36, 75, 10); ctx.fill();
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+
+  // Носовой обтекатель
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath(); ctx.moveTo(-18, -32); ctx.lineTo(0, -64); ctx.lineTo(18, -32); ctx.closePath(); ctx.fill();
+
+  // Иллюминатор
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(0, -10, 10, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 3; ctx.stroke();
+
+  // Индикатор топлива на корпусе
+  const ratio = inFlight ? (flight.fuelLeft / Math.max(1, flight.maxFuel)) : (state.rocketFuel / getTankMax());
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(-7, 8, 14, 24);
+  ctx.fillStyle = '#f97316';
+  const fh = 22 * Math.min(1, ratio);
+  ctx.fillRect(-6, 31 - fh, 12, fh);
+
+  ctx.restore();
+}
+
+function render() {
+  const isl = ISLAND_TYPES[state.currentIslandTier];
+
+  if (state.mode === 'island' || (state.mode === 'minigame' && flight.fuelLeft <= 0)) {
+    // Небо острова
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, isl.skyTop);
+    grad.addColorStop(1, isl.skyBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(W/2, H/2);
+
+    // Парящий остров (нижняя скала + трава сверху)
+    ctx.fillStyle = isl.dirt;
+    ctx.beginPath();
+    ctx.ellipse(0, 28, 365, 235, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = isl.ground;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 365, 230, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 4; ctx.stroke();
+
+    // Стартовая площадка ракеты
+    ctx.fillStyle = '#334155';
+    ctx.beginPath(); ctx.ellipse(rocketPad.x, rocketPad.y + 30, 58, 28, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.stroke();
+
+    // Лавка апгрейдов
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(shopStall.x - 36, shopStall.y - 15, 72, 35);
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath(); ctx.moveTo(shopStall.x - 44, shopStall.y - 15); ctx.lineTo(shopStall.x + 44, shopStall.y - 15);
+    ctx.lineTo(shopStall.x + 36, shopStall.y - 36); ctx.lineTo(shopStall.x - 36, shopStall.y - 36); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🛒 АПГРЕЙДЫ', shopStall.x, shopStall.y - 21);
+
+    // Автомат мини-игры на острове
+    ctx.fillStyle = mgStation.done ? '#475569' : '#9333ea';
+    ctx.beginPath(); ctx.roundRect(mgStation.x - 24, mgStation.y - 32, 48, 52, 8); ctx.fill();
+    ctx.fillStyle = mgStation.done ? '#94a3b8' : '#fef08a';
+    ctx.fillRect(mgStation.x - 16, mgStation.y - 24, 32, 22);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(mgStation.done ? 'ГОТОВО' : '🎮 ИГРА', mgStation.x, mgStation.y + 12);
+
+    // Портал смены острова
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(portalGate.x, portalGate.y - 15, 24, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)'; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('🌀 ОСТРОВА', portalGate.x, portalGate.y + 22);
+
+    // Залежи угля / ресурсов
+    nodes.forEach(n => {
+      if (n.respawn > 0) {
+        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        ctx.beginPath(); ctx.ellipse(n.x, n.y + 8, 20, 10, 0, 0, Math.PI*2); ctx.fill();
+        return;
+      }
+      const sx = n.shake > 0 ? (Math.random()-0.5)*6 : 0;
+      ctx.fillStyle = isl.resColor;
+      ctx.beginPath();
+      ctx.moveTo(n.x - 24 + sx, n.y + 12);
+      ctx.lineTo(n.x - 18 + sx, n.y - 16);
+      ctx.lineTo(n.x + 4 + sx, n.y - 22);
+      ctx.lineTo(n.x + 24 + sx, n.y - 6);
+      ctx.lineTo(n.x + 20 + sx, n.y + 14);
+      ctx.closePath(); ctx.fill();
+
+      // Прожилки
+      ctx.fillStyle = isl.veinColor;
+      ctx.beginPath(); ctx.arc(n.x - 5 + sx, n.y - 4, 6, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(n.x + 9 + sx, n.y + 2, 5, 0, Math.PI*2); ctx.fill();
+    });
+
+    // Сортировка по Y игрока и ракеты
+    if (player.y < rocketPad.y + 20) {
+      drawRobloxChar(player.x, player.y, player.walkPhase, player.swingTimer, player.facing);
+      drawRocket(rocketPad.x, rocketPad.y, 1, false);
+    } else {
+      drawRocket(rocketPad.x, rocketPad.y, 1, false);
+      drawRobloxChar(player.x, player.y, player.walkPhase, player.swingTimer, player.facing);
+    }
+
+    // Частицы и всплывающие тексты в координатах острова
+    particles.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size/2, p.y - p.size/2, p.size, p.size);
+    });
+    floatingTexts.forEach(f => {
+      ctx.fillStyle = f.color;
+      ctx.font = '900 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(f.text, f.x, f.y);
+    });
+
+    ctx.restore();
+  } else {
+    // Режим полёта ракеты вверх!
+    const altRatio = Math.min(1, flight.dist / 2500);
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, altRatio > 0.5 ? '#020617' : '#0369a1');
+    grad.addColorStop(1, altRatio > 0.7 ? '#1e1b4b' : '#7dd3fc');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Облака
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    flight.clouds.forEach(c => {
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, c.w/2, 22, 0, 0, Math.PI*2); ctx.fill();
+    });
+
+    // Небесные острова с мини-играми
+    flight.skyIslands.forEach(si => {
+      const dy = (si.dist - flight.dist) * 2.2;
+      const screenY = flight.y - dy;
+      if (screenY > -120 && screenY < H + 120) {
+        const sx = W/2 + si.x;
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath(); ctx.ellipse(sx, screenY + 12, 65, 28, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = si.color;
+        ctx.beginPath(); ctx.ellipse(sx, screenY, 65, 24, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(si.triggered ? '✅ ПРОЙДЕНО' : '🎮 МИНИ-ИГРА!', sx, screenY + 4);
+      }
+    });
+
+    // Ракета игрока
+    drawRocket(W/2 + flight.x, flight.y, 1.15, true);
+
+    // Частицы огня
+    particles.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size/2, p.y - p.size/2, p.size, p.size);
+    });
+
+    // Плашка высоты и подсказка управления в полёте
+    ctx.fillStyle = 'rgba(15,23,42,0.8)';
+    ctx.beginPath(); ctx.roundRect(W/2 - 145, 65, 290, 46, 12); ctx.fill();
+    ctx.fillStyle = '#38bdf8'; ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`🚀 ВЫСОТА: ${Math.floor(flight.dist)} м`, W/2, 94);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '12px sans-serif';
+    ctx.fillText('Рули [A / D], чтобы залетать на острова с мини-играми!', W/2, H - 22);
+  }
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+spawnIsland(0);
+updateHUD();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

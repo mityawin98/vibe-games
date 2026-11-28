@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Moon Crash 3D: Острова и Инопланетяне</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body, html {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #04060d; font-family: 'Segoe UI', Tahoma, sans-serif; color: #e8f1ff;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  #top-bar {
+    position: fixed; top: 10px; left: 10px; z-index: 30;
+    display: flex; gap: 10px; align-items: center;
+  }
+  .back-btn {
+    background: rgba(15, 25, 45, 0.88);
+    color: #7dd3fc;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #38bdf8;
+    font-weight: 700;
+    font-size: 14px;
+    transition: 0.15s;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  }
+  .back-btn:hover { background: #0284c7; color: #fff; }
+
+  #hud {
+    position: fixed; top: 10px; right: 12px; z-index: 20;
+    background: rgba(10, 16, 32, 0.84);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 12px;
+    padding: 10px 14px;
+    width: 245px;
+    font-size: 13px;
+    pointer-events: none;
+  }
+  .bar-wrap { margin-bottom: 7px; }
+  .bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px; color: #bae6fd; }
+  .bar-bg { width: 100%; height: 8px; background: #1e293b; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; transition: width 0.1s; }
+  #o2-fill { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+  #jet-fill { background: linear-gradient(90deg, #ea580c, #facc15); }
+  .stat-row { display: flex; justify-content: space-between; margin-top: 4px; font-weight: 600; }
+
+  #radar-box {
+    position: fixed; bottom: 14px; left: 14px; z-index: 20;
+    background: rgba(8, 14, 28, 0.85);
+    border: 1px solid #38bdf8;
+    border-radius: 50%;
+    width: 134px; height: 134px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  #radar { width: 134px; height: 134px; }
+
+  #crosshair {
+    position: fixed; top: 50%; left: 50%;
+    width: 22px; height: 22px;
+    transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 15;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ''; position: absolute; background: rgba(125, 211, 252, 0.9);
+  }
+  #crosshair::before { top: 10px; left: 2px; width: 18px; height: 2px; }
+  #crosshair::after { left: 10px; top: 2px; width: 2px; height: 18px; }
+
+  #prompt {
+    position: fixed; top: 58%; left: 50%; transform: translateX(-50%);
+    background: rgba(10, 20, 40, 0.92);
+    border: 1px solid #4ade80;
+    color: #86efac;
+    padding: 8px 16px; border-radius: 8px;
+    font-weight: 700; font-size: 14px;
+    display: none; z-index: 25; pointer-events: none;
+    text-align: center;
+  }
+
+  #controls-hint {
+    position: fixed; bottom: 14px; right: 14px; z-index: 20;
+    background: rgba(10, 16, 32, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 12px; color: #cbd5e1;
+    line-height: 1.45;
+    pointer-events: none;
+  }
+  kbd {
+    background: #1e293b; border: 1px solid #475569;
+    border-radius: 4px; padding: 1px 5px; color: #f8fafc; font-weight: 700;
+  }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(3, 7, 18, 0.84);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    background: #0f172a; border: 2px solid #38bdf8;
+    border-radius: 16px; padding: 22px; max-width: 470px; width: 100%;
+    box-shadow: 0 0 30px rgba(56, 189, 248, 0.3);
+    text-align: center;
+  }
+  .modal-card h2 { color: #38bdf8; margin-bottom: 10px; font-size: 22px; }
+  .modal-card p { color: #cbd5e1; font-size: 14px; line-height: 1.5; margin-bottom: 14px; }
+  .btn {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #fff; border: none; border-radius: 10px;
+    padding: 11px 22px; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: 0.15s;
+  }
+  .btn:hover { transform: scale(1.03); filter: brightness(1.1); }
+  .btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; transform: none; }
+
+  #trade-modal { display: none; }
+  .part-item {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #1e293b; border: 1px solid #334155;
+    padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+    text-align: left;
+  }
+  .part-item.bought { border-color: #4ade80; background: rgba(20, 83, 45, 0.35); }
+  .part-info b { display: block; color: #f8fafc; font-size: 14px; }
+  .part-info span { font-size: 12px; color: #94a3b8; }
+
+  #mobile-controls {
+    display: none; position: fixed; bottom: 16px; left: 16px; right: 16px;
+    z-index: 25; pointer-events: none; justify-content: space-between; align-items: flex-end;
+  }
+  @media (pointer: coarse) {
+    #mobile-controls { display: flex; }
+    #radar-box { bottom: 155px; }
+    #controls-hint { display: none; }
+  }
+  .m-pad { display: grid; grid-template-columns: repeat(3, 48px); gap: 6px; pointer-events: auto; }
+  .m-btn {
+    width: 48px; height: 48px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.8); border: 1px solid #38bdf8;
+    color: #fff; font-weight: 700; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .m-actions { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+  .m-act {
+    padding: 10px 14px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.85); border: 1px solid #facc15;
+    color: #fef08a; font-weight: 700; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+</div>
+
+<div id="hud">
+  <div class="bar-wrap">
+    <div class="bar-label"><span>💨 Кислород (O₂)</span><span id="o2-txt">100%</span></div>
+    <div class="bar-bg"><div id="o2-fill" class="bar-fill" style="width:100%"></div></div>
+  </div>
+  <div class="bar-wrap">
+    <div class="bar-label"><span>🔥 Джетпак</span><span id="jet-txt">100%</span></div>
+    <div class="bar-bg"><div id="jet-fill" class="bar-fill" style="width:100%"></div></div>
+  </div>
+  <div class="stat-row"><span>🪨 Лунный грунт:</span><span id="regolith-txt" style="color:#c084fc">0</span></div>
+  <div class="stat-row"><span>🚀 Детали корабля:</span><span id="parts-txt" style="color:#4ade80">0 / 4</span></div>
+</div>
+
+<div id="radar-box"><canvas id="radar" width="134" height="134"></canvas></div>
+<div id="crosshair"></div>
+<div id="prompt"></div>
+
+<div id="controls-hint">
+  <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — идти (Вперёд/Влево/Назад/Вправо)<br>
+  <kbd>Мышь</kbd> (клик по экрану) или <kbd>←</kbd><kbd>→</kbd> — обзор<br>
+  <kbd>Пробел</kbd> — прыжок и джетпак вверх<br>
+  <kbd>ЛКМ</kbd> — копать грунт | <kbd>ПКМ</kbd> — насыпать мост<br>
+  <kbd>E</kbd> — обмен с инопланетянами / взлёт
+</div>
+
+<div id="mobile-controls">
+  <div class="m-pad">
+    <div></div><button class="m-btn" data-key="KeyW">W</button><div></div>
+    <button class="m-btn" data-key="KeyA">A</button><button class="m-btn" data-key="KeyS">S</button><button class="m-btn" data-key="KeyD">D</button>
+  </div>
+  <div class="m-actions">
+    <button class="m-act" id="m-jet">🚀 Джетпак</button>
+    <button class="m-act" id="m-dig">⛏ Копать</button>
+    <button class="m-act" id="m-build">🧱 Мост</button>
+    <button class="m-act" id="m-use">👽 Действие [E]</button>
+  </div>
+</div>
+
+<div id="start-modal" class="modal">
+  <div class="modal-card">
+    <h2>🌕 Moon Crash 3D</h2>
+    <p>Твой корабль совершил аварийную посадку на лунном архипелаге!<br>
+    Копай <b>лунный грунт (ЛКМ)</b>, насыпай <b>мосты (ПКМ)</b> между островами, меняй грунт у <b>инопланетян (E)</b> на 4 детали и улетай на Землю!</p>
+    <p style="font-size:13px; color:#7dd3fc;">
+      Управление исправлено: классический <b>WASD</b>, обзор мышью и <b>Пробел</b> для джетпака.
+    </p>
+    <button class="btn" id="start-btn">Начать экспедицию</button>
+  </div>
+</div>
+
+<div id="trade-modal" class="modal">
+  <div class="modal-card">
+    <h2>👽 Инопланетный обменник</h2>
+    <p>У тебя грунта: <b id="modal-regolith" style="color:#c084fc">0</b> ед. Выбери деталь для починки ракеты:</p>
+    <div id="parts-list"></div>
+    <button class="btn" id="close-trade" style="margin-top:8px; background:#334155;">Закрыть [ESC]</button>
+  </div>
+</div>
+
+<div id="win-modal" class="modal" style="display:none;">
+  <div class="modal-card">
+    <h2 style="color:#4ade80;">🌍 Миссия выполнена!</h2>
+    <p>Все 4 детали установлены! Ракета успешно стартовала с Луны и взяла курс домой на Землю.</p>
+    <button class="btn" onclick="location.reload()">Сыграть ещё раз</button>
+  </div>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const radarCanvas = document.getElementById('radar');
+const rctx = radarCanvas.getContext('2d');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+// Параметры сетки мира (воксельные колонки острова)
+const TILE = 2.0; // размер 1x1 блока в метрах
+const GRID_R = 26; // от -26 до +26 (всего 53x53 клеток = 106x106 метров)
+const terrain = new Map(); // ключ "gx,gz" -> { h: высота, type: 'moon'|'rich'|'bridge'|'base' }
+
+function keyOf(gx, gz) { return gx + ',' + gz; }
+
+// Генерация архипелага из 5 островов
+const islands = [
+  { cx: 0, cz: 0, r: 8, baseH: 2.0, kind: 'main' },     // Главный остров с ракетой
+  { cx: 14, cz: 0, r: 5, baseH: 2.4, kind: 'east' },    // Восточный остров
+  { cx: -14, cz: 2, r: 5, baseH: 2.2, kind: 'west' },   // Западный остров
+  { cx: 1, cz: 15, r: 5, baseH: 2.6, kind: 'north' },   // Северный остров
+  { cx: -2, cz: -15, r: 5, baseH: 2.3, kind: 'south' }  // Южный остров
+];
+
+function initWorld() {
+  terrain.clear();
+  for (let gx = -GRID_R; gx <= GRID_R; gx++) {
+    for (let gz = -GRID_R; gz <= GRID_R; gz++) {
+      for (const isl of islands) {
+        const d = Math.hypot(gx - isl.cx, gz - isl.cz);
+        if (d <= isl.r + 0.4) {
+          let h = isl.baseH + Math.sin(gx * 0.6) * 0.25 + Math.cos(gz * 0.6) * 0.25;
+          let type = 'moon';
+          if (isl.kind === 'main' && d < 3.2) {
+            h = 2.0;
+            type = 'base';
+          } else if ((Math.abs(gx * 7 + gz * 13) % 5) === 0) {
+            type = 'rich'; // богатый фиолетовый грунт (+3)
+          }
+          terrain.set(keyOf(gx, gz), { h: Math.max(0.6, h), type });
+          break;
+        }
+      }
+    }
+  }
+}
+
+// Инопланетяне на 4 соседних островах
+const aliens = [
+  { name: 'Зорг-7', x: 14 * TILE, z: 0 * TILE, color: '#4ade80' },
+  { name: 'Кси-9', x: -14 * TILE, z: 2 * TILE, color: '#22d3ee' },
+  { name: 'Блип', x: 1 * TILE, z: 15 * TILE, color: '#a3e635' },
+  { name: 'Глорб', x: -2 * TILE, z: -15 * TILE, color: '#f472b6' }
+];
+
+// Детали корабля
+const shipParts = [
+  { id: 0, name: 'Плазменное сопло', cost: 4, bought: false },
+  { id: 1, name: 'Квантовый гироскоп', cost: 5, bought: false },
+  { id: 2, name: 'Крио-бак топлива', cost: 6, bought: false },
+  { id: 3, name: 'Тепловой щит входа', cost: 7, bought: false }
+];
+
+// Состояние игрока (классические координаты: +Z вперёд, +X вправо, +Y вверх)
+const player = {
+  x: 0,
+  y: 2.0,
+  z: -4.5,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  yaw: 0,     // 0 = смотрим строго на +Z (на ракету в (0,0))
+  pitch: 0.05,
+  height: 1.65,
+  onGround: false,
+  o2: 100,
+  jet: 100,
+  regolith: 0,
+  launching: false,
+  launchT: 0
+};
+
+// Звёзды
+const stars = Array.from({ length: 160 }, () => ({
+  yaw: Math.random() * Math.PI * 2,
+  pitch: Math.random() * 1.35 + 0.05,
+  size: Math.random() * 1.8 + 0.6
+}));
+
+// Управление
+const keys = {};
+let gameStarted = false;
+let modalOpen = false;
+let pointerLocked = false;
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Escape' && modalOpen) {
+    closeTradeModal();
+  }
+  if (e.code === 'KeyE' && gameStarted && !modalOpen && !player.launching) {
+    handleInteract();
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// Захват мыши для плавного классического обзора
+canvas.addEventListener('mousedown', e => {
+  if (!gameStarted || modalOpen || player.launching) return;
+  if (!pointerLocked && document.pointerLockElement !== canvas) {
+    canvas.requestPointerLock?.();
+  }
+  if (e.button === 0) digTerrain();
+  if (e.button === 2) buildTerrain();
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+document.addEventListener('pointerlockchange', () => {
+  pointerLocked = (document.pointerLockElement === canvas);
+});
+
+window.addEventListener('mousemove', e => {
+  if (!gameStarted || modalOpen || player.launching) return;
+  if (pointerLocked) {
+    // Классический поворот: мышь вправо -> yaw увеличивается -> взгляд поворачивается вправо!
+    player.yaw += e.movementX * 0.0024;
+    // Мышь вверх (movementY < 0) -> pitch увеличивается -> взгляд поднимается вверх!
+    player.pitch -= e.movementY * 0.0020;
+    player.pitch = Math.max(-1.05, Math.min(1.05, player.pitch));
+  }
+});
+
+// Мобильные кнопки
+document.querySelectorAll('.m-btn').forEach(btn => {
+  const code = btn.dataset.key;
+  btn.addEventListener('touchstart', e => { e.preventDefault(); keys[code] = true; });
+  btn.addEventListener('touchend', e => { e.preventDefault(); keys[code] = false; });
+});
+const mJet = document.getElementById('m-jet');
+mJet.addEventListener('touchstart', e => { e.preventDefault(); keys['Space'] = true; });
+mJet.addEventListener('touchend', e => { e.preventDefault(); keys['Space'] = false; });
+document.getElementById('m-dig').addEventListener('touchstart', e => { e.preventDefault(); digTerrain(); });
+document.getElementById('m-build').addEventListener('touchstart', e => { e.preventDefault(); buildTerrain(); });
+document.getElementById('m-use').addEventListener('touchstart', e => { e.preventDefault(); handleInteract(); });
+
+// Кнопка старта
+document.getElementById('start-btn').addEventListener('click', () => {
+  document.getElementById('start-modal').style.display = 'none';
+  gameStarted = true;
+  canvas.requestPointerLock?.();
+});
+
+document.getElementById('close-trade').addEventListener('click', closeTradeModal);
+
+function openTradeModal() {
+  modalOpen = true;
+  if (document.pointerLockElement) document.exitPointerLock?.();
+  renderTradeList();
+  document.getElementById('trade-modal').style.display = 'flex';
+}
+function closeTradeModal() {
+  modalOpen = false;
+  document.getElementById('trade-modal').style.display = 'none';
+  if (gameStarted && !player.launching) canvas.requestPointerLock?.();
+}
+
+function renderTradeList() {
+  document.getElementById('modal-regolith').textContent = player.regolith;
+  const list = document.getElementById('parts-list');
+  list.innerHTML = '';
+  shipParts.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'part-item' + (p.bought ? ' bought' : '');
+    const btnText = p.bought ? '✅ Установлено' : `Обменять (${p.cost} грунта)`;
+    const disabled = p.bought || player.regolith < p.cost ? 'disabled' : '';
+    div.innerHTML = `
+      <div class="part-info">
+        <b>${p.name}</b>
+        <span>${p.bought ? 'Деталь готова к старту' : 'Стоимость: ' + p.cost + ' ед. грунта'}</span>
+      </div>
+      <button class="btn" style="padding:7px 12px; font-size:12px;" ${disabled}>${btnText}</button>
+    `;
+    if (!p.bought && player.regolith >= p.cost) {
+      div.querySelector('button').addEventListener('click', () => {
+        player.regolith -= p.cost;
+        p.bought = true;
+        renderTradeList();
+      });
+    }
+    list.appendChild(div);
+  });
+}
+
+// Получить высоту земли в координатах (x, z)
+function getGroundHeight(x, z) {
+  const gx = Math.round(x / TILE);
+  const gz = Math.round(z / TILE);
+  const cell = terrain.get(keyOf(gx, gz));
+  return cell ? cell.h : -999;
+}
+
+// Целевой блок перед игроком (на расстоянии ~2.6 м по направлению взгляда)
+function getTargetGrid() {
+  const dist = 2.8;
+  const tx = player.x + Math.sin(player.yaw) * dist;
+  const tz = player.z + Math.cos(player.yaw) * dist;
+  return { gx: Math.round(tx / TILE), gz: Math.round(tz / TILE) };
+}
+
+function digTerrain() {
+  const { gx, gz } = getTargetGrid();
+  const k = keyOf(gx, gz);
+  const cell = terrain.get(k);
+  if (!cell) return;
+  if (cell.type === 'base') return; // Не ломаем стартовую площадку ракеты
+  const gain = cell.type === 'rich' ? 3 : 1;
+  player.regolith += gain;
+  cell.h -= 0.45;
+  if (cell.type === 'rich') cell.type = 'moon';
+  if (cell.h <= 0.35) {
+    terrain.delete(k);
+  }
+}
+
+function buildTerrain() {
+  if (player.regolith < 1) return;
+  const { gx, gz } = getTargetGrid();
+  if (Math.abs(gx) > GRID_R || Math.abs(gz) > GRID_R) return;
+  const k = keyOf(gx, gz);
+  const cell = terrain.get(k);
+  if (cell) {
+    if (cell.h < 5.0) {
+      cell.h += 0.45;
+      player.regolith -= 1;
+    }
+  } else {
+    const baseH = Math.max(1.2, Math.round(player.y * 2) / 2);
+    terrain.set(k, { h: baseH, type: 'bridge' });
+    player.regolith -= 1;
+  }
+}
+
+function handleInteract() {
+  // Проверка близости к любому инопланетянину
+  for (const a of aliens) {
+    if (Math.hypot(player.x - a.x, player.z - a.z) < 3.4) {
+      openTradeModal();
+      return;
+    }
+  }
+  // Проверка близости к ракете (0, 0)
+  if (Math.hypot(player.x - 0, player.z - 0) < 3.8) {
+    const boughtCount = shipParts.filter(p => p.bought).length;
+    if (boughtCount === 4) {
+      player.launching = true;
+      player.launchT = 0;
+      if (document.pointerLockElement) document.exitPointerLock?.();
+    }
+  }
+}
+
+// 3D проекция точки (wx, wy, wz) в экранные координаты
+function project(wx, wy, wz, camX, camY, camZ, sinY, cosY, sinP, cosP) {
+  const dx = wx - camX;
+  const dy = wy - camY;
+  const dz = wz - camZ;
+
+  // Классический поворот вокруг Y (yaw = 0 -> +Z впереди, +X справа)
+  const rx = dx * cosY - dz * sinY;
+  const rz1 = dx * sinY + dz * cosY;
+
+  // Поворот вокруг X (pitch > 0 -> смотрим вверх, объекты с большим dy опускаются к центру)
+  const ry = dy * cosP - rz1 * sinP;
+  const rz = dy * sinP + rz1 * cosP;
+
+  if (rz <= 0.15) return null;
+  const fov = Math.min(W, H) * 0.85;
+  return {
+    x: W * 0.5 + (rx / rz) * fov,
+    y: H * 0.5 - (ry / rz) * fov,
+    z: rz
+  };
+}
+
+function update(dt) {
+  if (!gameStarted || modalOpen) return;
+
+  if (player.launching) {
+    player.launchT += dt;
+    if (player.launchT > 3.2) {
+      document.getElementById('win-modal').style.display = 'flex';
+    }
+    return;
+  }
+
+  // Поворот клавиатурой (стрелки Left/Right)
+  const turnSpeed = 2.1;
+  if (keys['ArrowLeft']) player.yaw -= turnSpeed * dt;
+  if (keys['ArrowRight']) player.yaw += turnSpeed * dt;
+  if (keys['ArrowUp']) player.pitch = Math.min(1.05, player.pitch + 1.4 * dt);
+  if (keys['ArrowDown']) player.pitch = Math.max(-1.05, player.pitch - 1.4 * dt);
+
+  // Классический вектор движения WASD:
+  // Вектор взгляда вперёд: (sin(yaw), cos(yaw))
+  // Вектор строго вправо:   (cos(yaw), -sin(yaw))
+  const fwdX = Math.sin(player.yaw);
+  const fwdZ = Math.cos(player.yaw);
+  const rightX = Math.cos(player.yaw);
+  const rightZ = -Math.sin(player.yaw);
+
+  let moveFwd = 0;
+  let moveRight = 0;
+  if (keys['KeyW']) moveFwd += 1;
+  if (keys['KeyS']) moveFwd -= 1;
+  if (keys['KeyD']) moveRight += 1;
+  if (keys['KeyA']) moveRight -= 1;
+
+  let wishX = fwdX * moveFwd + rightX * moveRight;
+  let wishZ = fwdZ * moveFwd + rightZ * moveRight;
+  const wishLen = Math.hypot(wishX, wishZ);
+  if (wishLen > 0) {
+    wishX /= wishLen;
+    wishZ /= wishLen;
+  }
+
+  const speed = player.onGround ? 6.2 : 5.2;
+  player.vx = wishX * speed;
+  player.vz = wishZ * speed;
+
+  // Гравитация и джетпак на Пробел
+  const moonGravity = 5.4;
+  if (keys['Space']) {
+    if (player.onGround) {
+      player.vy = 4.6;
+      player.onGround = false;
+    } else if (player.jet > 0) {
+      player.vy += 12.5 * dt;
+      if (player.vy > 6.5) player.vy = 6.5;
+      player.jet = Math.max(0, player.jet - 36 * dt);
+    }
+  } else if (player.onGround) {
+    player.jet = Math.min(100, player.jet + 28 * dt);
+  }
+
+  player.vy -= moonGravity * dt;
+
+  // Перемещение по X и Z с защитой от упирания в высокую ступеньку
+  const nextX = player.x + player.vx * dt;
+  const nextZ = player.z + player.vz * dt;
+  const ghX = getGroundHeight(nextX, player.z);
+  if (ghX <= player.y + 0.65) player.x = nextX;
+  const ghZ = getGroundHeight(player.x, nextZ);
+  if (ghZ <= player.y + 0.65) player.z = nextZ;
+
+  // Перемещение по вертикали и приземление
+  player.y += player.vy * dt;
+  const groundH = getGroundHeight(player.x, player.z);
+  if (groundH > -100 && player.y <= groundH && player.vy <= 0) {
+    player.y = groundH;
+    player.vy = 0;
+    player.onGround = true;
+  } else {
+    player.onGround = false;
+  }
+
+  // Если упал с острова в космос -> аварийная телепортация на базу
+  if (player.y < -8) {
+    player.x = 0;
+    player.z = -4.5;
+    player.y = 3.0;
+    player.vy = 0;
+    player.o2 = Math.max(25, player.o2 - 15);
+  }
+
+  // Кислород: возле ракеты восполняется, вдали расходуется
+  const distToBase = Math.hypot(player.x, player.z);
+  if (distToBase < 4.5) {
+    player.o2 = Math.min(100, player.o2 + 25 * dt);
+  } else {
+    player.o2 = Math.max(0, player.o2 - 1.3 * dt);
+    if (player.o2 <= 0) {
+      player.x = 0;
+      player.z = -4.5;
+      player.y = 2.5;
+      player.o2 = 100;
+    }
+  }
+
+  // Обновление HUD и подсказок
+  document.getElementById('o2-txt').textContent = Math.round(player.o2) + '%';
+  document.getElementById('o2-fill').style.width = player.o2 + '%';
+  document.getElementById('jet-txt').textContent = Math.round(player.jet) + '%';
+  document.getElementById('jet-fill').style.width = player.jet + '%';
+  document.getElementById('regolith-txt').textContent = player.regolith;
+  const boughtCount = shipParts.filter(p => p.bought).length;
+  document.getElementById('parts-txt').textContent = boughtCount + ' / 4';
+
+  const promptEl = document.getElementById('prompt');
+  let nearMsg = '';
+  for (const a of aliens) {
+    if (Math.hypot(player.x - a.x, player.z - a.z) < 3.4) {
+      nearMsg = `👽 Нажми [E], чтобы обменять грунт с ${a.name}`;
+      break;
+    }
+  }
+  if (!nearMsg && distToBase < 3.8) {
+    if (boughtCount === 4) {
+      nearMsg = '🚀 Корабль готов! Нажми [E], чтобы улететь на Землю!';
+    } else {
+      nearMsg = `🚀 Зона кислорода (Собрано деталей: ${boughtCount}/4)`;
+    }
+  }
+  if (nearMsg) {
+    promptEl.textContent = nearMsg;
+    promptEl.style.display = 'block';
+  } else {
+    promptEl.style.display = 'none';
+  }
+}
+
+function render() {
+  // Космическое небо
+  ctx.fillStyle = '#04060d';
+  ctx.fillRect(0, 0, W, H);
+
+  const camX = player.x;
+  const camY = player.y + player.height;
+  const camZ = player.z;
+  const sinY = Math.sin(player.yaw);
+  const cosY = Math.cos(player.yaw);
+  const sinP = Math.sin(player.pitch);
+  const cosP = Math.cos(player.pitch);
+  const fov = Math.min(W, H) * 0.85;
+
+  // Звёзды на небе
+  ctx.fillStyle = '#e2e8f0';
+  for (const s of stars) {
+    let dyaw = s.yaw - player.yaw;
+    while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+    while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    if (Math.abs(dyaw) < 1.2) {
+      const sx = W * 0.5 + Math.tan(dyaw) * fov;
+      const sy = H * 0.5 - Math.tan(s.pitch - player.pitch) * fov;
+      if (sy < H * 0.85) {
+        ctx.fillRect(sx, sy, s.size, s.size);
+      }
+    }
+  }
+
+  // Планета Земля на горизонте (направление yaw = 0.45, pitch = 0.32)
+  {
+    let dyaw = 0.45 - player.yaw;
+    while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+    while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    if (Math.abs(dyaw) < 1.1) {
+      const ex = W * 0.5 + Math.tan(dyaw) * fov;
+      const ey = H * 0.5 - Math.tan(0.32 - player.pitch) * fov;
+      const grad = ctx.createRadialGradient(ex - 10, ey - 10, 6, ex, ey, 42);
+      grad.addColorStop(0, '#60a5fa');
+      grad.addColorStop(0.65, '#1d4ed8');
+      grad.addColorStop(1, 'rgba(30, 58, 138, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Собираем список отрисовываемых полигонов и объектов для Z-сортировки
+  const drawList = [];
+  const half = TILE * 0.5;
+  const target = getTargetGrid();
+
+  terrain.forEach((cell, k) => {
+    const [gx, gz] = k.split(',').map(Number);
+    const wx = gx * TILE;
+    const wz = gz * TILE;
+    const dist = Math.hypot(wx - camX, wz - camZ);
+    if (dist > 44) return;
+
+    const topY = cell.h;
+    const botY = -1.2;
+    const isTarget = (gx === target.gx && gz === target.gz);
+
+    // 4 угла верхней грани
+    const p00 = project(wx - half, topY, wz - half, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    const p10 = project(wx + half, topY, wz - half, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    const p11 = project(wx + half, topY, wz + half, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    const p01 = project(wx - half, topY, wz + half, camX, camY, camZ, sinY, cosY, sinP, cosP);
+
+    if (!p00 || !p10 || !p11 || !p01) return;
+
+    // 4 угла нижней грани для боковых скал
+    const b00 = project(wx - half, botY, wz - half, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    const b10 = project(wx + half, botY, wz - half, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    const b11 = project(wx + half, botY, wz + half, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    const b01 = project(wx - half, botY, wz + half, camX, camY, camZ, sinY, cosY, sinP, cosP);
+
+    let topColor = '#64748b';
+    let sideColor = '#334155';
+    if (cell.type === 'base') { topColor = '#0284c7'; sideColor = '#0369a1'; }
+    else if (cell.type === 'rich') { topColor = '#9333ea'; sideColor = '#581c87'; }
+    else if (cell.type === 'bridge') { topColor = '#d97706'; sideColor = '#92400e'; }
+    else if ((gx + gz) % 2 === 0) { topColor = '#718096'; }
+
+    drawList.push({
+      z: dist,
+      draw: () => {
+        // Боковые стенки (рисуем только видимые к игроку стороны)
+        ctx.fillStyle = sideColor;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+
+        if (camZ < wz - half && b00 && b10) {
+          drawQuad(p00, p10, b10, b00);
+        }
+        if (camZ > wz + half && b11 && b01) {
+          drawQuad(p11, p01, b01, b11);
+        }
+        if (camX < wx - half && b01 && b00) {
+          drawQuad(p01, p00, b00, b01);
+        }
+        if (camX > wx + half && b10 && b11) {
+          drawQuad(p10, p11, b11, b10);
+        }
+
+        // Верхняя грань
+        ctx.fillStyle = topColor;
+        ctx.strokeStyle = isTarget ? '#38bdf8' : 'rgba(15, 23, 42, 0.45)';
+        ctx.lineWidth = isTarget ? 2.5 : 1;
+        drawQuad(p00, p10, p11, p01);
+      }
+    });
+  });
+
+  // Ракета в (0, 0)
+  {
+    const liftY = player.launching ? player.launchT * player.launchT * 5.5 : 0;
+    const rx = 0, rz = 0;
+    const baseY = 2.0 + liftY;
+    const dist = Math.hypot(rx - camX, rz - camZ);
+    const pBot = project(rx, baseY, rz, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    const pTop = project(rx, baseY + 5.2, rz, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    if (pBot && pTop) {
+      drawList.push({
+        z: dist,
+        draw: () => {
+          const h = Math.max(18, pBot.y - pTop.y);
+          const w = h * 0.28;
+          // Пламя при старте
+          if (player.launching) {
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(pBot.x - w * 0.5, pBot.y);
+            ctx.lineTo(pBot.x + w * 0.5, pBot.y);
+            ctx.lineTo(pBot.x, pBot.y + h * 0.65);
+            ctx.fill();
+          }
+          // Корпус ракеты
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(pBot.x - w * 0.5, pTop.y + h * 0.22, w, h * 0.78);
+          // Носовой обтекатель
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.moveTo(pBot.x - w * 0.5, pTop.y + h * 0.22);
+          ctx.lineTo(pBot.x + w * 0.5, pTop.y + h * 0.22);
+          ctx.lineTo(pBot.x, pTop.y);
+          ctx.fill();
+          // Иллюминатор
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(pBot.x, pTop.y + h * 0.48, w * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+  }
+
+  // Инопланетяне и их зелёные маяки
+  aliens.forEach(a => {
+    const gh = getGroundHeight(a.x, a.z);
+    if (gh < -100) return;
+    const dist = Math.hypot(a.x - camX, a.z - camZ);
+    const pFoot = project(a.x, gh, a.z, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    const pHead = project(a.x, gh + 1.9, a.z, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    const pBeam = project(a.x, gh + 14, a.z, camX, camY, camZ, sinY, cosY, sinP, cosP);
+    if (pFoot && pHead) {
+      drawList.push({
+        z: dist,
+        draw: () => {
+          // Световой маяк вверх, чтобы легко видеть острова
+          if (pBeam) {
+            ctx.strokeStyle = 'rgba(74, 222, 128, 0.24)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(pFoot.x, pFoot.y);
+            ctx.lineTo(pBeam.x, pBeam.y);
+            ctx.stroke();
+          }
+          const h = Math.max(14, pFoot.y - pHead.y);
+          const w = h * 0.45;
+          // Тело инопланетянина
+          ctx.fillStyle = a.color;
+          ctx.beginPath();
+          ctx.roundRect(pFoot.x - w * 0.5, pHead.y + h * 0.35, w, h * 0.65, 6);
+          ctx.fill();
+          // Голова
+          ctx.beginPath();
+          ctx.arc(pFoot.x, pHead.y + h * 0.22, w * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+          // Глаза
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(pFoot.x - w * 0.22, pHead.y + h * 0.18, w * 0.14, h * 0.08);
+          ctx.fillRect(pFoot.x + w * 0.08, pHead.y + h * 0.18, w * 0.14, h * 0.08);
+        }
+      });
+    }
+  });
+
+  // Сортировка от дальних к ближним
+  drawList.sort((a, b) => b.z - a.z);
+  for (const item of drawList) item.draw();
+
+  // Отрисовка мини-радара
+  drawRadar();
+}
+
+function drawQuad(a, b, c, d) {
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.lineTo(c.x, c.y);
+  ctx.lineTo(d.x, d.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawRadar() {
+  rctx.clearRect(0, 0, 134, 134);
+  const cx = 67, cy = 67, scale = 1.45;
+
+  // Острова
+  terrain.forEach((cell, k) => {
+    const [gx, gz] = k.split(',').map(Number);
+    const wx = gx * TILE;
+    const wz = gz * TILE;
+    const dx = wx - player.x;
+    const dz = wz - player.z;
+    // Поворот радара так, чтобы верх радара всегда совпадал с направлением взгляда игрока
+    const rx = dx * Math.cos(player.yaw) - dz * Math.sin(player.yaw);
+    const rz = dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw);
+    const px = cx + rx * scale;
+    const py = cy - rz * scale;
+    if (Math.hypot(px - cx, py - cy) < 63) {
+      rctx.fillStyle = cell.type === 'rich' ? '#a855f7' : (cell.type === 'bridge' ? '#f59e0b' : '#475569');
+      rctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+    }
+  });
+
+  // Ракета
+  {
+    const dx = 0 - player.x, dz = 0 - player.z;
+    const rx = dx * Math.cos(player.yaw) - dz * Math.sin(player.yaw);
+    const rz = dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw);
+    rctx.fillStyle = '#38bdf8';
+    rctx.beginPath();
+    rctx.arc(cx + rx * scale, cy - rz * scale, 4, 0, Math.PI * 2);
+    rctx.fill();
+  }
+
+  // Инопланетяне
+  aliens.forEach(a => {
+    const dx = a.x - player.x, dz = a.z - player.z;
+    const rx = dx * Math.cos(player.yaw) - dz * Math.sin(player.yaw);
+    const rz = dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw);
+    rctx.fillStyle = '#4ade80';
+    rctx.beginPath();
+    rctx.arc(cx + rx * scale, cy - rz * scale, 3.5, 0, Math.PI * 2);
+    rctx.fill();
+  });
+
+  // Стрелка игрока в центре
+  rctx.fillStyle = '#facc15';
+  rctx.beginPath();
+  rctx.moveTo(cx, cy - 6);
+  rctx.lineTo(cx + 4, cy + 4);
+  rctx.lineTo(cx - 4, cy + 4);
+  rctx.fill();
+}
+
+initWorld();
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AK ROULETTE: Подвал 5.45 — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #0b0c0e; color: #e2e8f0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+  }
+  .back-btn {
+    position: fixed; top: 10px; left: 10px; z-index: 1000;
+    background: rgba(15, 23, 42, 0.88); color: #38bdf8;
+    border: 1px solid #38bdf8; border-radius: 8px;
+    padding: 7px 13px; font-size: 13px; font-weight: 700;
+    text-decoration: none; box-shadow: 0 2px 10px rgba(0,0,0,0.6);
+    transition: 0.15s;
+  }
+  .back-btn:hover { background: #38bdf8; color: #0f172a; }
+
+  #gameCanvas {
+    display: block; width: 100%; height: 100%;
+  }
+
+  .hud-top {
+    position: fixed; top: 10px; right: 12px; z-index: 500;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .pill {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 8px; padding: 6px 11px;
+    font-size: 13px; font-weight: 700;
+  }
+  .btn-sound {
+    cursor: pointer; color: #facc15; border-color: #facc15;
+  }
+
+  .controls-bar {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 600; display: flex; flex-direction: column; align-items: center;
+    gap: 8px; width: 95%; max-width: 720px;
+  }
+  .log-box {
+    background: rgba(9, 11, 15, 0.9);
+    border: 1px solid #334155;
+    border-radius: 10px; padding: 8px 16px;
+    font-size: 15px; font-weight: 600; text-align: center;
+    color: #f8fafc; min-height: 40px; width: 100%;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.75);
+  }
+  .action-row {
+    display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+    width: 100%;
+  }
+  .act-btn {
+    border: none; border-radius: 10px; padding: 12px 18px;
+    font-size: 15px; font-weight: 800; cursor: pointer;
+    transition: transform 0.1s, filter 0.15s, opacity 0.2s;
+    text-transform: uppercase; letter-spacing: 0.4px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+  }
+  .act-btn:active:not(:disabled) { transform: scale(0.96); }
+  .act-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-enemy { background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; border: 1px solid #f87171; }
+  .btn-self { background: linear-gradient(135deg, #2563eb, #1e40af); color: #fff; border: 1px solid #60a5fa; }
+  .btn-mag { background: linear-gradient(135deg, #d97706, #92400e); color: #fff; border: 1px solid #fbbf24; }
+  .btn-item { background: linear-gradient(135deg, #059669, #065f46); color: #fff; border: 1px solid #34d399; font-size: 13px; padding: 9px 12px; }
+
+  .items-row {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+  }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(5, 7, 10, 0.88);
+    z-index: 900; display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    background: #11161f; border: 2px solid #475569; border-radius: 16px;
+    max-width: 520px; width: 100%; padding: 22px; text-align: center;
+    box-shadow: 0 0 40px rgba(0,0,0,0.9);
+  }
+  .modal-card h1 {
+    margin: 0 0 10px; font-size: 24px; color: #facc15;
+    text-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+  }
+  .modal-card p {
+    font-size: 14px; line-height: 1.5; color: #cbd5e1; margin: 8px 0;
+  }
+  .rules-list {
+    text-align: left; background: #0b0f17; border: 1px solid #1e293b;
+    border-radius: 10px; padding: 12px 14px; margin: 12px 0; font-size: 13px;
+    line-height: 1.55; color: #e2e8f0;
+  }
+  .rules-list b { color: #38bdf8; }
+  .start-btn {
+    background: linear-gradient(135deg, #eab308, #ca8a04); color: #090d16;
+    border: none; border-radius: 10px; padding: 13px 28px;
+    font-size: 16px; font-weight: 900; cursor: pointer; margin-top: 8px;
+  }
+  .start-btn:hover { filter: brightness(1.1); }
+</style>
+</head>
+<body>
+
+<a href="../index.html" class="back-btn">← В Vibe Games</a>
+
+<div class="hud-top">
+  <div class="pill" id="roundBadge">Раунд 1 / 3</div>
+  <div class="pill" id="magsBadge">Обойм: 5</div>
+  <div class="pill btn-sound" id="soundToggle">🔊 Звук: ВКЛ</div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div class="controls-bar" id="controlsBar" style="display:none;">
+  <div class="log-box" id="logBox">Твой ход. Выбери обойму со стола или стреляй!</div>
+  <div class="items-row" id="itemsRow"></div>
+  <div class="action-row" id="actionRow">
+    <button class="act-btn btn-enemy" id="btnShootEnemy">💥 Выстрел в соперника</button>
+    <button class="act-btn btn-self" id="btnShootSelf">🎯 Выстрел в себя</button>
+    <button class="act-btn btn-mag" id="btnSwapMag">🔄 Другая обойма</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="startModal">
+  <div class="modal-card">
+    <h1>🔦 AK ROULETTE: ПОДВАЛ 5.45</h1>
+    <p>Напряжённая настольная дуэль в стиле <b>Buckshot Roulette</b> в тёмном подвале под мигающей лампой.</p>
+    <div class="rules-list">
+      • У каждого игрока в раунде есть <b>свой АК-74</b>.<br>
+      • На раунд выдаётся <b>5 обойм на каждого</b> — в каждой по 4 патрона.<br>
+      • Среди 5 обойм бывают <b>полностью пустые (одни болванки!)</b>, смешанные и заряженные.<br>
+      • Выбери обойму со стола (клик по обойме или кнопка <b>«Другая обойма»</b>) и нажми курок:<br>
+      &nbsp;&nbsp;— <b>В соперника:</b> боевой снимет <b>-1.0 HP</b>, болванка передаст ход.<br>
+      &nbsp;&nbsp;— <b>В себя:</b> если выпала болванка — получаешь <b>доп. ход</b>!<br>
+      &nbsp;&nbsp;— <b>Пустая обойма:</b> если ты выбрал обойму, где все 4 патрона — болванки, при проверке соперник получает <b>-0.5 HP</b> от шока!
+    </div>
+    <button class="start-btn" id="startBtn">СЕСТЬ ЗА СТОЛ</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="endModal" style="display:none;">
+  <div class="modal-card">
+    <h1 id="endTitle">ПОБЕДА!</h1>
+    <p id="endDesc">Ты переиграл Сталкера в подвале.</p>
+    <button class="start-btn" id="restartBtn">ИГРАТЬ ЗАНОВО</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let W = canvas.width = window.innerWidth;
+  let H = canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  });
+
+  // Web Audio Synth
+  let soundOn = true;
+  let audioCtx = null;
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  document.getElementById('soundToggle').onclick = () => {
+    soundOn = !soundOn;
+    document.getElementById('soundToggle').textContent = soundOn ? '🔊 Звук: ВКЛ' : '🔇 Звук: ВЫКЛ';
+  };
+
+  function playSound(type) {
+    if (!soundOn) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+    if (type === 'blank') {
+      // Dry metallic click
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(950, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.06);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.07);
+    } else if (type === 'live') {
+      // Heavy AK shot
+      const bufSize = audioCtx.sampleRate * 0.35;
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.08));
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1400, now);
+      filter.frequency.exponentialRampToValueAtTime(140, now + 0.35);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.65, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+      noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      noise.start(now);
+
+      const sub = audioCtx.createOscillator();
+      const sGain = audioCtx.createGain();
+      sub.type = 'sawtooth';
+      sub.frequency.setValueAtTime(130, now);
+      sub.frequency.exponentialRampToValueAtTime(32, now + 0.25);
+      sGain.gain.setValueAtTime(0.45, now);
+      sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      sub.connect(sGain); sGain.connect(audioCtx.destination);
+      sub.start(now); sub.stop(now + 0.26);
+    } else if (type === 'mag') {
+      // Mag insert clack
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.setValueAtTime(540, now + 0.05);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.12);
+    } else if (type === 'penalty') {
+      // -0.5 buzzer
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(140, now + 0.28);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.3);
+    }
+  }
+
+  // Game State
+  const state = {
+    started: false,
+    round: 1,
+    maxRounds: 3,
+    playerHP: 4.0,
+    enemyHP: 4.0,
+    maxHP: 4.0,
+    turn: 'player', // 'player' | 'enemy' | 'busy'
+    playerMags: [],
+    enemyMags: [],
+    selectedPlayerMag: 0,
+    selectedEnemyMag: 0,
+    playerItems: [],
+    enemyItems: [],
+    doubleDamage: false,
+    handcuffed: false,
+    shake: 0,
+    flash: 0,
+    flashColor: '#fff',
+    muzzlePlayer: 0,
+    muzzleEnemy: 0,
+    lampSwing: 0,
+    floatingTexts: [],
+    magHitboxes: [],
+    peekedMagIndex: -1
+  };
+
+  const ITEM_DEFS = [
+    { id: 'scanner', name: '🔍 Скан обоймы', desc: 'Показывает состав выбранной обоймы' },
+    { id: 'medkit', name: '💉 Аптечка +1.0', desc: 'Восстанавливает +1.0 HP' },
+    { id: 'heavy', name: '🔥 Бронебойный x2', desc: 'Следующий боевой урон x2' },
+    { id: 'cuffs', name: '⛓ Наручники', desc: 'Соперник пропускает следующий ход' }
+  ];
+
+  function createMagazine(forceEmpty = false, forceHasLive = false) {
+    // 4 shells per mag
+    const shells = [];
+    if (forceEmpty) {
+      return { shells: [0, 0, 0, 0], used: false, revealed: false, emptyChecked: false };
+    }
+    const liveCount = forceHasLive ? (1 + Math.floor(Math.random() * 2)) : [0, 1, 1, 2, 2, 3][Math.floor(Math.random() * 6)];
+    for (let i = 0; i < 4; i++) shells.push(i < liveCount ? 1 : 0);
+    // shuffle
+    for (let i = shells.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shells[i], shells[j]] = [shells[j], shells[i]];
+    }
+    return { shells, used: false, revealed: false, emptyChecked: false };
+  }
+
+  function generate5Mags() {
+    // Guarantee at least 1 completely empty mag (all blanks) and at least 2 with live shells
+    const mags = [
+      createMagazine(true, false),
+      createMagazine(false, true),
+      createMagazine(false, true),
+      createMagazine(false, false),
+      createMagazine(false, false)
+    ];
+    for (let i = mags.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [mags[i], mags[j]] = [mags[j], mags[i]];
+    }
+    return mags;
+  }
+
+  function giveRandomItems(arr, count) {
+    for (let i = 0; i < count; i++) {
+      if (arr.length < 4) {
+        const def = ITEM_DEFS[Math.floor(Math.random() * ITEM_DEFS.length)];
+        arr.push({ ...def });
+      }
+    }
+  }
+
+  function addFloatText(text, x, y, color) {
+    state.floatingTexts.push({ text, x, y, color, life: 1.4 });
+  }
+
+  function setLog(msg) {
+    document.getElementById('logBox').innerHTML = msg;
+  }
+
+  function startRound(r) {
+    state.round = r;
+    const hpMap = { 1: 3.0, 2: 4.0, 3: 5.0 };
+    state.maxHP = hpMap[r] || 4.0;
+    state.playerHP = state.maxHP;
+    state.enemyHP = state.maxHP;
+    state.playerMags = generate5Mags();
+    state.enemyMags = generate5Mags();
+    state.selectedPlayerMag = 0;
+    state.selectedEnemyMag = 0;
+    state.playerItems = [];
+    state.enemyItems = [];
+    state.doubleDamage = false;
+    state.handcuffed = false;
+    state.peekedMagIndex = -1;
+
+    giveRandomItems(state.playerItems, r === 1 ? 2 : 3);
+    giveRandomItems(state.enemyItems, r === 1 ? 1 : 2);
+
+    state.turn = 'player';
+    updateUI();
+    const emptyCount = state.playerMags.filter(m => m.shells.every(s => s === 0)).length;
+    setLog(`Раунд ${r}: каждому выдано по АК-74 и <b>5 обойм</b>. Среди твоих обойм пустых (одни болванки): <b>${emptyCount}</b>!`);
+  }
+
+  function refillIfAllUsed(who) {
+    const mags = who === 'player' ? state.playerMags : state.enemyMags;
+    if (mags.every(m => m.used || m.shells.length === 0)) {
+      if (who === 'player') {
+        state.playerMags = generate5Mags();
+        state.selectedPlayerMag = 0;
+        giveRandomItems(state.playerItems, 2);
+      } else {
+        state.enemyMags = generate5Mags();
+        state.selectedEnemyMag = 0;
+        giveRandomItems(state.enemyItems, 2);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function getActiveMag(who) {
+    const mags = who === 'player' ? state.playerMags : state.enemyMags;
+    let idx = who === 'player' ? state.selectedPlayerMag : state.selectedEnemyMag;
+    if (!mags[idx] || mags[idx].used || mags[idx].shells.length === 0) {
+      idx = mags.findIndex(m => !m.used && m.shells.length > 0);
+      if (idx === -1) {
+        refillIfAllUsed(who);
+        idx = 0;
+      }
+      if (who === 'player') state.selectedPlayerMag = idx;
+      else state.selectedEnemyMag = idx;
+    }
+    return { mag: mags[idx], idx };
+  }
+
+  function checkEmptyMagRule(who) {
+    // If selected magazine is 100% empty (all blanks, 4 shells intact), opponent gets -0.5 HP!
+    const { mag, idx } = getActiveMag(who);
+    if (!mag.emptyChecked && mag.shells.length === 4 && mag.shells.every(s => s === 0)) {
+      mag.emptyChecked = true;
+      mag.revealed = true;
+      playSound('penalty');
+      if (who === 'player') {
+        state.enemyHP = Math.max(0, +(state.enemyHP - 0.5).toFixed(1));
+        addFloatText('-0.5 HP (Пустая обойма!)', W * 0.5, H * 0.28, '#facc15');
+        setLog(`🎉 Ты вытащил <b>полностью пустую обойму</b> (одни болванки)! Соперник получает <b>-0.5 HP</b>!`);
+      } else {
+        state.playerHP = Math.max(0, +(state.playerHP - 0.5).toFixed(1));
+        addFloatText('-0.5 HP (Соперник нашёл пустую!)', W * 0.5, H * 0.65, '#f87171');
+        setLog(`💀 Соперник вытащил <b>полностью пустую обойму</b>! Ты получаешь <b>-0.5 HP</b>!`);
+      }
+      updateUI();
+      return true;
+    }
+    return false;
+  }
+
+  function updateUI() {
+    document.getElementById('roundBadge').textContent = `Раунд ${state.round} / ${state.maxRounds}`;
+    const remMags = state.playerMags.filter(m => !m.used && m.shells.length > 0).length;
+    document.getElementById('magsBadge').textContent = `Твоих обойм: ${remMags} / 5`;
+
+    const isPlayerTurn = state.turn === 'player';
+    document.getElementById('btnShootEnemy').disabled = !isPlayerTurn;
+    document.getElementById('btnShootSelf').disabled = !isPlayerTurn;
+    document.getElementById('btnSwapMag').disabled = !isPlayerTurn || remMags <= 1;
+
+    const itemsRow = document.getElementById('itemsRow');
+    itemsRow.innerHTML = '';
+    state.playerItems.forEach((item, index) => {
+      const b = document.createElement('button');
+      b.className = 'act-btn btn-item';
+      b.textContent = item.name;
+      b.title = item.desc;
+      b.disabled = !isPlayerTurn;
+      b.onclick = () => usePlayerItem(index);
+      itemsRow.appendChild(b);
+    });
+  }
+
+  function usePlayerItem(index) {
+    if (state.turn !== 'player') return;
+    const item = state.playerItems.splice(index, 1)[0];
+    if (!item) return;
+
+    if (item.id === 'scanner') {
+      const { mag, idx } = getActiveMag('player');
+      mag.revealed = true;
+      const live = mag.shells.filter(s => s === 1).length;
+      const blank = mag.shells.filter(s => s === 0).length;
+      playSound('mag');
+      setLog(`🔍 Скан обоймы #${idx + 1}: Боевых: <b style="color:#f87171">${live}</b> | Болванок: <b style="color:#60a5fa">${blank}</b>.`);
+    } else if (item.id === 'medkit') {
+      state.playerHP = Math.min(state.maxHP, +(state.playerHP + 1.0).toFixed(1));
+      playSound('mag');
+      addFloatText('+1.0 HP', W * 0.5, H * 0.72, '#4ade80');
+      setLog('💉 Аптечка использована: восстановлено <b>+1.0 HP</b>.');
+    } else if (item.id === 'heavy') {
+      state.doubleDamage = true;
+      playSound('mag');
+      setLog('🔥 Бронебойный патрон заряжен: следующий боевой выстрел нанесёт <b>двойной урон</b>!');
+    } else if (item.id === 'cuffs') {
+      state.handcuffed = true;
+      playSound('mag');
+      setLog('⛓ Наручники надеты на соперника: он <b>пропустит следующий ход</b>!');
+    }
+    updateUI();
+  }
+
+  function checkRoundOrGameOver() {
+    if (state.enemyHP <= 0) {
+      if (state.round < state.maxRounds) {
+        state.turn = 'busy';
+        updateUI();
+        setLog(`🏆 Раунд ${state.round} выигран! Переходим в Раунд ${state.round + 1}...`);
+        setTimeout(() => startRound(state.round + 1), 1700);
+      } else {
+        endGame(true);
+      }
+      return true;
+    }
+    if (state.playerHP <= 0) {
+      endGame(false);
+      return true;
+    }
+    return false;
+  }
+
+  function endGame(win) {
+    state.turn = 'busy';
+    updateUI();
+    document.getElementById('endTitle').textContent = win ? '🏆 ПОБЕДА В ПОДВАЛЕ!' : '💀 ТЕБЯ ПЕРЕИГРАЛИ!';
+    document.getElementById('endTitle').style.color = win ? '#4ade80' : '#f87171';
+    document.getElementById('endDesc').textContent = win
+      ? 'Ты прошёл все 3 раунда с АК-74, вычислил пустые обоймы и забрал банк подвала!'
+      : 'Твой запас прочности упал до 0. Попробуй снова перехитрить соперника.';
+    document.getElementById('endModal').style.display = 'flex';
+  }
+
+  function fireShot(shooter, target) {
+    state.turn = 'busy';
+    updateUI();
+
+    // Check empty mag -0.5 penalty before firing
+    const hadPenalty = checkEmptyMagRule(shooter);
+    if (checkRoundOrGameOver()) return;
+
+    const { mag, idx } = getActiveMag(shooter);
+    const shell = mag.shells.shift();
+    if (mag.shells.length === 0) {
+      mag.used = true;
+      refillIfAllUsed(shooter);
+    }
+
+    const dmg = state.doubleDamage ? 2.0 : 1.0;
+    state.doubleDamage = false;
+
+    setTimeout(() => {
+      if (shell === 1) {
+        // LIVE SHELL
+        playSound('live');
+        state.shake = 18;
+        state.flash = 0.7;
+        state.flashColor = '#ef4444';
+        if (shooter === 'player') state.muzzlePlayer = 1;
+        else state.muzzleEnemy = 1;
+
+        if (target === 'enemy') {
+          state.enemyHP = Math.max(0, +(state.enemyHP - dmg).toFixed(1));
+          addFloatText(`-${dmg.toFixed(1)} HP`, W * 0.5, H * 0.26, '#ef4444');
+          setLog(`💥 <b>БОЕВОЙ 5.45!</b> Соперник получает <b>-${dmg.toFixed(1)} HP</b>!`);
+        } else {
+          state.playerHP = Math.max(0, +(state.playerHP - dmg).toFixed(1));
+          addFloatText(`-${dmg.toFixed(1)} HP`, W * 0.5, H * 0.72, '#ef4444');
+          setLog(`💥 <b>БОЕВОЙ 5.45!</b> Попадание по тебе: <b>-${dmg.toFixed(1)} HP</b>!`);
+        }
+      } else {
+        // BLANK SHELL
+        playSound('blank');
+        state.shake = 4;
+        if (target === 'enemy') {
+          addFloatText('*ЩЕЛЧОК* Болванка', W * 0.5, H * 0.28, '#93c5fd');
+          setLog(`🔘 <b>ЩЁЛК! Болванка!</b> Выстрел в соперника холостой.`);
+        } else {
+          addFloatText('*ЩЕЛЧОК* Повезло!', W * 0.5, H * 0.70, '#4ade80');
+          setLog(`🔘 <b>ЩЁЛК! Болванка!</b> Выстрел в себя холостой — <b>дополнительный ход!</b>`);
+        }
+      }
+
+      updateUI();
+      if (checkRoundOrGameOver()) return;
+
+      // Determine next turn
+      const keepTurn = (shell === 0 && shooter === target);
+      setTimeout(() => {
+        if (keepTurn) {
+          state.turn = shooter;
+          updateUI();
+          if (shooter === 'enemy') enemyTurn();
+        } else {
+          let nextTurn = shooter === 'player' ? 'enemy' : 'player';
+          if (state.handcuffed) {
+            state.handcuffed = false;
+            nextTurn = shooter;
+            setLog(shooter === 'player'
+              ? '⛓ Соперник в наручниках пропускает ход! Снова твой ход.'
+              : '⛓ Ты в наручниках пропускаешь ход! Соперник ходит снова.');
+          }
+          state.turn = nextTurn;
+          updateUI();
+          if (nextTurn === 'enemy') enemyTurn();
+          else setLog('Твой ход. Выбери обойму со стола или стреляй!');
+        }
+      }, 1150);
+    }, hadPenalty ? 900 : 250);
+  }
+
+  function enemyTurn() {
+    if (state.turn !== 'enemy') return;
+    setLog('🤖 Соперник смотрит на свои обоймы и берёт свой АК-74...');
+
+    setTimeout(() => {
+      // Enemy AI: sometimes swaps magazine, uses items
+      const availIndices = state.enemyMags.map((m, i) => (!m.used && m.shells.length > 0) ? i : -1).filter(i => i !== -1);
+      if (availIndices.length > 1 && Math.random() < 0.45) {
+        state.selectedEnemyMag = availIndices[Math.floor(Math.random() * availIndices.length)];
+        playSound('mag');
+      }
+
+      // Use medkit or heavy if available
+      const medIdx = state.enemyItems.findIndex(it => it.id === 'medkit');
+      if (medIdx !== -1 && state.enemyHP <= state.maxHP - 1.0) {
+        state.enemyItems.splice(medIdx, 1);
+        state.enemyHP = Math.min(state.maxHP, +(state.enemyHP + 1.0).toFixed(1));
+        addFloatText('+1.0 HP', W * 0.5, H * 0.25, '#4ade80');
+      }
+      const heavyIdx = state.enemyItems.findIndex(it => it.id === 'heavy');
+      if (heavyIdx !== -1 && Math.random() < 0.5) {
+        state.enemyItems.splice(heavyIdx, 1);
+        state.doubleDamage = true;
+      }
+
+      const { mag } = getActiveMag('enemy');
+      const live = mag.shells.filter(s => s === 1).length;
+      const total = mag.shells.length;
+      const target = (live / total >= 0.45 || Math.random() < 0.65) ? 'player' : 'enemy';
+      fireShot('enemy', target);
+    }, 1100);
+  }
+
+  // Button bindings
+  document.getElementById('btnShootEnemy').onclick = () => {
+    if (state.turn === 'player') fireShot('player', 'enemy');
+  };
+  document.getElementById('btnShootSelf').onclick = () => {
+    if (state.turn === 'player') fireShot('player', 'player');
+  };
+  document.getElementById('btnSwapMag').onclick = () => {
+    if (state.turn !== 'player') return;
+    const avail = state.playerMags.map((m, i) => (!m.used && m.shells.length > 0) ? i : -1).filter(i => i !== -1);
+    if (avail.length <= 1) return;
+    const curPos = avail.indexOf(state.selectedPlayerMag);
+    state.selectedPlayerMag = avail[(curPos + 1) % avail.length];
+    playSound('mag');
+    const wasEmpty = checkEmptyMagRule('player');
+    if (!wasEmpty) {
+      setLog(`🔄 Вставлена обойма <b>#${state.selectedPlayerMag + 1}</b> (патронов внутри: ${state.playerMags[state.selectedPlayerMag].shells.length}).`);
+    }
+    checkRoundOrGameOver();
+    updateUI();
+  };
+
+  canvas.addEventListener('click', (e) => {
+    if (state.turn !== 'player') return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    for (const box of state.magHitboxes) {
+      if (mx >= box.x && mx <= box.x + box.w && my >= box.y && my <= box.y + box.h) {
+        const mag = state.playerMags[box.index];
+        if (!mag.used && mag.shells.length > 0 && state.selectedPlayerMag !== box.index) {
+          state.selectedPlayerMag = box.index;
+          playSound('mag');
+          const wasEmpty = checkEmptyMagRule('player');
+          if (!wasEmpty) {
+            setLog(`🔄 Выбрана обойма <b>#${box.index + 1}</b> (патронов: ${mag.shells.length}).`);
+          }
+          checkRoundOrGameOver();
+          updateUI();
+        }
+        break;
+      }
+    }
+  });
+
+  document.getElementById('startBtn').onclick = () => {
+    initAudio();
+    document.getElementById('startModal').style.display = 'none';
+    document.getElementById('controlsBar').style.display = 'flex';
+    state.started = true;
+    startRound(1);
+  };
+
+  document.getElementById('restartBtn').onclick = () => {
+    document.getElementById('endModal').style.display = 'none';
+    startRound(1);
+  };
+
+  // Drawing Helpers
+  function drawAK74(x, y, scale, flipY, muzzle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, flipY ? -scale : scale);
+
+    // Wooden stock
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.moveTo(-110, 4);
+    ctx.lineTo(-55, -2);
+    ctx.lineTo(-55, 14);
+    ctx.lineTo(-112, 24);
+    ctx.closePath();
+    ctx.fill();
+
+    // Receiver
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-55, -6, 95, 20);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-50, -3, 85, 6);
+
+    // Pistol grip
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath();
+    ctx.moveTo(-38, 14);
+    ctx.lineTo(-24, 14);
+    ctx.lineTo(-30, 38);
+    ctx.lineTo(-44, 38);
+    ctx.closePath();
+    ctx.fill();
+
+    // Handguard
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(40, -4, 48, 15);
+
+    // Barrel & Gas tube
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(88, -1, 46, 6);
+    ctx.fillRect(40, -8, 52, 4);
+
+    // Muzzle brake
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(134, -3, 14, 10);
+
+    // Curved 5.45 Bakelite Magazine
+    ctx.fillStyle = '#c2410c';
+    ctx.beginPath();
+    ctx.moveTo(2, 14);
+    ctx.lineTo(22, 14);
+    ctx.quadraticCurveTo(28, 36, 36, 52);
+    ctx.lineTo(16, 56);
+    ctx.quadraticCurveTo(8, 36, 2, 14);
+    ctx.fill();
+
+    if (muzzle > 0) {
+      ctx.fillStyle = `rgba(251, 191, 36, ${muzzle})`;
+      ctx.beginPath();
+      ctx.arc(154, 2, 26 * muzzle, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawHPBar(label, hp, maxHp, x, y, color) {
+    const bw = Math.min(260, W * 0.42);
+    const bh = 18;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x - bw / 2 - 10, y - 24, bw + 20, 50, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x - bw / 2, y - 7);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = color;
+    ctx.fillText(`${hp.toFixed(1)} / ${maxHp.toFixed(1)} HP`, x + bw / 2, y - 7);
+
+    // Bar bg
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(x - bw / 2, y, bw, bh);
+
+    // Bar fill
+    const ratio = Math.max(0, Math.min(1, hp / maxHp));
+    ctx.fillStyle = color;
+    ctx.fillRect(x - bw / 2, y, bw * ratio, bh);
+
+    // Half-unit ticks
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    const steps = maxHp * 2;
+    for (let i = 1; i < steps; i++) {
+      const tx = x - bw / 2 + (bw / steps) * i;
+      ctx.beginPath();
+      ctx.moveTo(tx, y);
+      ctx.lineTo(tx, y + bh);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  let lastTime = performance.now();
+  function render(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    state.lampSwing += dt * 1.6;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 45);
+    if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 2.2);
+    if (state.muzzlePlayer > 0) state.muzzlePlayer = Math.max(0, state.muzzlePlayer - dt * 6);
+    if (state.muzzleEnemy > 0) state.muzzleEnemy = Math.max(0, state.muzzleEnemy - dt * 6);
+
+    ctx.save();
+    if (state.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    }
+
+    // Basement concrete background
+    const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.35, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+    bgGrad.addColorStop(0, '#1e242b');
+    bgGrad.addColorStop(0.55, '#101318');
+    bgGrad.addColorStop(1, '#050608');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Concrete brick lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    ctx.lineWidth = 1;
+    for (let y = 40; y < H * 0.55; y += 44) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Hanging basement lamp & cone of light
+    const lampX = W * 0.5 + Math.sin(state.lampSwing) * 28;
+    const lampY = 42;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(W * 0.5, 0); ctx.lineTo(lampX, lampY); ctx.stroke();
+
+    const coneGrad = ctx.createLinearGradient(lampX, lampY, W * 0.5, H * 0.8);
+    coneGrad.addColorStop(0, 'rgba(253, 224, 71, 0.22)');
+    coneGrad.addColorStop(1, 'rgba(253, 224, 71, 0.0)');
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(lampX - 16, lampY + 8);
+    ctx.lineTo(lampX + 16, lampY + 8);
+    ctx.lineTo(W * 0.85, H * 0.85);
+    ctx.lineTo(W * 0.15, H * 0.85);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#475569';
+    ctx.beginPath(); ctx.arc(lampX, lampY + 6, 16, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(lampX, lampY + 8, 6, 0, Math.PI * 2); ctx.fill();
+
+    // Opponent silhouette in basement shadow
+    const oppX = W * 0.5;
+    const oppY = H * 0.22;
+    ctx.fillStyle = '#090b0f';
+    ctx.beginPath();
+    ctx.arc(oppX, oppY, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(oppX, oppY + 68, 66, 42, 0, Math.PI, 0);
+    ctx.fill();
+    // Glowing gas-mask / night eyes
+    ctx.fillStyle = state.turn === 'enemy' ? '#ef4444' : '#38bdf8';
+    ctx.shadowColor = state.turn === 'enemy' ? '#ef4444' : '#38bdf8';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(oppX - 12, oppY - 2, 4.5, 0, Math.PI * 2);
+    ctx.arc(oppX + 12, oppY - 2, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Steel basement table
+    const tableTop = H * 0.34;
+    const tableBot = H * 0.78;
+    const tableGrad = ctx.createLinearGradient(0, tableTop, 0, tableBot);
+    tableGrad.addColorStop(0, '#1f2933');
+    tableGrad.addColorStop(0.5, '#2b3642');
+    tableGrad.addColorStop(1, '#161d24');
+    ctx.fillStyle = tableGrad;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.14, tableTop);
+    ctx.lineTo(W * 0.86, tableTop);
+    ctx.lineTo(W * 0.96, tableBot);
+    ctx.lineTo(W * 0.04, tableBot);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Enemy 5 magazines row (top of table)
+    const magW = Math.min(44, W * 0.08);
+    const magH = 54;
+    const gap = Math.min(18, W * 0.025);
+    const totalW = 5 * magW + 4 * gap;
+    const startX = W * 0.5 - totalW / 2;
+
+    state.enemyMags.forEach((m, i) => {
+      const mx = startX + i * (magW + gap);
+      const my = tableTop + 14;
+      const isSel = (i === state.selectedEnemyMag && !m.used);
+      ctx.save();
+      ctx.globalAlpha = m.used ? 0.25 : 1;
+      ctx.fillStyle = m.emptyChecked ? '#475569' : '#9a3412';
+      ctx.strokeStyle = isSel ? '#f87171' : '#1e293b';
+      ctx.lineWidth = isSel ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(mx, my, magW, magH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(m.used ? 'ПУСТ' : `${m.shells.length}п`, mx + magW / 2, my + magH / 2 + 4);
+      ctx.restore();
+    });
+
+    // Opponent AK-74
+    drawAK74(W * 0.5, tableTop + 92, Math.min(0.85, W / 900), true, state.muzzleEnemy);
+
+    // Center divider line
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.12, H * 0.53);
+    ctx.lineTo(W * 0.88, H * 0.53);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Player AK-74
+    drawAK74(W * 0.5, H * 0.59, Math.min(0.95, W / 820), false, state.muzzlePlayer);
+
+    // Player 5 magazines row (clickable!)
+    state.magHitboxes = [];
+    state.playerMags.forEach((m, i) => {
+      const mx = startX + i * (magW + gap);
+      const my = H * 0.65;
+      const isSel = (i === state.selectedPlayerMag && !m.used);
+      state.magHitboxes.push({ x: mx, y: my, w: magW, h: magH + 8, index: i });
+
+      ctx.save();
+      ctx.globalAlpha = m.used ? 0.25 : 1;
+      ctx.fillStyle = m.emptyChecked ? '#334155' : (isSel ? '#ea580c' : '#9a3412');
+      ctx.strokeStyle = isSel ? '#facc15' : '#475569';
+      ctx.lineWidth = isSel ? 3 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(mx, my - (isSel ? 5 : 0), magW, magH + 6, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`#${i + 1}`, mx + magW / 2, my + 16);
+
+      if (m.revealed) {
+        const live = m.shells.filter(s => s === 1).length;
+        ctx.fillStyle = live === 0 ? '#93c5fd' : '#fca5a5';
+        ctx.fillText(live === 0 ? 'БОЛВ' : `${live}Б/${m.shells.length - live}Х`, mx + magW / 2, my + 34);
+      } else {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(m.used ? 'СБРОС' : `${m.shells.length} патр`, mx + magW / 2, my + 34);
+      }
+      ctx.restore();
+    });
+
+    // HP Bars
+    if (state.started) {
+      drawHPBar('СОПЕРНИК (СТАЛКЕР)', state.enemyHP, state.maxHP, W * 0.5, 76, '#f87171');
+      drawHPBar('ТЫ (ИГРОК)', state.playerHP, state.maxHP, W * 0.5, H * 0.77, '#38bdf8');
+    }
+
+    // Floating texts
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = state.floatingTexts[i];
+      ft.y -= dt * 36;
+      ft.life -= dt;
+      if (ft.life <= 0) {
+        state.floatingTexts.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, ft.life);
+      ctx.font = '900 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000';
+      ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    // Screen flash
+    if (state.flash > 0) {
+      ctx.fillStyle = state.flashColor;
+      ctx.globalAlpha = state.flash * 0.45;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    ctx.restore();
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

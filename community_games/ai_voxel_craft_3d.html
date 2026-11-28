@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>AI Voxel Craft 3D — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1a2433; font-family: 'Segoe UI', Tahoma, sans-serif; color: #fff;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+
+  #back-btn {
+    position: fixed; top: 10px; left: 10px; z-index: 100;
+    background: rgba(15, 23, 42, 0.85); color: #38bdf8;
+    border: 2px solid #38bdf8; border-radius: 8px;
+    padding: 6px 12px; font-size: 13px; font-weight: 700;
+    text-decoration: none; transition: 0.15s;
+  }
+  #back-btn:hover { background: #38bdf8; color: #0f172a; }
+
+  #hud-top {
+    position: fixed; top: 10px; left: 170px; right: 10px; z-index: 50;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none; gap: 10px; flex-wrap: wrap;
+  }
+  .pill {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 8px; padding: 6px 12px; font-size: 13px;
+    backdrop-filter: blur(4px);
+  }
+  #crosshair {
+    position: fixed; top: 50%; left: 50%;
+    width: 18px; height: 18px; transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 40;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ''; position: absolute; background: rgba(255,255,255,0.9);
+    box-shadow: 0 0 3px #000;
+  }
+  #crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
+  #crosshair::after { top: 8px; left: 0; width: 18px; height: 2px; }
+
+  #hotbar {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; z-index: 60;
+    background: rgba(15, 23, 42, 0.85); padding: 6px; border-radius: 10px;
+    border: 2px solid rgba(148, 163, 184, 0.4);
+  }
+  .slot {
+    width: 48px; height: 48px; border-radius: 6px;
+    border: 2px solid #475569; background: #1e293b;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 11px; cursor: pointer; position: relative;
+  }
+  .slot.active { border-color: #facc15; background: #334155; transform: translateY(-2px); }
+  .slot .num { position: absolute; top: 2px; left: 4px; font-size: 10px; color: #94a3b8; }
+  .swatch { width: 20px; height: 20px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.4); margin-bottom: 2px; }
+
+  #chat-box {
+    position: fixed; bottom: 78px; left: 12px; width: 340px; max-width: calc(100vw - 24px);
+    z-index: 70; display: flex; flex-direction: column; gap: 6px;
+  }
+  #chat-log {
+    background: rgba(15, 23, 42, 0.78); border-radius: 8px; padding: 8px 10px;
+    max-height: 150px; overflow-y: auto; font-size: 12.5px; line-height: 1.35;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+  }
+  .msg-ai { color: #38bdf8; }
+  .msg-usr { color: #fde047; }
+  #chat-form { display: flex; gap: 4px; }
+  #chat-input {
+    flex: 1; background: rgba(15, 23, 42, 0.92); color: #fff;
+    border: 1px solid #38bdf8; border-radius: 6px; padding: 7px 10px;
+    font-size: 13px; outline: none; user-select: text;
+  }
+  #chat-send {
+    background: #0284c7; color: #fff; border: none; border-radius: 6px;
+    padding: 0 12px; font-weight: 700; cursor: pointer;
+  }
+
+  #lock-hint {
+    position: fixed; top: 52px; left: 50%; transform: translateX(-50%);
+    background: rgba(2, 132, 199, 0.9); color: #fff; padding: 6px 14px;
+    border-radius: 20px; font-size: 12.5px; font-weight: 600; z-index: 55;
+    pointer-events: none; transition: opacity 0.25s;
+  }
+</style>
+</head>
+<body>
+
+<a id="back-btn" href="../index.html">← В Vibe Games</a>
+
+<div id="hud-top">
+  <div class="pill" id="stats-pill">HP: 100 | Голод: 100 | Предметы: Яблоко x1</div>
+  <div class="pill">WASD — шаг | Пробел — прыжок | ЛКМ — сломать | ПКМ — поставить | T — чат ИИ | E — съесть</div>
+</div>
+
+<div id="lock-hint">Кликни по экрану для обзора мышью (или крути камерой стрелками ← → ↑ ↓)</div>
+<div id="crosshair"></div>
+
+<div id="chat-box">
+  <div id="chat-log">
+    <div class="msg-ai"><b>VoxelAI:</b> Привет! Напиши команду: <i>«построй котика»</i>, <i>«дом»</i>, <i>«башня»</i>, <i>«ракета»</i>, <i>«крипер»</i>, <i>«сердце»</i>, <i>«дай яблоко»</i>, <i>«ночь»</i>, <i>«день»</i> или <i>«очисти»</i>.</div>
+  </div>
+  <form id="chat-form">
+    <input id="chat-input" type="text" placeholder="Напиши ИИ (нажми T)..." autocomplete="off">
+    <button id="chat-send" type="submit">OK</button>
+  </form>
+</div>
+
+<div id="hotbar"></div>
+<canvas id="game"></canvas>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const statsPill = document.getElementById('stats-pill');
+  const lockHint = document.getElementById('lock-hint');
+  const chatLog = document.getElementById('chat-log');
+  const chatInput = document.getElementById('chat-input');
+  const chatForm = document.getElementById('chat-form');
+  const hotbarEl = document.getElementById('hotbar');
+
+  let W = canvas.width = window.innerWidth;
+  let H = canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  });
+
+  // Блоки: все твёрдые, включая листву (id 6)
+  const BLOCKS = [
+    { id: 1, name: 'Трава',   top: '#4ade80', side: '#15803d', dark: '#166534' },
+    { id: 2, name: 'Земля',   top: '#92400e', side: '#78350f', dark: '#5c280b' },
+    { id: 3, name: 'Камень',  top: '#94a3b8', side: '#64748b', dark: '#475569' },
+    { id: 4, name: 'Доски',   top: '#eab308', side: '#ca8a04', dark: '#a16207' },
+    { id: 5, name: 'Бревно',  top: '#a16207', side: '#713f12', dark: '#542d0c' },
+    { id: 6, name: 'Листва',  top: '#22c55e', side: '#16a34a', dark: '#14532d' },
+    { id: 7, name: 'Кирпич',  top: '#ef4444', side: '#dc2626', dark: '#991b1b' },
+    { id: 8, name: 'Золото',  top: '#fde047', side: '#eab308', dark: '#ca8a04' },
+    { id: 9, name: 'Стекло',  top: '#bae6fd', side: '#7dd3fc', dark: '#38bdf8' }
+  ];
+
+  let selectedSlot = 0;
+  function renderHotbar() {
+    hotbarEl.innerHTML = '';
+    BLOCKS.forEach((b, i) => {
+      const div = document.createElement('div');
+      div.className = 'slot' + (i === selectedSlot ? ' active' : '');
+      div.innerHTML = `<span class="num">${i + 1}</span><div class="swatch" style="background:${b.top}"></div><span>${b.name}</span>`;
+      div.onclick = () => { selectedSlot = i; renderHotbar(); };
+      hotbarEl.appendChild(div);
+    });
+  }
+  renderHotbar();
+
+  // Огромный мир 128 x 32 x 128
+  const WX = 128, WY = 32, WZ = 128;
+  const world = new Uint8Array(WX * WY * WZ);
+  const idx = (x, y, z) => (y * WZ + z) * WX + x;
+  const inBounds = (x, y, z) => x >= 0 && x < WX && y >= 0 && y < WY && z >= 0 && z < WZ;
+  const getBlock = (x, y, z) => {
+    x = Math.floor(x); y = Math.floor(y); z = Math.floor(z);
+    if (!inBounds(x, y, z)) return y < 0 ? 3 : 0;
+    return world[idx(x, y, z)];
+  };
+  const setBlock = (x, y, z, id) => {
+    x = Math.floor(x); y = Math.floor(y); z = Math.floor(z);
+    if (!inBounds(x, y, z) || y === 0) return;
+    world[idx(x, y, z)] = id;
+  };
+
+  // Генерация ландшафта с твёрдыми деревьями
+  function generateWorld() {
+    for (let x = 0; x < WX; x++) {
+      for (let z = 0; z < WZ; z++) {
+        const dx = x - 64, dz = z - 64;
+        const dist = Math.hypot(dx, dz);
+        let h = Math.floor(
+          6 +
+          Math.sin(x * 0.08) * 2.2 +
+          Math.cos(z * 0.08) * 2.2 +
+          Math.sin((x + z) * 0.04) * 2.5
+        );
+        if (dist < 10) h = 6; // ровная стартовая поляна
+        h = Math.max(2, Math.min(WY - 10, h));
+
+        world[idx(x, 0, z)] = 3; // бедрок
+        for (let y = 1; y < h - 1; y++) world[idx(x, y, z)] = 3;
+        world[idx(x, h - 1, z)] = 2;
+        world[idx(x, h, z)] = 1;
+
+        // Деревья с твёрдой листвой (id = 6)
+        if (dist > 11 && x > 4 && x < WX - 5 && z > 4 && z < WZ - 5) {
+          const hash = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+          const r = hash - Math.floor(hash);
+          if (r < 0.014) {
+            const trunkH = 4;
+            for (let ty = 1; ty <= trunkH; ty++) setBlock(x, h + ty, z, 5);
+            for (let lx = -2; lx <= 2; lx++) {
+              for (let lz = -2; lz <= 2; lz++) {
+                for (let ly = trunkH - 1; ly <= trunkH + 1; ly++) {
+                  if (Math.abs(lx) + Math.abs(lz) + Math.max(0, ly - trunkH) <= 3) {
+                    if (getBlock(x + lx, h + ly, z + lz) === 0) {
+                      setBlock(x + lx, h + ly, z + lz, 6);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  generateWorld();
+
+  // Игрок: строго фиксированный шаг физики без тряски
+  const player = {
+    x: 64.5,
+    y: 7.05,
+    z: 64.5,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    yaw: 0,     // 0 = смотрим вдоль +Z
+    pitch: -0.1,
+    onGround: false,
+    hp: 100,
+    hunger: 100,
+    apples: 1,
+    cakes: 0
+  };
+
+  const HALF_W = 0.28;
+  const EYE_H = 1.62;
+  const HEAD_H = 1.78;
+
+  // Проверка пересечения AABB игрока с любым ненулевым блоком (включая листву id=6!)
+  function collidesAt(px, py, pz) {
+    const minX = Math.floor(px - HALF_W);
+    const maxX = Math.floor(px + HALF_W);
+    const minY = Math.floor(py + 0.001);
+    const maxY = Math.floor(py + HEAD_H - 0.001);
+    const minZ = Math.floor(pz - HALF_W);
+    const maxZ = Math.floor(pz + HALF_W);
+
+    for (let y = minY; y <= maxY; y++) {
+      for (let z = minZ; z <= maxZ; z++) {
+        for (let x = minX; x <= maxX; x++) {
+          if (getBlock(x, y, z) !== 0) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // Клавиатура и мышь
+  const keys = {};
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement === chatInput) {
+      if (e.code === 'Escape') chatInput.blur();
+      return;
+    }
+    keys[e.code] = true;
+    if (e.code.startsWith('Digit')) {
+      const n = parseInt(e.code.replace('Digit', ''), 10) - 1;
+      if (n >= 0 && n < BLOCKS.length) { selectedSlot = n; renderHotbar(); }
+    }
+    if (e.code === 'KeyT') {
+      e.preventDefault();
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      chatInput.focus();
+    }
+    if (e.code === 'KeyE') {
+      if (player.apples > 0) {
+        player.apples--;
+        player.hunger = Math.min(100, player.hunger + 25);
+        player.hp = Math.min(100, player.hp + 15);
+        addChat('ai', 'Ты съел яблоко! Голод и здоровье восстановлены.');
+        updateHud();
+      } else if (player.cakes > 0) {
+        player.cakes--;
+        player.hunger = 100;
+        player.hp = 100;
+        addChat('ai', 'Ты съел торт! Полное восстановление!');
+        updateHud();
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  canvas.addEventListener('click', () => {
+    if (document.activeElement === chatInput) chatInput.blur();
+    if (canvas.requestPointerLock) canvas.requestPointerLock();
+  });
+
+  document.addEventListener('pointerlockchange', () => {
+    const locked = document.pointerLockElement === canvas;
+    lockHint.style.opacity = locked ? '0' : '1';
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (document.pointerLockElement === canvas) {
+      player.yaw += e.movementX * 0.0024;
+      player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * 0.0024));
+    }
+  });
+
+  window.addEventListener('wheel', (e) => {
+    selectedSlot = (selectedSlot + (e.deltaY > 0 ? 1 : -1) + BLOCKS.length) % BLOCKS.length;
+    renderHotbar();
+  });
+
+  // Единая математика направления взгляда (используется И для движения, И для рендера!)
+  // При yaw = 0 смотрим вдоль +Z; при повороте вправо (yaw > 0) смотрим вправо (+X)
+  function getForwardVec() {
+    return { x: Math.sin(player.yaw), z: Math.cos(player.yaw) };
+  }
+  function getRightVec() {
+    return { x: Math.cos(player.yaw), z: -Math.sin(player.yaw) };
+  }
+
+  // Рейкастинг блока под прицелом (DDA)
+  function raycastBlock(maxDist = 6.5) {
+    const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+    const fwd = getForwardVec();
+    const dx = fwd.x * cp;
+    const dy = sp;
+    const dz = fwd.z * cp;
+
+    let ox = player.x, oy = player.y + EYE_H, oz = player.z;
+    let bx = Math.floor(ox), by = Math.floor(oy), bz = Math.floor(oz);
+
+    const stepX = dx >= 0 ? 1 : -1;
+    const stepY = dy >= 0 ? 1 : -1;
+    const stepZ = dz >= 0 ? 1 : -1;
+
+    const tDeltaX = dx === 0 ? 1e9 : Math.abs(1 / dx);
+    const tDeltaY = dy === 0 ? 1e9 : Math.abs(1 / dy);
+    const tDeltaZ = dz === 0 ? 1e9 : Math.abs(1 / dz);
+
+    let tMaxX = dx === 0 ? 1e9 : ((dx > 0 ? bx + 1 - ox : ox - bx) * tDeltaX);
+    let tMaxY = dy === 0 ? 1e9 : ((dy > 0 ? by + 1 - oy : oy - by) * tDeltaY);
+    let tMaxZ = dz === 0 ? 1e9 : ((dz > 0 ? bz + 1 - oz : oz - bz) * tDeltaZ);
+
+    let nx = 0, ny = 0, nz = 0, dist = 0;
+
+    while (dist <= maxDist) {
+      const b = getBlock(bx, by, bz);
+      if (b !== 0) {
+        return { x: bx, y: by, z: bz, nx, ny, nz, block: b };
+      }
+      if (tMaxX < tMaxY) {
+        if (tMaxX < tMaxZ) {
+          bx += stepX; dist = tMaxX; tMaxX += tDeltaX; nx = -stepX; ny = 0; nz = 0;
+        } else {
+          bz += stepZ; dist = tMaxZ; tMaxZ += tDeltaZ; nx = 0; ny = 0; nz = -stepZ;
+        }
+      } else {
+        if (tMaxY < tMaxZ) {
+          by += stepY; dist = tMaxY; tMaxY += tDeltaY; nx = 0; ny = -stepY; nz = 0;
+        } else {
+          bz += stepZ; dist = tMaxZ; tMaxZ += tDeltaZ; nx = 0; ny = 0; nz = -stepZ;
+        }
+      }
+    }
+    return null;
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (document.activeElement === chatInput) return;
+    const hit = raycastBlock();
+    if (!hit) return;
+    if (e.button === 0) {
+      setBlock(hit.x, hit.y, hit.z, 0);
+    } else if (e.button === 2) {
+      const tx = hit.x + hit.nx, ty = hit.y + hit.ny, tz = hit.z + hit.nz;
+      const id = BLOCKS[selectedSlot].id;
+      setBlock(tx, ty, tz, id);
+      if (collidesAt(player.x, player.y, player.z)) {
+        setBlock(tx, ty, tz, 0); // не ставим блок внутрь самого игрока
+      }
+    }
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Мини-ИИ помощник
+  let isNight = false;
+  let lastBuild = [];
+
+  function addChat(who, text) {
+    const div = document.createElement('div');
+    div.className = who === 'ai' ? 'msg-ai' : 'msg-usr';
+    div.innerHTML = `<b>${who === 'ai' ? 'VoxelAI' : 'Ты'}:</b> ${text}`;
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  function updateHud() {
+    statsPill.textContent = `HP: ${player.hp} | Голод: ${player.hunger} | Яблоки: ${player.apples} | Торты: ${player.cakes}`;
+  }
+
+  function placeAiBlock(x, y, z, id) {
+    x = Math.floor(x); y = Math.floor(y); z = Math.floor(z);
+    if (!inBounds(x, y, z) || y <= 0) return;
+    lastBuild.push({ x, y, z, prev: getBlock(x, y, z) });
+    setBlock(x, y, z, id);
+  }
+
+  function runAiCommand(raw) {
+    const q = raw.toLowerCase().trim();
+    const fwd = getForwardVec();
+    const rgt = getRightVec();
+    const bx = Math.round(player.x + fwd.x * 6);
+    const bz = Math.round(player.z + fwd.z * 6);
+    let by = Math.floor(player.y);
+    while (by < WY - 10 && getBlock(bx, by, bz) !== 0) by++;
+    while (by > 1 && getBlock(bx, by - 1, bz) === 0) by--;
+
+    if (q.includes('очист') || q.includes('отмен') || q.includes('удали')) {
+      while (lastBuild.length) {
+        const b = lastBuild.pop();
+        setBlock(b.x, b.y, b.z, b.prev);
+      }
+      addChat('ai', 'Последняя постройка убрана!');
+      return;
+    }
+
+    if (q.includes('ноч')) { isNight = true; addChat('ai', 'Включил звёздную ночь.'); return; }
+    if (q.includes('ден') || q.includes('утр')) { isNight = false; addChat('ai', 'Включил солнечный день.'); return; }
+
+    if (q.includes('яблок')) {
+      player.apples++;
+      updateHud();
+      addChat('ai', 'Выдал тебе свежее яблоко! Нажми E, чтобы съесть.');
+      return;
+    }
+    if (q.includes('торт')) {
+      player.cakes++;
+      updateHud();
+      addChat('ai', 'Выдал вкусный торт! Нажми E, чтобы съесть.');
+      return;
+    }
+
+    lastBuild = [];
+    const put = (dx, dy, dz, id) => {
+      const wx = Math.round(bx + rgt.x * dx + fwd.x * dz);
+      const wz = Math.round(bz + rgt.z * dx + fwd.z * dz);
+      placeAiBlock(wx, by + dy, wz, id);
+    };
+
+    if (q.includes('кот') || q.includes('кош')) {
+      // Строим 3D-котика
+      for (let x = -1; x <= 1; x++)
+        for (let y = 0; y <= 2; y++)
+          for (let z = 0; z <= 3; z++) put(x, y, z, 8);
+      // Лапки
+      put(-1, 0, -1, 4); put(1, 0, -1, 4);
+      // Голова
+      for (let x = -1; x <= 1; x++)
+        for (let y = 2; y <= 4; y++)
+          for (let z = -2; z <= 0; z++) put(x, y, z, 8);
+      // Ушки и глазки
+      put(-1, 5, -1, 7); put(1, 5, -1, 7);
+      put(-1, 3, -2, 1); put(1, 3, -2, 1);
+      // Хвост
+      put(0, 2, 4, 8); put(0, 3, 5, 8); put(0, 4, 5, 4);
+      addChat('ai', 'Готово! Построил золотого котика прямо перед тобой.');
+    } else if (q.includes('дом')) {
+      for (let x = -2; x <= 2; x++) {
+        for (let z = 0; z <= 4; z++) {
+          for (let y = 0; y <= 3; y++) {
+            const wall = x === -2 || x === 2 || z === 0 || z === 4;
+            if (y === 0) put(x, y, z, 3);
+            else if (wall) {
+              if (x === 0 && z === 0 && y <= 2) continue; // дверь
+              if (y === 2 && (x === 0 || z === 2)) put(x, y, z, 9); // окна
+              else put(x, y, z, 4);
+            }
+          }
+          put(x, 4, z, 7); // крыша
+        }
+      }
+      addChat('ai', 'Построил уютный домик с окнами и дверью!');
+    } else if (q.includes('башн')) {
+      for (let y = 0; y < 10; y++) {
+        for (let x = -1; x <= 1; x++) {
+          for (let z = 0; z <= 2; z++) {
+            if (x === 0 && z === 1 && y < 9) continue;
+            put(x, y, z, y % 2 === 0 ? 3 : 7);
+          }
+        }
+      }
+      addChat('ai', 'Высокая сторожевая башня построена!');
+    } else if (q.includes('крипер')) {
+      for (let y = 0; y < 6; y++)
+        for (let x = -1; x <= 1; x++) put(x, y, 1, 1);
+      put(-1, 4, 0, 3); put(1, 4, 0, 3); // глаза
+      put(0, 3, 0, 3);
+      addChat('ai', 'Построил статую Крипера!');
+    } else if (q.includes('сердц')) {
+      const shape = [
+        [0,0],[ -1,1],[0,1],[1,1], [-2,2],[-1,2],[0,2],[1,2],[2,2],
+        [-2,3],[-1,3],[0,3],[1,3],[2,3], [-1,4],[1,4]
+      ];
+      shape.forEach(([sx, sy]) => put(sx, sy, 1, 7));
+      addChat('ai', 'Построил большое красное сердце!');
+    } else if (q.includes('ракет')) {
+      for (let y = 0; y < 8; y++) {
+        put(0, y, 1, y > 5 ? 7 : 3);
+        if (y < 6) { put(-1, y, 1, 9); put(1, y, 1, 9); }
+      }
+      put(-2, 0, 1, 7); put(2, 0, 1, 7);
+      addChat('ai', 'Космическая ракета готова к старту!');
+    } else {
+      addChat('ai', 'Я понял команду, но пока умею строить: котика, дом, башню, крипера, сердце, ракету, а также давать яблоко и торт!');
+    }
+  }
+
+  chatForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = chatInput.value.trim();
+    if (!val) return;
+    addChat('usr', val);
+    chatInput.value = '';
+    chatInput.blur();
+    runAiCommand(val);
+  });
+
+  // Фиксированный шаг физики (60 Гц) — полностью устраняет дрожание экрана!
+  const FIXED_DT = 1 / 60;
+  let accumulator = 0;
+  let lastTime = performance.now();
+
+  function stepPhysics(dt) {
+    // Поворот стрелками
+    const rotSpeed = 2.1;
+    if (keys['ArrowLeft'])  player.yaw -= rotSpeed * dt;
+    if (keys['ArrowRight']) player.yaw += rotSpeed * dt;
+    if (keys['ArrowUp'])    player.pitch = Math.min(1.35, player.pitch + rotSpeed * 0.8 * dt);
+    if (keys['ArrowDown'])  player.pitch = Math.max(-1.35, player.pitch - rotSpeed * 0.8 * dt);
+
+    // Движение строго относительно взгляда (без инверсии!)
+    let moveF = 0, moveR = 0;
+    if (keys['KeyW']) moveF += 1;
+    if (keys['KeyS']) moveF -= 1;
+    if (keys['KeyD']) moveR += 1;
+    if (keys['KeyA']) moveR -= 1;
+
+    const len = Math.hypot(moveF, moveR);
+    if (len > 0) {
+      moveF /= len;
+      moveR /= len;
+    }
+
+    const fwd = getForwardVec();
+    const rgt = getRightVec();
+    const speed = keys['ShiftLeft'] ? 7.2 : 5.0;
+
+    player.vx = (fwd.x * moveF + rgt.x * moveR) * speed;
+    player.vz = (fwd.z * moveF + rgt.z * moveR) * speed;
+
+    // Прыжок и гравитация
+    if (keys['Space'] && player.onGround) {
+      player.vy = 8.4;
+      player.onGround = false;
+    }
+    player.vy -= 22.0 * dt;
+    if (player.vy < -25) player.vy = -25;
+
+    // Перемещение по X с авто-шагом на 1 блок и жёсткой коллизией с листвой и стенами
+    let nextX = player.x + player.vx * dt;
+    if (nextX < 1) nextX = 1;
+    if (nextX > WX - 2) nextX = WX - 2;
+    if (!collidesAt(nextX, player.y, player.z)) {
+      player.x = nextX;
+    } else if (player.onGround && !collidesAt(nextX, player.y + 1.05, player.z)) {
+      player.x = nextX;
+      player.y += 1.02;
+    }
+
+    // Перемещение по Z
+    let nextZ = player.z + player.vz * dt;
+    if (nextZ < 1) nextZ = 1;
+    if (nextZ > WZ - 2) nextZ = WZ - 2;
+    if (!collidesAt(player.x, player.y, nextZ)) {
+      player.z = nextZ;
+    } else if (player.onGround && !collidesAt(player.x, player.y + 1.05, nextZ)) {
+      player.z = nextZ;
+      player.y += 1.02;
+    }
+
+    // Перемещение по Y (земля и потолок из листвы/блоков)
+    let nextY = player.y + player.vy * dt;
+    if (!collidesAt(player.x, nextY, player.z)) {
+      player.y = nextY;
+      player.onGround = false;
+    } else {
+      if (player.vy < 0) {
+        // Ставим ноги ровно на верхнюю грань блока под игроком
+        player.y = Math.floor(nextY) + 1.001;
+        player.onGround = true;
+      }
+      player.vy = 0;
+    }
+
+    if (player.y < 1.001) {
+      player.y = 1.001;
+      player.vy = 0;
+      player.onGround = true;
+    }
+  }
+
+  // Быстрый и стабильный 3D-рендер видимых граней блоков с Z-сортировкой
+  function render() {
+    // Небо
+    ctx.fillStyle = isNight ? '#090d16' : '#60a5fa';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = isNight ? '#111827' : '#93c5fd';
+    ctx.fillRect(0, H * 0.48, W, H * 0.52);
+
+    const camX = player.x;
+    const camY = player.y + EYE_H;
+    const camZ = player.z;
+
+    const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+    const cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+    const fov = Math.min(W, H) * 0.85;
+
+    // Перевод мировой точки в пространство камеры:
+    // Вправо = +X_cam, Вверх = +Y_cam, Вперёд = +Z_cam
+    function toCam(wx, wy, wz) {
+      const dx = wx - camX;
+      const dy = wy - camY;
+      const dz = wz - camZ;
+
+      const rx = dx * cy - dz * sy;
+      const rz0 = dx * sy + dz * cy;
+
+      const ry = dy * cp - rz0 * sp;
+      const rz = dy * sp + rz0 * cp;
+      return { x: rx, y: ry, z: rz };
+    }
+
+    function proj(c) {
+      const s = fov / c.z;
+      return { x: W * 0.5 + c.x * s, y: H * 0.5 - c.y * s };
+    }
+
+    const hit = raycastBlock();
+    const R = 17; // радиус отрисовки вокруг игрока
+    const minBx = Math.max(0, Math.floor(camX - R));
+    const maxBx = Math.min(WX - 1, Math.floor(camX + R));
+    const minBz = Math.max(0, Math.floor(camZ - R));
+    const maxBz = Math.min(WZ - 1, Math.floor(camZ + R));
+    const minBy = Math.max(0, Math.floor(camY - 12));
+    const maxBy = Math.min(WY - 1, Math.floor(camY + 14));
+
+    const faces = [];
+
+    for (let y = minBy; y <= maxBy; y++) {
+      for (let z = minBz; z <= maxBz; z++) {
+        for (let x = minBx; x <= maxBx; x++) {
+          const bId = world[idx(x, y, z)];
+          if (bId === 0) continue;
+
+          // Отсечение по дистанции
+          const dSq = (x + 0.5 - camX) ** 2 + (z + 0.5 - camZ) ** 2;
+          if (dSq > R * R) continue;
+
+          const def = BLOCKS[bId - 1];
+          const isTarget = hit && hit.x === x && hit.y === y && hit.z === z;
+
+          // Проверяем только открытые грани, повёрнутые к камере
+          // Верх (+Y)
+          if (camY > y + 1 && getBlock(x, y + 1, z) === 0) {
+            faces.push({
+              pts: [[x, y+1, z], [x+1, y+1, z], [x+1, y+1, z+1], [x, y+1, z+1]],
+              color: def.top, target: isTarget, dSq
+            });
+          }
+          // Низ (-Y)
+          if (camY < y && getBlock(x, y - 1, z) === 0) {
+            faces.push({
+              pts: [[x, y, z], [x, y, z+1], [x+1, y, z+1], [x+1, y, z]],
+              color: def.dark, target: isTarget, dSq
+            });
+          }
+          // Север (-Z)
+          if (camZ < z && getBlock(x, y, z - 1) === 0) {
+            faces.push({
+              pts: [[x, y, z], [x+1, y, z], [x+1, y+1, z], [x, y+1, z]],
+              color: def.side, target: isTarget, dSq
+            });
+          }
+          // Юг (+Z)
+          if (camZ > z + 1 && getBlock(x, y, z + 1) === 0) {
+            faces.push({
+              pts: [[x+1, y, z+1], [x, y, z+1], [x, y+1, z+1], [x+1, y+1, z+1]],
+              color: def.side, target: isTarget, dSq
+            });
+          }
+          // Запад (-X)
+          if (camX < x && getBlock(x - 1, y, z) === 0) {
+            faces.push({
+              pts: [[x, y, z+1], [x, y, z], [x, y+1, z], [x, y+1, z+1]],
+              color: def.dark, target: isTarget, dSq
+            });
+          }
+          // Восток (+X)
+          if (camX > x + 1 && getBlock(x + 1, y, z) === 0) {
+            faces.push({
+              pts: [[x+1, y, z], [x+1, y, z+1], [x+1, y+1, z+1], [x+1, y+1, z]],
+              color: def.dark, target: isTarget, dSq
+            });
+          }
+        }
+      }
+    }
+
+    // Сортируем от дальних к ближним (алгоритм художника)
+    faces.sort((a, b) => b.dSq - a.dSq);
+
+    ctx.lineWidth = 1;
+    for (let i = 0; i < faces.length; i++) {
+      const f = faces[i];
+      const c0 = toCam(f.pts[0][0], f.pts[0][1], f.pts[0][2]);
+      const c1 = toCam(f.pts[1][0], f.pts[1][1], f.pts[1][2]);
+      const c2 = toCam(f.pts[2][0], f.pts[2][1], f.pts[2][2]);
+      const c3 = toCam(f.pts[3][0], f.pts[3][1], f.pts[3][2]);
+
+      if (c0.z <= 0.12 || c1.z <= 0.12 || c2.z <= 0.12 || c3.z <= 0.12) continue;
+
+      const p0 = proj(c0), p1 = proj(c1), p2 = proj(c2), p3 = proj(c3);
+      if (
+        Math.max(p0.x, p1.x, p2.x, p3.x) < 0 ||
+        Math.min(p0.x, p1.x, p2.x, p3.x) > W ||
+        Math.max(p0.y, p1.y, p2.y, p3.y) < 0 ||
+        Math.min(p0.y, p1.y, p2.y, p3.y) > H
+      ) continue;
+
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
+
+      ctx.fillStyle = f.color;
+      ctx.fill();
+      ctx.strokeStyle = f.target ? '#ffffff' : 'rgba(0,0,0,0.22)';
+      ctx.lineWidth = f.target ? 2.2 : 0.8;
+      ctx.stroke();
+    }
+  }
+
+  function loop(now) {
+    const frameDt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    accumulator += frameDt;
+    while (accumulator >= FIXED_DT) {
+      stepPhysics(FIXED_DT);
+      accumulator -= FIXED_DT;
+    }
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

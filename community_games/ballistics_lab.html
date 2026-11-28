@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ballistics Lab: Песочница баллистики — Vibe Games</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  body {
+    background: #12151a;
+    color: #e6edf3;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .top-bar {
+    height: 46px;
+    background: linear-gradient(180deg, #212832 0%, #161b22 100%);
+    border-bottom: 2px solid #30363d;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 8px;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+  .back-btn {
+    background: #238636;
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 13px;
+    border: 1px solid #2ea043;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .back-btn:hover {
+    background: #2ea043;
+  }
+  .title-badge {
+    font-weight: 800;
+    font-size: 14px;
+    color: #58a6ff;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  .mode-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .btn {
+    background: #21262d;
+    color: #c9d1d9;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: #30363d;
+    color: #fff;
+  }
+  .btn.active {
+    background: #1f6feb;
+    border-color: #58a6ff;
+    color: #fff;
+    box-shadow: 0 0 8px rgba(31, 111, 235, 0.45);
+  }
+  .btn.danger {
+    background: #891b1b;
+    border-color: #f85149;
+    color: #fff;
+  }
+  .btn.danger:hover {
+    background: #b62324;
+  }
+  .btn.launch {
+    background: #d29922;
+    border-color: #e3b341;
+    color: #0d1117;
+    font-weight: 800;
+  }
+  .btn.launch:hover {
+    background: #e3b341;
+  }
+
+  .main-area {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+  }
+  canvas#worldCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  /* Панель параметров пушки / теста */
+  .hud-panel {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    background: rgba(22, 27, 34, 0.92);
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    backdrop-filter: blur(4px);
+    z-index: 15;
+    max-width: calc(100vw - 24px);
+  }
+  .control-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    color: #8b949e;
+  }
+  .control-item span strong {
+    color: #f0f6fc;
+  }
+  input[type="range"] {
+    width: 110px;
+    accent-color: #58a6ff;
+    cursor: pointer;
+  }
+
+  /* Модальное окно конструктора снаряда */
+  .designer-modal {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(92vw, 560px);
+    background: #161b22;
+    border: 2px solid #58a6ff;
+    border-radius: 12px;
+    padding: 16px;
+    z-index: 50;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .designer-modal.open {
+    display: flex;
+  }
+  .designer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #30363d;
+    padding-bottom: 8px;
+  }
+  .designer-header h2 {
+    font-size: 16px;
+    color: #58a6ff;
+  }
+  .designer-body {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
+  .grid-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  canvas#shellGrid {
+    background: #0d1117;
+    border: 2px solid #30363d;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .designer-tools {
+    flex: 1;
+    min-width: 210px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mat-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid #30363d;
+    background: #21262d;
+    color: #e6edf3;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .mat-btn.selected {
+    border-color: #58a6ff;
+    background: #1f334d;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .stats-box {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #8b949e;
+  }
+  .stats-box b {
+    color: #e6edf3;
+  }
+  .telemetry {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(13, 17, 23, 0.85);
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: #8b949e;
+    pointer-events: none;
+    line-height: 1.45;
+  }
+  .telemetry b {
+    color: #58a6ff;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div class="title-badge">📐 BALLISTICS LAB</div>
+  <div class="mode-group">
+    <button class="btn active" id="mode0" onclick="setScenario(0)">1. Пустырь</button>
+    <button class="btn" id="mode1" onclick="setScenario(1)">2. Старая заброшка</button>
+    <button class="btn" id="mode2" onclick="setScenario(2)">3. Фанерный домик</button>
+  </div>
+  <div class="mode-group">
+    <button class="btn" onclick="openDesigner()">✏️ Нарисовать снаряд</button>
+    <button class="btn" onclick="resetScenario()">🔄 Сброс полигона</button>
+  </div>
+</div>
+
+<div class="main-area">
+  <canvas id="worldCanvas"></canvas>
+
+  <div class="telemetry" id="telemetryBox">
+    Полигон: <b>Пустырь (без людей)</b><br>
+    Снаряд: <b id="shellSummary">Стандартный бронебой</b><br>
+    Клик/пробел: <b>Выстрел</b> • Зажим: <b>Прицел</b>
+  </div>
+
+  <div class="hud-panel">
+    <div class="control-item">
+      <span>Угол ствола: <strong id="angleVal">25°</strong></span>
+      <input type="range" id="angleSlider" min="-15" max="80" value="25">
+    </div>
+    <div class="control-item">
+      <span>Начальная скорость: <strong id="powerVal">750 м/с</strong></span>
+      <input type="range" id="powerSlider" min="250" max="1300" step="10" value="750">
+    </div>
+    <div class="control-item">
+      <span>Ветер: <strong id="windVal">0 м/с</strong></span>
+      <input type="range" id="windSlider" min="-20" max="20" step="1" value="0">
+    </div>
+    <div class="control-item">
+      <span>Траектория</span>
+      <button class="btn active" id="traceBtn" onclick="toggleTrace()">След: ВКЛ</button>
+    </div>
+    <button class="btn launch" onclick="fireShell()">🔥 ИСПЫТАТЬ (ПРОБЕЛ)</button>
+  </div>
+
+  <!-- Конструктор баллистического снаряда -->
+  <div class="designer-modal" id="designerModal">
+    <div class="designer-header">
+      <h2>✏️ Чертёж испытательного снаряда (нос → вправо)</h2>
+      <button class="btn danger" onclick="closeDesigner()">Готово ✕</button>
+    </div>
+    <div class="designer-body">
+      <div class="grid-wrap">
+        <canvas id="shellGrid" width="280" height="160"></canvas>
+        <div style="font-size: 11px; color: #8b949e;">ЛКМ — рисовать • ПКМ — стереть</div>
+      </div>
+      <div class="designer-tools">
+        <button class="mat-btn selected" id="mat1" onclick="selectMat(1)">
+          <span class="swatch" style="background:#9da7b3;"></span> Стальной сердечник (тяжёлый, пробивной)
+        </button>
+        <button class="mat-btn" id="mat2" onclick="selectMat(2)">
+          <span class="swatch" style="background:#f0883e;"></span> Пиро-заряд (взрывная волна при ударе)
+        </button>
+        <button class="mat-btn" id="mat3" onclick="selectMat(3)">
+          <span class="swatch" style="background:#58a6ff;"></span> Стабилизатор / обтекатель (точность)
+        </button>
+        <button class="mat-btn" id="mat0" onclick="selectMat(0)">
+          <span class="swatch" style="background:#0d1117; border:1px solid #555;"></span> Ластик (пустота)
+        </button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" style="flex:1" onclick="loadPreset('needle')">Игла</button>
+          <button class="btn" style="flex:1" onclick="loadPreset('he')">Фугас</button>
+          <button class="btn" style="flex:1" onclick="clearGrid()">Очистить</button>
+        </div>
+        <div class="stats-box" id="shellStatsBox">
+          Масса: <b>12.0 кг</b> • Аэродинамика: <b>88%</b><br>
+          Пробитие: <b>Высокое</b> • Импульс заряда: <b>Средний</b>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('worldCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = 0, H = 0;
+const CELL = 4; // Размер ячейки физического мира (пикселей)
+let cols = 0, rows = 0;
+
+// Материалы сетки мира:
+// 0: воздух
+// 1: верхний дёрн / трава
+// 2: плотный грунт / земля
+// 3: глубокий камень / скала
+// 4: старый кирпич (заброшка)
+// 5: треснувший бетон (заброшка)
+// 6: ржавая арматура / балка
+// 7: тонкая фанера (фанерный домик)
+// 8: деревянный брус (каркас домика)
+let grid = null;
+
+// Летящие физические осколки и комья земли
+let debris = [];
+// Активные снаряды в полёте
+let shells = [];
+// Следы траекторий для анализа баллистики
+let trails = [];
+let showTrails = true;
+
+let currentScenario = 0; // 0: пустырь, 1: старая заброшка, 2: фанерный домик
+let cannon = { x: 75, y: 0, angle: 25 };
+let isAiming = false;
+
+// Сетка конструктора снаряда (14 колонок в длину x 8 строк в высоту)
+const S_COLS = 14;
+const S_ROWS = 8;
+let shellBlueprint = Array.from({ length: S_ROWS }, () => Array(S_COLS).fill(0));
+let selectedMat = 1;
+let isDrawingShell = false;
+let drawModeMat = 1;
+
+let shellStats = {
+  mass: 10,
+  drag: 0.015,
+  penetration: 18,
+  blastRadius: 24,
+  stability: 1.0,
+  label: 'Стандартный снаряд'
+};
+
+function loadPreset(type) {
+  shellBlueprint = Array.from({ length: S_ROWS }, () => Array(S_COLS).fill(0));
+  if (type === 'needle') {
+    // Острая аэродинамическая игла со стабилизаторами
+    for (let x = 2; x <= 11; x++) {
+      shellBlueprint[3][x] = 1;
+      shellBlueprint[4][x] = 1;
+    }
+    shellBlueprint[3][12] = 1;
+    shellBlueprint[4][12] = 1;
+    shellBlueprint[3][13] = 3;
+    shellBlueprint[4][13] = 3;
+    shellBlueprint[2][2] = 3;
+    shellBlueprint[5][2] = 3;
+    shellBlueprint[2][3] = 3;
+    shellBlueprint[5][3] = 3;
+  } else if (type === 'he') {
+    // Тяжёлый пиротехнический фугас
+    for (let x = 2; x <= 10; x++) {
+      for (let y = 2; y <= 5; y++) {
+        shellBlueprint[y][x] = (x >= 4 && x <= 8 && y >= 3 && y <= 4) ? 2 : 1;
+      }
+    }
+    shellBlueprint[3][11] = 2;
+    shellBlueprint[4][11] = 2;
+    shellBlueprint[3][12] = 3;
+    shellBlueprint[4][12] = 3;
+  }
+  recalcShellStats();
+  renderShellGrid();
+}
+
+function clearGrid() {
+  shellBlueprint = Array.from({ length: S_ROWS }, () => Array(S_COLS).fill(0));
+  recalcShellStats();
+  renderShellGrid();
+}
+
+function recalcShellStats() {
+  let steel = 0, pyro = 0, aero = 0, total = 0;
+  let nosePoints = 0;
+  let tailFins = 0;
+
+  for (let y = 0; y < S_ROWS; y++) {
+    for (let x = 0; x < S_COLS; x++) {
+      const m = shellBlueprint[y][x];
+      if (m > 0) {
+        total++;
+        if (m === 1) steel++;
+        if (m === 2) pyro++;
+        if (m === 3) aero++;
+        if (x >= 11) nosePoints++;
+        if (x <= 3 && (y <= 1 || y >= 6)) tailFins++;
+      }
+    }
+  }
+
+  if (total === 0) {
+    shellBlueprint[3][6] = 1;
+    shellBlueprint[4][6] = 1;
+    steel = 2;
+    total = 2;
+  }
+
+  const mass = +(total * 0.65 + steel * 0.8 + pyro * 0.4).toFixed(1);
+  // Чем острее нос и меньше лобовое сопротивление, тем лучше аэродинамика
+  const aeroScore = Math.min(99, Math.max(35, Math.round(52 + aero * 4.5 + nosePoints * 6 - total * 0.4)));
+  const drag = +(0.045 - (aeroScore / 100) * 0.036).toFixed(4);
+  const penetration = Math.round(8 + steel * 2.2 + (aeroScore / 20));
+  const blastRadius = Math.round(10 + pyro * 3.8);
+  const stability = Math.min(1.0, 0.55 + (tailFins * 0.1) + (aero * 0.03));
+
+  let name = 'Самодельный образец';
+  if (pyro >= 6) name = `Пиро-фугас (${mass} кг)`;
+  else if (steel >= 12 && aeroScore >= 80) name = `Бронебойная игла (${mass} кг)`;
+  else if (total <= 5) name = `Лёгкий зонд (${mass} кг)`;
+  else name = `Калибр ${mass} кг`;
+
+  shellStats = { mass, drag, penetration, blastRadius, stability, label: name };
+
+  document.getElementById('shellStatsBox').innerHTML =
+    `Масса: <b>${mass} кг</b> • Аэродинамика: <b>${aeroScore}%</b><br>` +
+    `Пробитие грунта/стен: <b>${penetration} ед.</b> • Радиус импульса: <b>${blastRadius}px</b>`;
+  document.getElementById('shellSummary').textContent = name;
+}
+
+// Инициализация редактора снаряда
+const sCanvas = document.getElementById('shellGrid');
+const sCtx = sCanvas.getContext('2d');
+
+function selectMat(m) {
+  selectedMat = m;
+  [0, 1, 2, 3].forEach(id => {
+    document.getElementById('mat' + id).classList.toggle('selected', id === m);
+  });
+}
+
+function renderShellGrid() {
+  sCtx.fillStyle = '#0d1117';
+  sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
+
+  const cw = sCanvas.width / S_COLS;
+  const ch = sCanvas.height / S_ROWS;
+
+  // Осевая линия
+  sCtx.strokeStyle = 'rgba(88, 166, 255, 0.2)';
+  sCtx.beginPath();
+  sCtx.moveTo(0, sCanvas.height / 2);
+  sCtx.lineTo(sCanvas.width, sCanvas.height / 2);
+  sCtx.stroke();
+
+  const colors = { 1: '#9da7b3', 2: '#f0883e', 3: '#58a6ff' };
+  for (let y = 0; y < S_ROWS; y++) {
+    for (let x = 0; x < S_COLS; x++) {
+      const m = shellBlueprint[y][x];
+      if (m > 0) {
+        sCtx.fillStyle = colors[m];
+        sCtx.fillRect(x * cw + 1, y * ch + 1, cw - 2, ch - 2);
+      }
+      sCtx.strokeStyle = '#1c2128';
+      sCtx.strokeRect(x * cw, y * ch, cw, ch);
+    }
+  }
+}
+
+function handleGridPointer(e) {
+  const rect = sCanvas.getBoundingClientRect();
+  const gx = Math.floor(((e.clientX - rect.left) / rect.width) * S_COLS);
+  const gy = Math.floor(((e.clientY - rect.top) / rect.height) * S_ROWS);
+  if (gx >= 0 && gx < S_COLS && gy >= 0 && gy < S_ROWS) {
+    shellBlueprint[gy][gx] = drawModeMat;
+    recalcShellStats();
+    renderShellGrid();
+  }
+}
+
+sCanvas.addEventListener('mousedown', e => {
+  e.preventDefault();
+  isDrawingShell = true;
+  drawModeMat = (e.button === 2) ? 0 : selectedMat;
+  handleGridPointer(e);
+});
+sCanvas.addEventListener('mousemove', e => {
+  if (isDrawingShell) handleGridPointer(e);
+});
+window.addEventListener('mouseup', () => { isDrawingShell = false; });
+sCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
+function openDesigner() {
+  document.getElementById('designerModal').classList.add('open');
+  renderShellGrid();
+}
+function closeDesigner() {
+  document.getElementById('designerModal').classList.remove('open');
+}
+
+// Генерация ландшафта и постройки для 3 режимов (строго без людей)
+function setScenario(idx) {
+  currentScenario = idx;
+  [0, 1, 2].forEach(i => {
+    document.getElementById('mode' + i).classList.toggle('active', i === idx);
+  });
+  const names = [
+    '1. Пустырь (нетронутый грунт)',
+    '2. Старая заброшка (ветхий кирпич и бетон)',
+    '3. Фанерный домик (пустой макет)'
+  ];
+  document.getElementById('telemetryBox').innerHTML =
+    `Полигон: <b>${names[idx]}</b><br>` +
+    `Снаряд: <b id="shellSummary">${shellStats.label}</b><br>` +
+    `Клик/пробел: <b>Выстрел</b> • Зажим: <b>Прицел</b>`;
+  buildWorld();
+}
+
+function resetScenario() {
+  buildWorld();
+}
+
+function resizeWorld() {
+  const area = document.querySelector('.main-area');
+  W = area.clientWidth;
+  H = area.clientHeight;
+  canvas.width = W;
+  canvas.height = H;
+  cols = Math.floor(W / CELL);
+  rows = Math.floor(H / CELL);
+  buildWorld();
+}
+
+function setCell(x, y, val) {
+  if (x >= 0 && x < cols && y >= 0 && y < rows) {
+    grid[y * cols + x] = val;
+  }
+}
+function getCell(x, y) {
+  if (x < 0 || x >= cols || y < 0 || y >= rows) return -1;
+  return grid[y * cols + x];
+}
+
+function fillRectCells(x0, y0, w, h, mat) {
+  for (let y = y0; y < y0 + h; y++) {
+    for (let x = x0; x < x0 + w; x++) {
+      setCell(x, y, mat);
+    }
+  }
+}
+
+function buildWorld() {
+  grid = new Uint8Array(cols * rows);
+  debris = [];
+  shells = [];
+  trails = [];
+
+  const baseGroundY = Math.floor(rows * 0.72);
+
+  // 1. Генерация рельефа земли
+  for (let x = 0; x < cols; x++) {
+    // Ровная площадка под установку слева (x < 35)
+    let hill = 0;
+    if (x > 35) {
+      if (currentScenario === 0) {
+        // Пустырь: холмы, овраг и насыпь
+        hill = Math.round(
+          Math.sin(x * 0.035) * 9 +
+          Math.cos(x * 0.08) * 4 +
+          (x > cols * 0.55 && x < cols * 0.78 ? -14 : 0)
+        );
+      } else {
+        // Более ровный участок под постройку справа
+        hill = Math.round(Math.sin(x * 0.03) * 4);
+        if (x > cols * 0.45 && x < cols * 0.88) hill = 0;
+      }
+    }
+    const surfY = Math.min(rows - 15, Math.max(20, baseGroundY + hill));
+    if (x === 18) {
+      cannon.x = x * CELL;
+      cannon.y = surfY * CELL - 8;
+    }
+
+    for (let y = surfY; y < rows; y++) {
+      const depth = y - surfY;
+      if (depth <= 2) setCell(x, y, 1);       // Дёрн / сухая трава
+      else if (depth <= 22) setCell(x, y, 2); // Земля / суглинок
+      else setCell(x, y, 3);                  // Глубокий камень
+    }
+  }
+
+  // На пустыре добавим пару старых бетонных плит и валунов
+  if (currentScenario === 0) {
+    const cx = Math.floor(cols * 0.65);
+    const cy = baseGroundY - 14;
+    fillRectCells(cx - 8, cy - 4, 16, 4, 3);
+    fillRectCells(cx + 14, cy - 6, 6, 6, 3);
+  }
+
+  // 2. Режим "Старая заброшка" — полуразрушенное кирпично-бетонное здание без людей
+  if (currentScenario === 1) {
+    const bx = Math.floor(cols * 0.54);
+    const bw = Math.min(64, Math.floor(cols * 0.32));
+    const groundY = baseGroundY;
+    const floorH = 18;
+
+    // Фундамент
+    fillRectCells(bx - 2, groundY, bw + 4, 4, 5);
+
+    // 1-й этаж: толстые кирпичные стены с трещинами и проёмами
+    for (let y = groundY - floorH; y < groundY; y++) {
+      for (let dx = 0; dx < 4; dx++) {
+        if (Math.random() > 0.08) setCell(bx + dx, y, 4);
+        if (Math.random() > 0.12) setCell(bx + bw - 1 - dx, y, 4);
+      }
+      // Внутренняя перегородка
+      if (y > groundY - floorH + 4 && Math.random() > 0.1) {
+        setCell(bx + Math.floor(bw * 0.5), y, 4);
+        setCell(bx + Math.floor(bw * 0.5) + 1, y, 4);
+      }
+    }
+    // Перекрытие 1-го этажа (потрескавшийся бетон + арматура)
+    for (let x = bx; x < bx + bw; x++) {
+      setCell(x, groundY - floorH - 1, 6);
+      if (Math.random() > 0.12) setCell(x, groundY - floorH - 2, 5);
+      if (Math.random() > 0.2) setCell(x, groundY - floorH - 3, 5);
+    }
+
+    // 2-й этаж: обвалившийся угол и выбитые окна
+    const y2 = groundY - floorH - 3;
+    for (let y = y2 - floorH + 3; y < y2; y++) {
+      for (let dx = 0; dx < 3; dx++) {
+        // Левая стена целее, правая полуразрушена
+        if (Math.random() > 0.15) setCell(bx + dx, y, 4);
+        if (y > y2 - 10 && Math.random() > 0.25) setCell(bx + bw - 1 - dx, y, 4);
+      }
+    }
+    // Обломки крыши под наклоном
+    for (let i = 0; i < bw * 0.7; i++) {
+      const rx = bx + i;
+      const ry = (y2 - floorH + 2) + Math.floor(i * 0.18);
+      setCell(rx, ry, 5);
+      if (i % 3 === 0) setCell(rx, ry - 1, 6);
+    }
+  }
+
+  // 3. Режим "Фанерный домик" — лёгкий пустой домик с двускатной крышей
+  if (currentScenario === 2) {
+    const hx = Math.floor(cols * 0.58);
+    const hw = Math.min(48, Math.floor(cols * 0.26));
+    const groundY = baseGroundY;
+    const wallH = 18;
+
+    // Тонкий деревянный пол
+    fillRectCells(hx, groundY - 1, hw, 1, 8);
+
+    // Стены из тонкой фанеры (толщина 1-2 ячейки) и угловые брусья
+    for (let y = groundY - wallH; y < groundY - 1; y++) {
+      setCell(hx, y, 8);
+      setCell(hx + 1, y, 7);
+      setCell(hx + hw - 1, y, 8);
+      setCell(hx + hw - 2, y, 7);
+
+      // Окно посередине (пустое внутри)
+      const mid = hx + Math.floor(hw / 2);
+      if (y < groundY - 6 && y > groundY - 13) {
+        // Пустота окна
+      } else if (y === groundY - 6 || y === groundY - 13) {
+        fillRectCells(mid - 4, y, 8, 1, 8);
+      }
+    }
+
+    // Потолочная балка
+    fillRectCells(hx - 1, groundY - wallH - 1, hw + 2, 1, 8);
+
+    // Двускатная фанерная крыша
+    const half = Math.ceil(hw / 2) + 2;
+    for (let i = 0; i <= half; i++) {
+      const ry = groundY - wallH - 2 - Math.floor(i * 0.65);
+      setCell(hx - 2 + i, ry, 7);
+      setCell(hx - 2 + i, ry + 1, 8);
+      setCell(hx + hw + 1 - i, ry, 7);
+      setCell(hx + hw + 1 - i, ry + 1, 8);
+    }
+  }
+}
+
+// Материальные свойства при разрушении
+const MAT_INFO = {
+  1: { name: 'Дёрн', color: '#3fb950', tough: 2, crumbles: true },
+  2: { name: 'Грунт', color: '#7c5332', tough: 3, crumbles: true },
+  3: { name: 'Камень', color: '#6e7681', tough: 11, crumbles: false },
+  4: { name: 'Кирпич', color: '#b34738', tough: 6, crumbles: true },
+  5: { name: 'Бетон', color: '#8b949e', tough: 8, crumbles: true },
+  6: { name: 'Арматура', color: '#563d2d', tough: 14, crumbles: false },
+  7: { name: 'Фанера', color: '#d2a679', tough: 1, crumbles: true },
+  8: { name: 'Брус', color: '#9e6b3b', tough: 3, crumbles: true }
+};
+
+// Взрыв / ударный кратер: земля и обломки реально разлетаются кусками!
+function craterImpact(worldX, worldY, radiusPx, force) {
+  const gxCenter = Math.floor(worldX / CELL);
+  const gyCenter = Math.floor(worldY / CELL);
+  const rCells = Math.ceil(radiusPx / CELL);
+
+  for (let dy = -rCells; dy <= rCells; dy++) {
+    for (let dx = -rCells; dx <= rCells; dx++) {
+      const dist = Math.hypot(dx, dy);
+      if (dist > rCells) continue;
+
+      const gx = gxCenter + dx;
+      const gy = gyCenter + dy;
+      const mat = getCell(gx, gy);
+      if (mat <= 0) continue;
+
+      // Не трогаем самую нижнюю границу мира
+      if (gy >= rows - 2) continue;
+
+      const falloff = 1 - dist / (rCells + 0.1);
+      const powerHere = force * falloff * (0.75 + Math.random() * 0.5);
+      const tough = MAT_INFO[mat].tough;
+
+      if (powerHere >= tough) {
+        setCell(gx, gy, 0);
+
+        // Превращаем часть выбитых клеток в физические комья земли / осколки
+        if (Math.random() < 0.42 && debris.length < 750) {
+          const ang = Math.atan2(dy - 1.2, dx + (Math.random() - 0.5) * 0.6);
+          const spd = (80 + Math.random() * 260) * (0.4 + falloff);
+          debris.push({
+            x: gx * CELL + CELL * 0.5,
+            y: gy * CELL + CELL * 0.5,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 60,
+            mat: mat,
+            size: (mat === 7 || mat === 1) ? 3 : 4,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 14,
+            settled: false,
+            life: 6 + Math.random() * 4
+          });
+        }
+      }
+    }
+  }
+}
+
+// Осыпание неустойчивого песка/земли/обломков сверху вниз (клеточная физика земли)
+function updateCellularGround() {
+  // Проходим снизу вверх, чтобы земля и обломки осыпались в воронки
+  for (let y = rows - 3; y >= 1; y--) {
+    const leftToRight = (y % 2 === 0);
+    for (let i = 1; i < cols - 1; i++) {
+      const x = leftToRight ? i : (cols - 1 - i);
+      const mat = grid[y * cols + x];
+      if (mat === 0) continue;
+
+      // Камень (3) и арматура (6) держат форму, если есть опора сбоку
+      if (mat === 3 || mat === 6) {
+        const below = grid[(y + 1) * cols + x];
+        if (below === 0) {
+          const leftSupport = grid[y * cols + (x - 1)] !== 0 || grid[(y + 1) * cols + (x - 1)] !== 0;
+          const rightSupport = grid[y * cols + (x + 1)] !== 0 || grid[(y + 1) * cols + (x + 1)] !== 0;
+          if (!leftSupport && !rightSupport) {
+            grid[(y + 1) * cols + x] = mat;
+            grid[y * cols + x] = 0;
+          }
+        }
+        continue;
+      }
+
+      // Земля, дёрн, обломки кирпича/бетона и фанеры осыпаются вниз или по диагонали
+      const below = grid[(y + 1) * cols + x];
+      if (below === 0) {
+        // Для стен/крыши проверяем, есть ли связь со стеной сбоку, чтобы домик не рассыпался сам до выстрела
+        if (mat === 4 || mat === 5 || mat === 7 || mat === 8) {
+          const hasNeighbor =
+            grid[y * cols + (x - 1)] !== 0 ||
+            grid[y * cols + (x + 1)] !== 0;
+          if (hasNeighbor) continue;
+        }
+        grid[(y + 1) * cols + x] = mat;
+        grid[y * cols + x] = 0;
+      } else if (mat === 1 || mat === 2) {
+        // Угол естественного откоса для рыхлой земли
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        if (grid[(y + 1) * cols + (x + dir)] === 0 && grid[y * cols + (x + dir)] === 0) {
+          grid[(y + 1) * cols + (x + dir)] = mat;
+          grid[y * cols + x] = 0;
+        }
+      }
+    }
+  }
+}
+
+function fireShell() {
+  const angleDeg = parseFloat(document.getElementById('angleSlider').value);
+  const speed = parseFloat(document.getElementById('powerSlider').value);
+  const rad = (-angleDeg * Math.PI) / 180;
+
+  const muzzleDist = 28;
+  const sx = cannon.x + Math.cos(rad) * muzzleDist;
+  const sy = cannon.y + Math.sin(rad) * muzzleDist;
+
+  const newShell = {
+    x: sx,
+    y: sy,
+    vx: Math.cos(rad) * speed,
+    vy: Math.sin(rad) * speed,
+    angle: rad,
+    penLeft: shellStats.penetration,
+    blastRadius: shellStats.blastRadius,
+    drag: shellStats.drag,
+    mass: shellStats.mass,
+    trail: [{ x: sx, y: sy }],
+    active: true
+  };
+
+  shells.push(newShell);
+  if (showTrails) {
+    trails.push(newShell.trail);
+    if (trails.length > 8) trails.shift();
+  }
+}
+
+function updatePhysics(dt) {
+  const wind = parseFloat(document.getElementById('windSlider').value) * 6;
+  const gravity = 280;
+
+  // 1. Обновление снарядов (с подшагами, чтобы не пролетали сквозь тонкую фанеру)
+  for (let s of shells) {
+    if (!s.active) continue;
+
+    const steps = 6;
+    const subDt = dt / steps;
+
+    for (let step = 0; step < steps; step++) {
+      // Аэродинамическое сопротивление + ветер
+      const relVx = s.vx - wind;
+      const relVy = s.vy;
+      const vMag = Math.hypot(relVx, relVy);
+      const dragForce = s.drag * vMag * 0.015;
+
+      s.vx -= relVx * dragForce * subDt;
+      s.vy += (gravity - relVy * dragForce) * subDt;
+
+      s.x += s.vx * subDt;
+      s.y += s.vy * subDt;
+      s.angle = Math.atan2(s.vy, s.vx);
+
+      // Проверка выхода за границы
+      if (s.x < 0 || s.x >= W || s.y >= H) {
+        s.active = false;
+        break;
+      }
+
+      // Проверка столкновения с землёй или постройкой
+      const gx = Math.floor(s.x / CELL);
+      const gy = Math.floor(s.y / CELL);
+      const mat = getCell(gx, gy);
+
+      if (mat > 0) {
+        const tough = MAT_INFO[mat].tough;
+        const kineticEnergy = (Math.hypot(s.vx, s.vy) / 140) * (s.mass / 8);
+
+        // Если снаряд пробивает преграду (например, фанерный домик насквозь!)
+        if (s.penLeft > tough && kineticEnergy > tough * 0.45) {
+          s.penLeft -= tough;
+          s.vx *= 0.86;
+          s.vy *= 0.86;
+          // Выбиваем аккуратное входное/выходное отверстие и щепки
+          craterImpact(s.x, s.y, 9, tough + 2);
+        } else {
+          // Финальная остановка или детонация пиро-заряда
+          craterImpact(s.x, s.y, s.blastRadius, 12 + kineticEnergy * 2);
+          s.active = false;
+          break;
+        }
+      }
+    }
+
+    if (s.active) {
+      s.trail.push({ x: s.x, y: s.y });
+    }
+  }
+  shells = shells.filter(s => s.active);
+
+  // 2. Обновление разлетающихся комьев земли и осколков
+  for (let d of debris) {
+    d.vy += gravity * 1.15 * dt;
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    d.rot += d.vrot * dt;
+    d.life -= dt;
+
+    const gx = Math.floor(d.x / CELL);
+    const gy = Math.floor(d.y / CELL);
+
+    if (gx < 1 || gx >= cols - 1 || gy >= rows - 1) {
+      d.life = 0;
+      continue;
+    }
+
+    // Когда комок земли или обломок падает на землю — он снова становится частью ландшафта!
+    if (gy >= 0 && getCell(gx, gy) > 0) {
+      // Ищем свободную клетку чуть выше точки падения
+      for (let up = 1; up <= 4; up++) {
+        if (gy - up >= 0 && getCell(gx, gy - up) === 0) {
+          setCell(gx, gy - up, d.mat);
+          break;
+        }
+      }
+      d.life = 0;
+    }
+  }
+  debris = debris.filter(d => d.life > 0);
+
+  // 3. Осыпание грунта в воронки
+  updateCellularGround();
+}
+
+function renderWorld() {
+  // Небо в зависимости от сценария
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  if (currentScenario === 0) {
+    skyGrad.addColorStop(0, '#162238');
+    skyGrad.addColorStop(1, '#3b526b');
+  } else if (currentScenario === 1) {
+    skyGrad.addColorStop(0, '#1c1f24');
+    skyGrad.addColorStop(1, '#4a4e54');
+  } else {
+    skyGrad.addColorStop(0, '#1b334b');
+    skyGrad.addColorStop(1, '#6ba3be');
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Сетка полигона (дистанционные отметки)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.lineWidth = 1;
+  ctx.font = '10px monospace';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+  for (let mx = 100; mx < W; mx += 100) {
+    ctx.beginPath();
+    ctx.moveTo(mx, 0);
+    ctx.lineTo(mx, H);
+    ctx.stroke();
+    ctx.fillText(`${mx}м`, mx + 3, 14);
+  }
+
+  // Отрисовка всех ячеек земли и построек
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const mat = grid[y * cols + x];
+      if (mat === 0) continue;
+      ctx.fillStyle = MAT_INFO[mat].color;
+      ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+    }
+  }
+
+  // Отрисовка следов траектории
+  if (showTrails) {
+    for (let t of trails) {
+      if (t.length < 2) continue;
+      ctx.strokeStyle = 'rgba(88, 166, 255, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(t[0].x, t[0].y);
+      for (let i = 1; i < t.length; i++) {
+        ctx.lineTo(t[i].x, t[i].y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // Отрисовка летящих осколков и комьев земли
+  for (let d of debris) {
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.rotate(d.rot);
+    ctx.fillStyle = MAT_INFO[d.mat].color;
+    ctx.fillRect(-d.size / 2, -d.size / 2, d.size, d.size);
+    ctx.restore();
+  }
+
+  // Отрисовка испытательного баллистического стенда (пушки без людей)
+  const angleDeg = parseFloat(document.getElementById('angleSlider').value);
+  const rad = (-angleDeg * Math.PI) / 180;
+
+  ctx.save();
+  ctx.translate(cannon.x, cannon.y);
+  // Станина
+  ctx.fillStyle = '#30363d';
+  ctx.fillRect(-14, 0, 28, 10);
+  ctx.fillStyle = '#58a6ff';
+  ctx.beginPath();
+  ctx.arc(0, 0, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ствол
+  ctx.rotate(rad);
+  ctx.fillStyle = '#8b949e';
+  ctx.fillRect(0, -4, 30, 8);
+  ctx.fillStyle = '#f0f6fc';
+  ctx.fillRect(26, -5, 4, 10);
+  ctx.restore();
+
+  // Пунктирный вектор прицеливания
+  ctx.strokeStyle = 'rgba(227, 179, 65, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cannon.x + Math.cos(rad) * 32, cannon.y + Math.sin(rad) * 32);
+  ctx.lineTo(cannon.x + Math.cos(rad) * 95, cannon.y + Math.sin(rad) * 95);
+  ctx.stroke();
+
+  // Отрисовка нарисованного снаряда в полёте
+  for (let s of shells) {
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.angle);
+    const colors = { 1: '#c9d1d9', 2: '#f0883e', 3: '#58a6ff' };
+    for (let sy = 0; sy < S_ROWS; sy++) {
+      for (let sx = 0; sx < S_COLS; sx++) {
+        const m = shellBlueprint[sy][sx];
+        if (m > 0) {
+          ctx.fillStyle = colors[m];
+          ctx.fillRect((sx - S_COLS / 2) * 1.4, (sy - S_ROWS / 2) * 1.4, 1.5, 1.5);
+        }
+      }
+    }
+    ctx.restore();
+  }
+}
+
+// Слайдеры и управление
+const angleSlider = document.getElementById('angleSlider');
+const powerSlider = document.getElementById('powerSlider');
+const windSlider = document.getElementById('windSlider');
+
+angleSlider.addEventListener('input', () => {
+  document.getElementById('angleVal').textContent = angleSlider.value + '°';
+});
+powerSlider.addEventListener('input', () => {
+  document.getElementById('powerVal').textContent = powerSlider.value + ' м/с';
+});
+windSlider.addEventListener('input', () => {
+  document.getElementById('windVal').textContent = windSlider.value + ' м/с';
+});
+
+function toggleTrace() {
+  showTrails = !showTrails;
+  const btn = document.getElementById('traceBtn');
+  btn.textContent = showTrails ? 'След: ВКЛ' : 'След: ВЫКЛ';
+  btn.classList.toggle('active', showTrails);
+}
+
+// Наведение мышью по полигону
+canvas.addEventListener('mousedown', e => {
+  if (document.getElementById('designerModal').classList.contains('open')) return;
+  isAiming = true;
+  aimAt(e);
+});
+canvas.addEventListener('mousemove', e => {
+  if (isAiming) aimAt(e);
+});
+window.addEventListener('mouseup', () => {
+  if (isAiming) {
+    isAiming = false;
+    fireShell();
+  }
+});
+
+function aimAt(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const deg = Math.round((-Math.atan2(my - cannon.y, mx - cannon.x) * 180) / Math.PI);
+  const clamped = Math.max(-15, Math.min(80, deg));
+  angleSlider.value = clamped;
+  document.getElementById('angleVal').textContent = clamped + '°';
+}
+
+window.addEventListener('keydown', e => {
+  if (document.getElementById('designerModal').classList.contains('open')) return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    fireShell();
+  } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+    angleSlider.value = Math.min(80, parseInt(angleSlider.value) + 2);
+    document.getElementById('angleVal').textContent = angleSlider.value + '°';
+  } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+    angleSlider.value = Math.max(-15, parseInt(angleSlider.value) - 2);
+    document.getElementById('angleVal').textContent = angleSlider.value + '°';
+  }
+});
+
+window.addEventListener('resize', resizeWorld);
+
+// Старт
+loadPreset('needle');
+resizeWorld();
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastTime) / 1000);
+  lastTime = now;
+
+  updatePhysics(dt);
+  renderWorld();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

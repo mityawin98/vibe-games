@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>The Long Rust Drive 3D — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #1a120b;
+    color: #f3e5d8;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+  .top-bar {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 50;
+    pointer-events: none;
+  }
+  .back-btn {
+    pointer-events: auto;
+    background: rgba(20, 14, 10, 0.85);
+    color: #ffcc70;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 2px solid #8c5828;
+    font-weight: bold;
+    font-size: 14px;
+    transition: 0.2s;
+  }
+  .back-btn:hover { background: #3b2614; border-color: #ffcc70; }
+  .hud-stats {
+    pointer-events: auto;
+    display: flex;
+    gap: 10px;
+    background: rgba(20, 14, 10, 0.82);
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 2px solid #5c3a1d;
+    font-size: 13px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .stat-item { display: flex; flex-direction: column; align-items: center; min-width: 68px; }
+  .stat-label { font-size: 10px; color: #b89f8d; text-transform: uppercase; }
+  .stat-val { font-weight: bold; font-size: 14px; }
+  .bar-bg { width: 64px; height: 6px; background: #2c1e14; border-radius: 3px; margin-top: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; transition: width 0.15s; }
+
+  .controls-hint {
+    position: fixed;
+    bottom: 12px;
+    left: 12px;
+    background: rgba(20, 14, 10, 0.78);
+    border: 1px solid #5c3a1d;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #d6c3b3;
+    z-index: 40;
+    line-height: 1.45;
+  }
+  .key {
+    display: inline-block;
+    background: #3b2818;
+    border: 1px solid #8c5828;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: bold;
+    color: #ffcc70;
+    font-size: 11px;
+  }
+
+  .action-prompt {
+    position: fixed;
+    top: 56%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 10, 6, 0.9);
+    border: 2px solid #ff9f1c;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 15px;
+    z-index: 45;
+    display: none;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+  }
+
+  /* Окно капота / ремонта */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 7, 4, 0.84);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 15px;
+  }
+  .hood-panel {
+    background: #231810;
+    border: 3px solid #9c622b;
+    border-radius: 14px;
+    max-width: 560px;
+    width: 100%;
+    padding: 18px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.85);
+  }
+  .hood-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #4a321d;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .hood-title { font-size: 18px; font-weight: bold; color: #ffcc70; }
+  .close-btn {
+    background: #7a261d;
+    color: #fff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .inventory-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #170f0a;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    border: 1px solid #3d2817;
+  }
+  .inv-badge {
+    background: #2e1f14;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid #6b4423;
+  }
+  .parts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .part-card {
+    background: #1b120c;
+    border: 1px solid #4f351e;
+    border-radius: 10px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .part-name { font-weight: bold; font-size: 14px; color: #f5dec9; }
+  .part-desc { font-size: 11px; color: #a8907c; }
+  .part-btn {
+    background: #c7721e;
+    color: #fff;
+    border: none;
+    padding: 7px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 12px;
+    transition: 0.15s;
+  }
+  .part-btn:hover:not(:disabled) { background: #e38629; }
+  .part-btn:disabled { background: #3b2d22; color: #756456; cursor: not-allowed; }
+
+  .toast {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(180, 45, 25, 0.92);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 13px;
+    z-index: 60;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+  }
+
+  .mobile-controls {
+    position: fixed;
+    bottom: 12px;
+    right: 12px;
+    display: none;
+    gap: 8px;
+    z-index: 45;
+  }
+  .m-btn {
+    width: 52px;
+    height: 52px;
+    background: rgba(35, 24, 16, 0.85);
+    border: 2px solid #8c5828;
+    border-radius: 12px;
+    color: #ffcc70;
+    font-weight: bold;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  @media (max-width: 768px) {
+    .mobile-controls { display: flex; }
+    .controls-hint { display: none; }
+    .parts-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div class="hud-stats">
+    <div class="stat-item">
+      <span class="stat-label">Машина</span>
+      <span class="stat-val" id="carName">Ржавый ВАЗ-2101</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Пробег</span>
+      <span class="stat-val" id="distVal">0.0 км</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Бензин</span>
+      <span class="stat-val" id="fuelText">65%</span>
+      <div class="bar-bg"><div class="bar-fill" id="fuelBar" style="width:65%;background:#f4a261;"></div></div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Масло</span>
+      <span class="stat-val" id="oilText">55%</span>
+      <div class="bar-bg"><div class="bar-fill" id="oilBar" style="width:55%;background:#e9c46a;"></div></div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Тосол (Вода)</span>
+      <span class="stat-val" id="coolantText">50%</span>
+      <div class="bar-bg"><div class="bar-fill" id="coolantBar" style="width:50%;background:#4cc9f0;"></div></div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Двигатель</span>
+      <span class="stat-val" id="engineText">70%</span>
+      <div class="bar-bg"><div class="bar-fill" id="engineBar" style="width:70%;background:#52b788;"></div></div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Кузов</span>
+      <span class="stat-val" id="bodyText">80%</span>
+      <div class="bar-bg"><div class="bar-fill" id="bodyBar" style="width:80%;background:#adb5bd;"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox">Удар! Потёк радиатор!</div>
+<div class="action-prompt" id="promptBox">Нажми [E] чтобы подобрать канистру</div>
+
+<div class="controls-hint">
+  <div><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> — Езда / Ходьба пешком</div>
+  <div><span class="key">F</span> — Выйти из машины / Сесть в машину</div>
+  <div><span class="key">R</span> — Открыть капот (Ремонт и заливка)</div>
+  <div><span class="key">E</span> — Подобрать лут у заброшек / Взять новую тачку</div>
+</div>
+
+<div class="mobile-controls">
+  <button class="m-btn" id="mLeft">◀</button>
+  <button class="m-btn" id="mRight">▶</button>
+  <button class="m-btn" id="mGas">▲</button>
+  <button class="m-btn" id="mBrake">▼</button>
+  <button class="m-btn" id="mHood">🔧</button>
+  <button class="m-btn" id="mExit">🚪</button>
+  <button class="m-btn" id="mAct">E</button>
+</div>
+
+<!-- Модальное окно ремонта под капотом -->
+<div class="modal-overlay" id="hoodModal">
+  <div class="hood-panel">
+    <div class="hood-header">
+      <div class="hood-title" id="hoodCarTitle">🔧 Под капотом: Ржавый ВАЗ-2101</div>
+      <button class="close-btn" id="closeHoodBtn">Закрыть [R]</button>
+    </div>
+    <div class="inventory-row">
+      <div class="inv-badge">⛽ Бензин: <b id="invFuel">1</b> канистр</div>
+      <div class="inv-badge">🛢️ Масло: <b id="invOil">1</b> бан.</div>
+      <div class="inv-badge">💧 Вода: <b id="invWater">1</b> бут.</div>
+      <div class="inv-badge">🔩 Запчасти: <b id="invParts">2</b> шт.</div>
+      <div class="inv-badge">🔨 Молоток: <b id="invHammer">Есть</b></div>
+    </div>
+    <div class="parts-grid">
+      <div class="part-card">
+        <div>
+          <div class="part-name">⛽ Топливный бак (<span id="mFuelVal">65%</span>)</div>
+          <div class="part-desc">Без бензина машина встанет посреди пустыни.</div>
+        </div>
+        <button class="part-btn" id="btnFillFuel">Залить бензин (+45%)</button>
+      </div>
+      <div class="part-card">
+        <div>
+          <div class="part-name">🛢️ Картер масла (<span id="mOilVal">55%</span>)</div>
+          <div class="part-desc">При ударах поддон пробивается и масло вытекает!</div>
+        </div>
+        <button class="part-btn" id="btnFillOil">Залить масло (+50%)</button>
+      </div>
+      <div class="part-card">
+        <div>
+          <div class="part-name">💧 Радиатор (<span id="mCoolVal">50%</span>)</div>
+          <div class="part-desc">Если вода вытечет — мотор закипит и заклинит.</div>
+        </div>
+        <button class="part-btn" id="btnFillWater">Залить воду (+55%)</button>
+      </div>
+      <div class="part-card">
+        <div>
+          <div class="part-name">⚙️ Двигатель (<span id="mEngVal">70%</span>)</div>
+          <div class="part-desc">Чинится запчастями. Если 0% — мотор мёртв!</div>
+        </div>
+        <button class="part-btn" id="btnFixEngine">Починить мотор (+35%)</button>
+      </div>
+      <div class="part-card" style="grid-column: 1 / -1;">
+        <div>
+          <div class="part-name">🔨 Рихтовка кузова и радиатора (<span id="mBodyVal">80%</span>)</div>
+          <div class="part-desc">Выстукивает вмятины после аварий и заделывает течи жидкостей!</div>
+        </div>
+        <button class="part-btn" id="btnFixBody">Выпрямить кузов и залатать течи (+25%)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+// Аудио синтезатор (мотор, удары, ремонт, заливка)
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+}
+function playSound(type) {
+  initAudio();
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  if (type === 'crash') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(130, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+    osc.start(now); osc.stop(now + 0.35);
+  } else if (type === 'pour') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.linearRampToValueAtTime(640, now + 0.25);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+    osc.start(now); osc.stop(now + 0.25);
+  } else if (type === 'wrench') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.setValueAtTime(780, now + 0.08);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+    osc.start(now); osc.stop(now + 0.18);
+  } else if (type === 'pickup') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(440, now);
+    osc.frequency.setValueAtTime(660, now + 0.07);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+    osc.start(now); osc.stop(now + 0.15);
+  }
+}
+
+// Состояние игрока и машины
+const CAR_MODELS = [
+  { name: 'Ржавый ВАЗ-2101', color: '#b54434', roof: '#d66853', maxSpeed: 38, accel: 16, tank: 100 },
+  { name: 'Старая Волга 24', color: '#3b4252', roof: '#5e687e', maxSpeed: 44, accel: 15, tank: 120 },
+  { name: 'Ржавый Пикап 1978', color: '#4a6b48', roof: '#6f946c', maxSpeed: 42, accel: 19, tank: 130 },
+  { name: 'Москвич-412 Пустынный', color: '#c98a36', roof: '#e3aa59', maxSpeed: 40, accel: 17, tank: 105 },
+  { name: 'УАЗ Буханка', color: '#566347', roof: '#788766', maxSpeed: 36, accel: 18, tank: 140 }
+];
+
+let car = {
+  ...CAR_MODELS[0],
+  x: 0,       // поперечное смещение от центра дороги (-18 .. +18)
+  z: 0,       // пройденная дистанция (метры)
+  angle: 0,   // угол поворота
+  speed: 0,
+  fuel: 65,
+  oil: 55,
+  coolant: 50,
+  engine: 75,
+  body: 80,
+  oilLeak: false,
+  coolantLeak: false,
+  dents: []   // визуальные вмятины на кузове
+};
+
+let player = {
+  inCar: true,
+  x: 0,
+  z: 0,
+  angle: 0
+};
+
+let inventory = {
+  fuel: 1,
+  oil: 1,
+  water: 1,
+  parts: 2
+};
+
+// Генерация мира (камни, кактусы, заброшки, лут, брошенные машины)
+let obstacles = [];
+let lootItems = [];
+let abandonedCars = [];
+let buildings = [];
+let generatedUntilZ = 0;
+
+function spawnChunk(fromZ, toZ) {
+  for (let z = fromZ; z < toZ; z += 45) {
+    if (z < 60) continue;
+
+    // Камни и кактусы на дороге и обочине
+    if (Math.random() < 0.75) {
+      const isRock = Math.random() < 0.55;
+      const laneX = (Math.random() - 0.5) * 32;
+      obstacles.push({
+        x: laneX,
+        z: z + Math.random() * 20,
+        type: isRock ? 'rock' : 'cactus',
+        radius: isRock ? (1.1 + Math.random() * 0.9) : 0.8,
+        hit: false
+      });
+    }
+
+    // Заброшенная заправка или гараж каждые ~250м
+    if (Math.floor(z / 240) > Math.floor((z - 45) / 240)) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const bx = side * 15.5;
+      buildings.push({ x: bx, z: z, type: Math.random() < 0.5 ? 'garage' : 'hut' });
+
+      // Спавним 2-3 предмета лута рядом с заброшкой
+      const types = ['fuel', 'oil', 'water', 'parts'];
+      for (let i = 0; i < 3; i++) {
+        const t = types[Math.floor(Math.random() * types.length)];
+        lootItems.push({
+          x: bx + (Math.random() - 0.5) * 6,
+          z: z + (Math.random() - 0.5) * 8,
+          type: t,
+          taken: false
+        });
+      }
+    }
+
+    // Брошенная машина у обочины каждые ~450м (можно пересесть, если своя сломана!)
+    if (Math.floor(z / 440) > Math.floor((z - 45) / 440)) {
+      const model = CAR_MODELS[Math.floor(Math.random() * CAR_MODELS.length)];
+      const side = Math.random() < 0.5 ? -1 : 1;
+      abandonedCars.push({
+        ...model,
+        x: side * 11.5,
+        z: z + 15,
+        fuel: 25 + Math.floor(Math.random() * 45),
+        oil: 30 + Math.floor(Math.random() * 45),
+        coolant: 30 + Math.floor(Math.random() * 45),
+        engine: 45 + Math.floor(Math.random() * 45),
+        body: 50 + Math.floor(Math.random() * 40),
+        oilLeak: false,
+        coolantLeak: false,
+        dents: []
+      });
+    }
+  }
+}
+
+spawnChunk(0, 900);
+generatedUntilZ = 900;
+
+// Управление
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyR') toggleHood();
+  if (e.code === 'KeyF') toggleExitCar();
+  if (e.code === 'KeyE') handleInteract();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// Мобильные кнопки
+function bindHold(id, code) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => { e.preventDefault(); keys[code] = true; });
+  el.addEventListener('touchend', e => { e.preventDefault(); keys[code] = false; });
+}
+bindHold('mLeft', 'KeyA');
+bindHold('mRight', 'KeyD');
+bindHold('mGas', 'KeyW');
+bindHold('mBrake', 'KeyS');
+document.getElementById('mHood').addEventListener('click', toggleHood);
+document.getElementById('mExit').addEventListener('click', toggleExitCar);
+document.getElementById('mAct').addEventListener('click', handleInteract);
+
+let toastTimer = null;
+function showToast(msg, color = 'rgba(180, 45, 25, 0.94)') {
+  const box = document.getElementById('toastBox');
+  box.textContent = msg;
+  box.style.background = color;
+  box.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { box.style.opacity = '0'; }, 2800);
+}
+
+let hoodOpen = false;
+function toggleHood() {
+  if (Math.abs(car.speed) > 2 && player.inCar) {
+    showToast('Сначала останови машину, чтобы открыть капот!');
+    return;
+  }
+  hoodOpen = !hoodOpen;
+  document.getElementById('hoodModal').style.display = hoodOpen ? 'flex' : 'none';
+  if (hoodOpen) updateHoodUI();
+}
+document.getElementById('closeHoodBtn').addEventListener('click', toggleHood);
+
+function toggleExitCar() {
+  if (hoodOpen) return;
+  if (player.inCar) {
+    if (Math.abs(car.speed) > 4) {
+      showToast('Сбавь скорость перед выходом из машины!');
+      return;
+    }
+    player.inCar = false;
+    player.x = car.x - 2.4;
+    player.z = car.z;
+    player.angle = 0;
+    showToast('Ты вышел из машины. Ищи лут или другую тачку!', 'rgba(40, 110, 65, 0.92)');
+  } else {
+    const dist = Math.hypot(player.x - car.x, player.z - car.z);
+    if (dist < 4.5) {
+      player.inCar = true;
+      showToast('Ты сел за руль: ' + car.name, 'rgba(40, 110, 65, 0.92)');
+    } else {
+      showToast('Подойди ближе к своей машине!');
+    }
+  }
+}
+
+let nearbyLoot = null;
+let nearbyCar = null;
+
+function handleInteract() {
+  if (hoodOpen) return;
+  if (nearbyLoot && !nearbyLoot.taken) {
+    nearbyLoot.taken = true;
+    playSound('pickup');
+    if (nearbyLoot.type === 'fuel') { inventory.fuel++; showToast('+1 Канистра бензина!', 'rgba(45,130,70,0.92)'); }
+    if (nearbyLoot.type === 'oil') { inventory.oil++; showToast('+1 Банка моторного масла!', 'rgba(45,130,70,0.92)'); }
+    if (nearbyLoot.type === 'water') { inventory.water++; showToast('+1 Бутылка воды для радиатора!', 'rgba(45,130,70,0.92)'); }
+    if (nearbyLoot.type === 'parts') { inventory.parts++; showToast('+1 Ящик запчастей!', 'rgba(45,130,70,0.92)'); }
+  } else if (nearbyCar && !player.inCar) {
+    // Пересаживаемся в найденную машину!
+    const oldCar = { ...car, dents: [...car.dents] };
+    car = { ...nearbyCar, speed: 0, angle: 0 };
+    const idx = abandonedCars.indexOf(nearbyCar);
+    if (idx !== -1) abandonedCars[idx] = oldCar;
+    player.inCar = true;
+    playSound('wrench');
+    showToast('Ты пересел в новую тачку: ' + car.name + '!', 'rgba(35,120,160,0.94)');
+  }
+}
+
+// Кнопки ремонта под капотом
+function updateHoodUI() {
+  document.getElementById('hoodCarTitle').textContent = '🔧 Под капотом: ' + car.name;
+  document.getElementById('invFuel').textContent = inventory.fuel;
+  document.getElementById('invOil').textContent = inventory.oil;
+  document.getElementById('invWater').textContent = inventory.water;
+  document.getElementById('invParts').textContent = inventory.parts;
+
+  document.getElementById('mFuelVal').textContent = Math.round(car.fuel) + '%';
+  document.getElementById('mOilVal').textContent = Math.round(car.oil) + '%' + (car.oilLeak ? ' (ТЕЧЬ!)' : '');
+  document.getElementById('mCoolVal').textContent = Math.round(car.coolant) + '%' + (car.coolantLeak ? ' (ТЕЧЬ!)' : '');
+  document.getElementById('mEngVal').textContent = Math.round(car.engine) + '%';
+  document.getElementById('mBodyVal').textContent = Math.round(car.body) + '%';
+
+  document.getElementById('btnFillFuel').disabled = inventory.fuel <= 0 || car.fuel >= 99;
+  document.getElementById('btnFillOil').disabled = inventory.oil <= 0 || car.oil >= 99;
+  document.getElementById('btnFillWater').disabled = inventory.water <= 0 || car.coolant >= 99;
+  document.getElementById('btnFixEngine').disabled = inventory.parts <= 0 || car.engine >= 99;
+  document.getElementById('btnFixBody').disabled = car.body >= 99 && !car.oilLeak && !car.coolantLeak;
+}
+
+document.getElementById('btnFillFuel').addEventListener('click', () => {
+  if (inventory.fuel > 0) {
+    inventory.fuel--;
+    car.fuel = Math.min(100, car.fuel + 45);
+    playSound('pour');
+    updateHoodUI();
+  }
+});
+document.getElementById('btnFillOil').addEventListener('click', () => {
+  if (inventory.oil > 0) {
+    inventory.oil--;
+    car.oil = Math.min(100, car.oil + 50);
+    playSound('pour');
+    updateHoodUI();
+  }
+});
+document.getElementById('btnFillWater').addEventListener('click', () => {
+  if (inventory.water > 0) {
+    inventory.water--;
+    car.coolant = Math.min(100, car.coolant + 55);
+    playSound('pour');
+    updateHoodUI();
+  }
+});
+document.getElementById('btnFixEngine').addEventListener('click', () => {
+  if (inventory.parts > 0) {
+    inventory.parts--;
+    car.engine = Math.min(100, car.engine + 35);
+    playSound('wrench');
+    updateHoodUI();
+  }
+});
+document.getElementById('btnFixBody').addEventListener('click', () => {
+  car.body = Math.min(100, car.body + 25);
+  car.oilLeak = false;
+  car.coolantLeak = false;
+  if (car.dents.length > 0) car.dents.pop();
+  playSound('wrench');
+  showToast('Кузов выпрямлен молотком, течи залатаны!', 'rgba(45,130,70,0.92)');
+  updateHoodUI();
+});
+
+// Обработка столкновений и вмятин
+function applyCrashDamage(impactSpeed) {
+  playSound('crash');
+  const dmg = Math.min(45, Math.max(8, impactSpeed * 0.95));
+  car.body = Math.max(0, car.body - dmg);
+  car.engine = Math.max(0, car.engine - dmg * 0.75);
+
+  // Добавляем визуальную вмятину на крышку багажника/бампер
+  car.dents.push({
+    dx: (Math.random() - 0.5) * 0.7,
+    dy: (Math.random() - 0.5) * 0.5,
+    size: 8 + Math.random() * 14
+  });
+
+  // Случайная поломка при ударе!
+  const roll = Math.random();
+  if (roll < 0.38) {
+    car.coolantLeak = true;
+    car.coolant = Math.max(0, car.coolant - 15);
+    showToast('💥 ВМЯТИНА! Пробит радиатор — вытекает вода! Жми [R]!');
+  } else if (roll < 0.72) {
+    car.oilLeak = true;
+    car.oil = Math.max(0, car.oil - 15);
+    showToast('💥 УДАР! Пробит поддон — вытекает масло! Жми [R]!');
+  } else {
+    car.engine = Math.max(0, car.engine - 14);
+    showToast('💥 СИЛЬНЫЙ УДАР! Повреждён блок двигателя!');
+  }
+}
+
+// 3D проекция перспективы (псевдо-3D дорога + объекты)
+const FOV = 340;
+const CAM_HEIGHT = 2.6;
+
+function project(worldX, worldY, worldZ, camX, camZ) {
+  const dz = worldZ - camZ;
+  if (dz <= 0.4) return null;
+  const scale = FOV / dz;
+  const screenX = W / 2 + (worldX - camX) * scale;
+  const screenY = H * 0.44 + (CAM_HEIGHT - worldY) * scale;
+  return { x: screenX, y: screenY, scale, dz };
+}
+
+let lastTime = performance.now();
+let screenShake = 0;
+
+function update(dt) {
+  if (hoodOpen) return;
+
+  // Генерация новых чанков впереди
+  const activeZ = player.inCar ? car.z : player.z;
+  if (activeZ + 750 > generatedUntilZ) {
+    spawnChunk(generatedUntilZ, generatedUntilZ + 600);
+    generatedUntilZ += 600;
+  }
+
+  if (player.inCar) {
+    const canDrive = car.fuel > 0 && car.engine > 5;
+    const effectiveMaxSpeed = car.maxSpeed * (0.35 + 0.65 * (car.engine / 100));
+
+    if (canDrive) {
+      if (keys['KeyW'] || keys['ArrowUp']) {
+        car.speed += car.accel * dt;
+      } else if (keys['KeyS'] || keys['ArrowDown']) {
+        car.speed -= car.accel * 1.4 * dt;
+      } else {
+        car.speed *= Math.pow(0.45, dt);
+      }
+    } else {
+      car.speed *= Math.pow(0.3, dt);
+      if ((keys['KeyW'] || keys['ArrowUp']) && Math.random() < 0.04) {
+        if (car.fuel <= 0) showToast('Бензобак пуст! Открой капот [R] или выйди [F] искать канистру!');
+        else showToast('Двигатель заклинил! Чини под капотом [R] или ищи новую машину [F]!');
+      }
+    }
+
+    car.speed = Math.max(-10, Math.min(effectiveMaxSpeed, car.speed));
+
+    // Руление
+    const steerFactor = Math.min(1, Math.abs(car.speed) / 8);
+    if (keys['KeyA'] || keys['ArrowLeft']) car.angle -= 1.65 * steerFactor * dt;
+    if (keys['KeyD'] || keys['ArrowRight']) car.angle += 1.65 * steerFactor * dt;
+    car.angle *= Math.pow(0.08, dt);
+
+    car.x += Math.sin(car.angle) * car.speed * dt * 1.4;
+    car.z += Math.cos(car.angle) * car.speed * dt;
+    car.x = Math.max(-22, Math.min(22, car.x));
+
+    // Расход жидкостей при езде
+    if (Math.abs(car.speed) > 0.5) {
+      const distStep = Math.abs(car.speed) * dt;
+      car.fuel = Math.max(0, car.fuel - distStep * 0.045);
+      car.oil = Math.max(0, car.oil - distStep * (car.oilLeak ? 0.16 : 0.02));
+      car.coolant = Math.max(0, car.coolant - distStep * (car.coolantLeak ? 0.18 : 0.025));
+
+      // Перегрев без масла или воды ломает двигатель!
+      if (car.oil <= 2 || car.coolant <= 2) {
+        car.engine = Math.max(0, car.engine - dt * 4.5);
+        if (Math.random() < 0.03) {
+          showToast('🔥 ПЕРЕГРЕВ! Нет масла или тосола — двигатель разрушается!');
+        }
+      }
+    }
+
+    // Проверка столкновений с камнями и кактусами
+    for (const obs of obstacles) {
+      if (obs.hit) continue;
+      if (Math.abs(obs.z - car.z) < 2.1 && Math.abs(obs.x - car.x) < (obs.radius + 1.15)) {
+        obs.hit = true;
+        if (Math.abs(car.speed) > 6) {
+          applyCrashDamage(Math.abs(car.speed));
+          screenShake = 0.35;
+          car.speed *= 0.35;
+        } else {
+          car.speed = -2;
+        }
+      }
+    }
+
+    player.x = car.x;
+    player.z = car.z;
+  } else {
+    // Ходьба пешком вокруг машины и заброшек
+    const walkSpeed = 9.5;
+    if (keys['KeyW'] || keys['ArrowUp']) player.z += walkSpeed * dt;
+    if (keys['KeyS'] || keys['ArrowDown']) player.z -= walkSpeed * dt;
+    if (keys['KeyA'] || keys['ArrowLeft']) player.x -= walkSpeed * dt;
+    if (keys['KeyD'] || keys['ArrowRight']) player.x += walkSpeed * dt;
+    player.x = Math.max(-23, Math.min(23, player.x));
+  }
+
+  // Поиск ближайшего лута или брошенной машины для подсказки [E]
+  nearbyLoot = null;
+  for (const item of lootItems) {
+    if (!item.taken && Math.hypot(item.x - player.x, item.z - player.z) < 3.4) {
+      nearbyLoot = item;
+      break;
+    }
+  }
+  nearbyCar = null;
+  if (!player.inCar) {
+    for (const ac of abandonedCars) {
+      if (Math.hypot(ac.x - player.x, ac.z - player.z) < 4.5) {
+        nearbyCar = ac;
+        break;
+      }
+    }
+  }
+
+  const promptBox = document.getElementById('promptBox');
+  if (nearbyLoot) {
+    const names = { fuel: 'канистру бензина', oil: 'банку масла', water: 'бутылку воды', parts: 'ящик запчастей' };
+    promptBox.textContent = `Нажми [E], чтобы подобрать ${names[nearbyLoot.type]}`;
+    promptBox.style.display = 'block';
+  } else if (nearbyCar) {
+    promptBox.textContent = `Нажми [E], чтобы пересесть в «${nearbyCar.name}» (Двиг: ${Math.round(nearbyCar.engine)}%)`;
+    promptBox.style.display = 'block';
+  } else {
+    promptBox.style.display = 'none';
+  }
+
+  if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+
+  // Обновление HUD
+  document.getElementById('carName').textContent = car.name;
+  document.getElementById('distVal').textContent = (car.z / 100).toFixed(1) + ' км';
+  document.getElementById('fuelText').textContent = Math.round(car.fuel) + '%';
+  document.getElementById('fuelBar').style.width = car.fuel + '%';
+  document.getElementById('oilText').textContent = Math.round(car.oil) + '%';
+  document.getElementById('oilBar').style.width = car.oil + '%';
+  document.getElementById('coolantText').textContent = Math.round(car.coolant) + '%';
+  document.getElementById('coolantBar').style.width = car.coolant + '%';
+  document.getElementById('engineText').textContent = Math.round(car.engine) + '%';
+  document.getElementById('engineBar').style.width = car.engine + '%';
+  document.getElementById('bodyText').textContent = Math.round(car.body) + '%';
+  document.getElementById('bodyBar').style.width = car.body + '%';
+}
+
+function draw() {
+  ctx.save();
+  if (screenShake > 0) {
+    ctx.translate((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+  }
+
+  const horizonY = H * 0.44;
+
+  // Небо пустыни (градиент заката)
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+  skyGrad.addColorStop(0, '#3a5a78');
+  skyGrad.addColorStop(0.65, '#d98a4e');
+  skyGrad.addColorStop(1, '#f4c07a');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, horizonY);
+
+  // Солнце и дальние горы
+  ctx.fillStyle = '#fff3b0';
+  ctx.beginPath();
+  ctx.arc(W * 0.72, horizonY - 55, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#9c6644';
+  ctx.beginPath();
+  ctx.moveTo(0, horizonY);
+  for (let x = 0; x <= W; x += 90) {
+    const mh = 18 + Math.sin(x * 0.008) * 14 + Math.cos(x * 0.02) * 8;
+    ctx.lineTo(x, horizonY - mh);
+  }
+  ctx.lineTo(W, horizonY);
+  ctx.fill();
+
+  // Песок пустыни
+  const sandGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+  sandGrad.addColorStop(0, '#c98d4b');
+  sandGrad.addColorStop(1, '#8c5323');
+  ctx.fillStyle = sandGrad;
+  ctx.fillRect(0, horizonY, W, H - horizonY);
+
+  const camX = player.x;
+  const camZ = player.z - 6.5;
+
+  // 3D полотно дороги сегментами
+  const stepZ = 4;
+  const startSeg = Math.floor(camZ / stepZ) * stepZ;
+  for (let z = startSeg + 260; z >= startSeg + stepZ; z -= stepZ) {
+    const p1 = project(-7.5, 0, z, camX, camZ);
+    const p2 = project(7.5, 0, z, camX, camZ);
+    const p3 = project(7.5, 0, z + stepZ, camX, camZ);
+    const p4 = project(-7.5, 0, z + stepZ, camX, camZ);
+    if (!p1 || !p4) continue;
+
+    const stripe = Math.floor(z / stepZ) % 2 === 0;
+    ctx.fillStyle = stripe ? '#3d3835' : '#46403d';
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.lineTo(p3.x, p3.y);
+    ctx.lineTo(p4.x, p4.y);
+    ctx.fill();
+
+    // Прерывистая разметка по центру
+    if (Math.floor(z / stepZ) % 4 === 0) {
+      const m1 = project(-0.25, 0, z, camX, camZ);
+      const m2 = project(0.25, 0, z, camX, camZ);
+      const m3 = project(0.25, 0, z + stepZ * 0.6, camX, camZ);
+      const m4 = project(-0.25, 0, z + stepZ * 0.6, camX, camZ);
+      if (m1 && m4) {
+        ctx.fillStyle = '#e0c070';
+        ctx.beginPath();
+        ctx.moveTo(m1.x, m1.y);
+        ctx.lineTo(m2.x, m2.y);
+        ctx.lineTo(m3.x, m3.y);
+        ctx.lineTo(m4.x, m4.y);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Собираем все 3D объекты для сортировки по глубине (от дальних к ближним)
+  let renderList = [];
+
+  for (const b of buildings) {
+    if (b.z > camZ && b.z < camZ + 260) renderList.push({ kind: 'building', z: b.z, data: b });
+  }
+  for (const obs of obstacles) {
+    if (!obs.hit && obs.z > camZ && obs.z < camZ + 260) renderList.push({ kind: 'obs', z: obs.z, data: obs });
+  }
+  for (const item of lootItems) {
+    if (!item.taken && item.z > camZ && item.z < camZ + 260) renderList.push({ kind: 'loot', z: item.z, data: item });
+  }
+  for (const ac of abandonedCars) {
+    if (ac.z > camZ && ac.z < camZ + 260) renderList.push({ kind: 'car', z: ac.z, data: ac, isPlayerCar: false });
+  }
+  if (car.z > camZ && car.z < camZ + 260) {
+    renderList.push({ kind: 'car', z: car.z, data: car, isPlayerCar: true });
+  }
+  if (!player.inCar) {
+    renderList.push({ kind: 'human', z: player.z, data: player });
+  }
+
+  renderList.sort((a, b) => b.z - a.z);
+
+  for (const obj of renderList) {
+    if (obj.kind === 'building') {
+      const b = obj.data;
+      const p = project(b.x, 0, b.z, camX, camZ);
+      if (!p) continue;
+      const bw = 6.5 * p.scale;
+      const bh = 4.2 * p.scale;
+      ctx.fillStyle = '#5e4b3c';
+      ctx.fillRect(p.x - bw / 2, p.y - bh, bw, bh);
+      ctx.fillStyle = '#382a20';
+      ctx.fillRect(p.x - bw * 0.22, p.y - bh * 0.55, bw * 0.44, bh * 0.55);
+      ctx.fillStyle = '#8c2f23';
+      ctx.fillRect(p.x - bw * 0.55, p.y - bh - bh * 0.14, bw * 1.1, bh * 0.14);
+    } else if (obj.kind === 'obs') {
+      const o = obj.data;
+      const p = project(o.x, 0, o.z, camX, camZ);
+      if (!p) continue;
+      if (o.type === 'rock') {
+        const r = o.radius * p.scale;
+        ctx.fillStyle = '#6c635c';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y - r * 0.45, r, r * 0.65, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const cw = 0.55 * p.scale;
+        const ch = 2.4 * p.scale;
+        ctx.fillStyle = '#2d6a4f';
+        ctx.fillRect(p.x - cw / 2, p.y - ch, cw, ch);
+        ctx.fillRect(p.x - cw * 1.4, p.y - ch * 0.65, cw * 2.8, cw * 0.7);
+      }
+    } else if (obj.kind === 'loot') {
+      const it = obj.data;
+      const p = project(it.x, 0, it.z, camX, camZ);
+      if (!p) continue;
+      const s = 0.75 * p.scale;
+      const colors = { fuel: '#e63946', oil: '#ffb703', water: '#00b4d8', parts: '#8d99ae' };
+      ctx.fillStyle = colors[it.type];
+      ctx.fillRect(p.x - s / 2, p.y - s * 1.2, s, s * 1.2);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(p.x - s / 2, p.y - s * 1.2, s, s * 1.2);
+    } else if (obj.kind === 'human') {
+      const p = project(obj.data.x, 0, obj.data.z, camX, camZ);
+      if (!p) continue;
+      const hw = 0.6 * p.scale;
+      const hh = 1.75 * p.scale;
+      ctx.fillStyle = '#3a86ff';
+      ctx.fillRect(p.x - hw / 2, p.y - hh * 0.65, hw, hh * 0.65);
+      ctx.fillStyle = '#ffcdb2';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - hh * 0.8, hw * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (obj.kind === 'car') {
+      drawCar3D(obj.data, camX, camZ);
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawCar3D(c, camX, camZ) {
+  const p = project(c.x, 0, c.z, camX, camZ);
+  if (!p) return;
+  const cw = 2.2 * p.scale;
+  const ch = 1.35 * p.scale;
+  const tilt = (c.angle || 0) * 18;
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(tilt * Math.PI / 180);
+
+  // Тень под машиной
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(-cw * 0.56, -ch * 0.08, cw * 1.12, ch * 0.16);
+
+  // Колёса
+  ctx.fillStyle = '#141414';
+  ctx.fillRect(-cw * 0.52, -ch * 0.28, cw * 0.2, ch * 0.32);
+  ctx.fillRect(cw * 0.32, -ch * 0.28, cw * 0.2, ch * 0.32);
+
+  // Основной кузов (с учётом вмятин и износа)
+  ctx.fillStyle = c.color;
+  ctx.fillRect(-cw * 0.5, -ch * 0.62, cw, ch * 0.45);
+
+  // Крыша и заднее стекло
+  ctx.fillStyle = c.roof;
+  ctx.fillRect(-cw * 0.38, -ch * 1.0, cw * 0.76, ch * 0.4);
+  ctx.fillStyle = '#22333b';
+  ctx.fillRect(-cw * 0.32, -ch * 0.94, cw * 0.64, ch * 0.26);
+
+  // Задние фонари и бампер
+  ctx.fillStyle = '#d90429';
+  ctx.fillRect(-cw * 0.47, -ch * 0.52, cw * 0.16, ch * 0.12);
+  ctx.fillRect(cw * 0.31, -ch * 0.52, cw * 0.16, ch * 0.12);
+
+  ctx.fillStyle = '#8d99ae';
+  ctx.fillRect(-cw * 0.52, -ch * 0.3, cw * 1.04, ch * 0.09);
+
+  // Отрисовка вмятин на кузове после столкновений!
+  if (c.dents && c.dents.length > 0) {
+    ctx.fillStyle = 'rgba(20, 15, 12, 0.65)';
+    for (const d of c.dents) {
+      ctx.beginPath();
+      ctx.arc(d.dx * cw * 0.5, -ch * 0.45 + d.dy * ch * 0.25, (d.size / 100) * cw, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Дым из-под капота при перегреве или поломке двигателя
+  if (c.engine < 35 || c.coolant < 10) {
+    ctx.fillStyle = c.engine < 15 ? 'rgba(30, 30, 30, 0.75)' : 'rgba(235, 235, 235, 0.65)';
+    const puff = Math.sin(performance.now() * 0.01) * 6;
+    ctx.beginPath();
+    ctx.arc(puff, -ch * 1.15, cw * 0.18, 0, Math.PI * 2);
+    ctx.arc(-puff, -ch * 1.32, cw * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

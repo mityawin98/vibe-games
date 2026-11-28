@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Vibe Powder Toy: Nuclear Reactor Lab</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #131822;
+    --border: #252f42;
+    --accent: #38bdf8;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 10;
+  }
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1e293b;
+    color: #38bdf8;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    font-weight: 600;
+    font-size: 13px;
+    transition: 0.15s;
+  }
+  .back-btn:hover { background: #334155; color: #fff; }
+  .title-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .title-block h1 {
+    margin: 0;
+    font-size: 15px;
+    letter-spacing: 0.4px;
+    color: #f8fafc;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  button.ctrl {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid #334155;
+    border-radius: 5px;
+    padding: 4px 9px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.12s;
+  }
+  button.ctrl:hover { background: #2d3b52; }
+  button.ctrl.active {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  button.ctrl.danger:hover { background: #991b1b; border-color: #ef4444; }
+  .main-area {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+  .canvas-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #06080c;
+    position: relative;
+    overflow: hidden;
+  }
+  canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    box-shadow: 0 0 25px rgba(0,0,0,0.8);
+    border: 1px solid #1e293b;
+    cursor: crosshair;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .hud-overlay {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    background: rgba(11, 14, 20, 0.82);
+    border: 1px solid #252f42;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: 'Consolas', monospace;
+    font-size: 12px;
+    pointer-events: none;
+    line-height: 1.45;
+  }
+  .hud-stats {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    background: rgba(11, 14, 20, 0.82);
+    border: 1px solid #252f42;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: 'Consolas', monospace;
+    font-size: 12px;
+    pointer-events: none;
+    text-align: right;
+    line-height: 1.45;
+  }
+  .sidebar {
+    width: 245px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 8px;
+    gap: 8px;
+  }
+  .cat-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.7px;
+    margin: 4px 0 3px;
+    font-weight: 700;
+  }
+  .elem-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .elem-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #1a2230;
+    border: 1px solid #2b374d;
+    color: #e2e8f0;
+    padding: 5px 6px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: 0.1s;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .elem-btn:hover { background: #263247; }
+  .elem-btn.selected {
+    border-color: #38bdf8;
+    background: #0c4a6e;
+    color: #fff;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
+  }
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  .brush-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #1a2230;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #2b374d;
+    font-size: 12px;
+  }
+  input[type="range"] {
+    width: 110px;
+    accent-color: #38bdf8;
+  }
+  .desc-box {
+    background: #0f141d;
+    border: 1px solid #252f42;
+    border-radius: 6px;
+    padding: 7px 8px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    line-height: 1.38;
+  }
+  .desc-box b { color: #38bdf8; }
+  @media (max-width: 760px) {
+    .main-area { flex-direction: column; }
+    .sidebar {
+      width: 100%;
+      height: 185px;
+      border-left: none;
+      border-top: 1px solid var(--border);
+    }
+    .elem-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <a href="../index.html" class="back-btn">← В Vibe Games</a>
+    <h1>⚛️ Powder Reactor Lab</h1>
+  </div>
+  <div class="controls">
+    <button class="ctrl" id="btnPause" title="Пробел">⏸ Пауза</button>
+    <button class="ctrl" id="btnStep" title="Один шаг симуляции">⏭ Шаг</button>
+    <button class="ctrl" id="btnViewHeat" title="Тепловизор (H)">🌡 Тепло: ВЫКЛ</button>
+    <button class="ctrl active" id="btnPresetReactor">☢️ Готовый Реактор</button>
+    <button class="ctrl" id="btnPresetRBMK">⚡ Контур с Турбиной</button>
+    <button class="ctrl danger" id="btnClear">🗑 Очистить</button>
+  </div>
+</header>
+
+<div class="main-area">
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="simCanvas"></canvas>
+    <div class="hud-overlay" id="hudInspector">
+      Наведите курсор на ячейку...
+    </div>
+    <div class="hud-stats" id="hudStats">
+      Нейтроны: 0 | Протоны: 0<br>
+      Энергия турбин: 0 МВт<br>
+      Макс. темп.: 22 °C
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="brush-row">
+      <span>Кисть: <b id="brushVal">3</b></span>
+      <input type="range" id="brushSize" min="1" max="12" value="3">
+    </div>
+
+    <div class="desc-box" id="elemDesc">
+      <b>Уран-235 (URAN)</b>: Делящееся ядерное топливо. При попадании нейтрона делится с выделением тепла и новых нейтронов. Плавится при 1132°C.
+    </div>
+
+    <div>
+      <div class="cat-title">⚛️ Ядерная физика</div>
+      <div class="elem-grid" id="catNuclear"></div>
+    </div>
+
+    <div>
+      <div class="cat-title">⚙️ Конструкции и сенсоры</div>
+      <div class="elem-grid" id="catSolid"></div>
+    </div>
+
+    <div>
+      <div class="cat-title">💧 Жидкости и теплоносители</div>
+      <div class="elem-grid" id="catLiquid"></div>
+    </div>
+
+    <div>
+      <div class="cat-title">💨 Газы, энергия и инструменты</div>
+      <div class="elem-grid" id="catGas"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const W = 280;
+  const H = 175;
+  const SIZE = W * H;
+
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  canvas.width = W;
+  canvas.height = H;
+
+  const wrap = document.getElementById('canvasWrap');
+  function resizeCanvas() {
+    const ww = wrap.clientWidth - 12;
+    const wh = wrap.clientHeight - 12;
+    const scale = Math.max(1, Math.min(ww / W, wh / H));
+    canvas.style.width = Math.floor(W * scale) + 'px';
+    canvas.style.height = Math.floor(H * scale) + 'px';
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Element IDs
+  const EL = {
+    EMPTY: 0,
+    WALL: 1,       // Титано-бетонная защита
+    URAN: 2,       // Уран-235
+    PLUT: 3,       // Плутоний-239 (быстрый, мощный)
+    THOR: 4,       // Торий / МОКС-топливо (стабильный)
+    GRAPHITE: 5,   // Графитовый замедлитель нейтронов
+    BORON: 6,      // Борный регулирующий стержень (поглощает нейтроны)
+    BORON_OPEN: 7, // Поднятый борный стержень (пропускает нейтроны, активируется током)
+    COPPER: 8,     // Медный теплопроводник / корпус
+    TURBINE: 9,    // Паровая турбина-генератор
+    SENSOR: 10,    // Датчик пара / температуры (как сенсор в Powder Toy!)
+    LAMP: 11,      // Сигнальная лампочка (загорается от сенсора/турбины)
+    COOLER: 12,    // Крио-охладитель контура
+    WATER: 13,     // Вода
+    HEAVY_WATER: 14,// Тяжёлая вода D2O (замедляет нейтроны и кипит при 101.4°C)
+    SODIUM: 15,    // Жидкий натрий (теплоноситель на быстрых нейтронах)
+    LAVA: 16,      // Кориум / расплав
+    STEAM: 17,     // Перегретый пар
+    HYDROGEN: 18,  // Водород (образуется при перегреве циркония/воды > 900°C!)
+    FIRE: 19,      // Огонь / взрыв
+    NEUTRON: 20,   // Свободный нейтрон (частица поверх сетки)
+    HEAT_TOOL: 21, // Инструмент нагрева
+    COOL_TOOL: 22, // Инструмент охлаждения
+    SPARK_TOOL: 23 // Импульс нейтронов / искры
+  };
+
+  const ELEMENTS = [
+    { id: EL.URAN, name: 'Уран-235', cat: 'nuclear', color: [74, 222, 128], conduct: 0.25, melt: 1132, desc: '<b>Уран-235</b>: Делящееся ядерное топливо. При попадании теплового нейтрона делится с выделением тепла и 2–3 новых нейтронов. Плавится при 1132°C в кориум.' },
+    { id: EL.PLUT, name: 'Плутоний', cat: 'nuclear', color: [168, 85, 247], conduct: 0.28, melt: 640, desc: '<b>Плутоний-239</b>: Высокоактивное топливо. Самопроизвольно испускает нейтроны и бурно реагирует даже с быстрыми нейтронами. Легко перегревается.' },
+    { id: EL.GRAPHITE, name: 'Графит', cat: 'nuclear', color: [71, 85, 105], conduct: 0.45, melt: 3600, desc: '<b>Графит</b>: Замедлитель нейтронов. Превращает быстрые нейтроны в медленные (тепловые), повышая эффективность деления Урана-235.' },
+    { id: EL.BORON, name: 'Бор (СУЗ)', cat: 'nuclear', color: [30, 41, 59], conduct: 0.35, melt: 2075, desc: '<b>Борный стержень (СУЗ)</b>: Поглощает нейтроны и тормозит цепную реакцию. При подаче сигнала от сенсора переходит в режим поднятия.' },
+    { id: EL.NEUTRON, name: 'Нейтрон', cat: 'nuclear', color: [253, 224, 71], conduct: 0, melt: 9999, desc: '<b>Пучок нейтронов</b>: Запускает деление ядер Урана и Плутония. Отражается от бетона и замедляется в графите и тяжёлой воде.' },
+    { id: EL.SPARK_TOOL, name: 'Искра / Пуск', cat: 'nuclear', color: [250, 204, 21], conduct: 0, melt: 9999, desc: '<b>Импульс пуска</b>: Подаёт электрический сигнал в проводники/сенсоры или поджигает водород.' },
+
+    { id: EL.WALL, name: 'Бетон/Защита', cat: 'solid', color: [100, 116, 139], conduct: 0.04, melt: 2800, desc: '<b>Биозащита (Бетон)</b>: Отражает часть нейтронов обратно в зону и удерживает высокое давление пара.' },
+    { id: EL.COPPER, name: 'Теплообменник', cat: 'solid', color: [217, 119, 6], conduct: 0.85, melt: 1085, desc: '<b>Медный теплообменник</b>: Мгновенно передаёт тепло от активной зоны к воде или натрию, не смешивая контуры.' },
+    { id: EL.TURBINE, name: 'Турбина', cat: 'solid', color: [56, 189, 248], conduct: 0.2, melt: 1500, desc: '<b>Паровая турбина</b>: Пропускает через себя горячий пар, вырабатывает мегаватты энергии и конденсирует пар обратно в воду!' },
+    { id: EL.SENSOR, name: 'Сенсор пара', cat: 'solid', color: [244, 63, 94], conduct: 0.3, melt: 1400, desc: '<b>Сенсор давления/темп.</b>: Как в Powder Toy! Когда рядом проходит пар или температура > 140°C, подаёт сигнал на лампочку и автоматически опускает стержни Бора!' },
+    { id: EL.LAMP, name: 'Лампочка', cat: 'solid', color: [120, 113, 108], conduct: 0.3, melt: 1400, desc: '<b>Сигнальная лампочка</b>: Загорается ярким светом при получении сигнала от Сенсора пара или работающей Турбины.' },
+    { id: EL.COOLER, name: 'Крио-блок', cat: 'solid', color: [14, 165, 233], conduct: 0.7, melt: 2000, desc: '<b>Градирня / Охладитель</b>: Активно отводит тепло из контура до 15°C для конденсации воды.' },
+
+    { id: EL.WATER, name: 'Вода', cat: 'liquid', color: [37, 99, 235], conduct: 0.35, melt: 9999, desc: '<b>Обычная вода</b>: Охлаждает топливо. При 100°C превращается в расширяющийся пар. При > 950°C разлагается на взрывоопасный водород!' },
+    { id: EL.HEAVY_WATER, name: 'Тяж. вода D2O', cat: 'liquid', color: [29, 78, 216], conduct: 0.4, melt: 9999, desc: '<b>Тяжёлая вода (D2O)</b>: Идеальный теплоноситель и замедлитель — не поглощает нейтроны так сильно, как обычная вода.' },
+    { id: EL.SODIUM, name: 'Жидк. натрий', cat: 'liquid', color: [148, 163, 184], conduct: 0.92, melt: 9999, desc: '<b>Жидкий натрий</b>: Металлический теплоноситель. Кипит только при 883°C, позволяя снимать огромную мощность без паровых пробок.' },
+    { id: EL.LAVA, name: 'Кориум', cat: 'liquid', color: [249, 115, 22], conduct: 0.4, melt: 9999, desc: '<b>Кориум (расплав)</b>: Радиоактивная расплавленная масса топлива и металла. Прожигает стенки, если его не охладить.' },
+
+    { id: EL.STEAM, name: 'Пар', cat: 'gas', color: [226, 232, 240], conduct: 0.25, melt: 9999, desc: '<b>Водяной пар</b>: Поднимается вверх с давлением, вращает турбины и активирует сенсоры. Остывая ниже 92°C, превращается в воду.' },
+    { id: EL.HYDROGEN, name: 'Водород H2', cat: 'gas', color: [232, 121, 249], conduct: 0.2, melt: 9999, desc: '<b>Водород</b>: Образуется при пароциркониевой реакции (> 950°C). При искре или температуре > 550°C взрывается!' },
+    { id: EL.HEAT_TOOL, name: '+ Нагрев', cat: 'gas', color: [239, 68, 68], conduct: 0, melt: 9999, desc: '<b>Нагреватель</b>: Повышает температуру ячеек под кистью.' },
+    { id: EL.COOL_TOOL, name: '- Охлаждение', cat: 'gas', color: [56, 189, 248], conduct: 0, melt: 9999, desc: '<b>Охладитель</b>: Снижает температуру ячеек под кистью.' },
+    { id: EL.EMPTY, name: 'Ластик', cat: 'gas', color: [15, 23, 42], conduct: 0, melt: 9999, desc: '<b>Ластик (ПКМ)</b>: Удаляет любые элементы и частицы.' }
+  ];
+
+  const EL_MAP = {};
+  ELEMENTS.forEach(e => EL_MAP[e.id] = e);
+
+  // Build UI Palette
+  let selectedElem = EL.URAN;
+  let brushSize = 3;
+  let paused = false;
+  let heatView = false;
+
+  const descBox = document.getElementById('elemDesc');
+  function selectElement(id) {
+    selectedElem = id;
+    document.querySelectorAll('.elem-btn').forEach(b => {
+      b.classList.toggle('selected', Number(b.dataset.id) === id);
+    });
+    const info = EL_MAP[id];
+    if (info) descBox.innerHTML = info.desc;
+  }
+
+  ELEMENTS.forEach(el => {
+    const container = document.getElementById(
+      el.cat === 'nuclear' ? 'catNuclear' :
+      el.cat === 'solid' ? 'catSolid' :
+      el.cat === 'liquid' ? 'catLiquid' : 'catGas'
+    );
+    const btn = document.createElement('button');
+    btn.className = 'elem-btn' + (el.id === selectedElem ? ' selected' : '');
+    btn.dataset.id = el.id;
+    const sw = document.createElement('span');
+    sw.className = 'swatch';
+    sw.style.background = `rgb(${el.color[0]},${el.color[1]},${el.color[2]})`;
+    btn.appendChild(sw);
+    btn.appendChild(document.createTextNode(el.name));
+    btn.onclick = () => selectElement(el.id);
+    container.appendChild(btn);
+  });
+
+  const brushSlider = document.getElementById('brushSize');
+  const brushVal = document.getElementById('brushVal');
+  brushSlider.oninput = () => {
+    brushSize = Number(brushSlider.value);
+    brushVal.textContent = brushSize;
+  };
+
+  // Simulation Buffers
+  const grid = new Uint8Array(SIZE);
+  const temp = new Float32Array(SIZE);
+  const tempNext = new Float32Array(SIZE);
+  const life = new Uint8Array(SIZE);    // Used for signal charge / lamp glow / fuel depletion
+  const updated = new Uint8Array(SIZE);
+
+  // Free-moving Neutrons
+  // Each neutron: { x, y, vx, vy, thermal: bool, age: int }
+  let neutrons = [];
+  let turbinePower = 0;
+  let maxTemp = 22;
+
+  function idx(x, y) { return y * W + x; }
+  function inBounds(x, y) { return x >= 0 && x < W && y >= 0 && y < H; }
+
+  function setCell(x, y, type, t = 22) {
+    if (!inBounds(x, y)) return;
+    const i = idx(x, y);
+    grid[i] = type;
+    temp[i] = t;
+    life[i] = 0;
+  }
+
+  function spawnNeutron(x, y, thermal = false) {
+    if (neutrons.length > 1800) return;
+    const ang = Math.random() * Math.PI * 2;
+    const spd = thermal ? 0.85 : 1.55;
+    neutrons.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      thermal,
+      age: 0
+    });
+  }
+
+  function clearWorld() {
+    grid.fill(EL.EMPTY);
+    temp.fill(22);
+    life.fill(0);
+    neutrons = [];
+    turbinePower = 0;
+  }
+
+  // Preset 1: Classic Pressurized Water Reactor with Sensors & Lamps
+  function buildReactorPreset() {
+    clearWorld();
+    const cx = 115, cy = 92;
+    // Outer concrete containment
+    for (let y = 34; y <= 150; y++) {
+      for (let x = 58; x <= 172; x++) {
+        if (x < 63 || x > 167 || y < 39 || y > 145) {
+          setCell(x, y, EL.WALL, 22);
+        } else {
+          setCell(x, y, EL.WATER, 28);
+        }
+      }
+    }
+    // Steam dome at top
+    for (let y = 39; y <= 62; y++) {
+      for (let x = 63; x <= 167; x++) {
+        setCell(x, y, EL.EMPTY, 30);
+      }
+    }
+    // Steam pipe to Turbines & Lamps on right
+    for (let x = 165; x <= 235; x++) {
+      setCell(x, 43, EL.WALL, 22);
+      setCell(x, 53, EL.WALL, 22);
+      for (let y = 44; y <= 52; y++) setCell(x, y, EL.EMPTY, 25);
+    }
+    // Return condensate pipe
+    for (let y = 53; y <= 132; y++) {
+      setCell(225, y, EL.WALL, 22);
+      setCell(235, y, EL.WALL, 22);
+      for (let x = 226; x <= 234; x++) setCell(x, y, EL.WATER, 22);
+    }
+    for (let x = 168; x <= 235; x++) {
+      setCell(x, 124, EL.WALL, 22);
+      setCell(x, 132, EL.WALL, 22);
+      for (let y = 125; y <= 131; y++) setCell(x, y, EL.WATER, 22);
+    }
+    // Coolers in return loop
+    for (let y = 85; y <= 105; y++) {
+      setCell(226, y, EL.COOLER, 15);
+      setCell(234, y, EL.COOLER, 15);
+    }
+    // Turbines + Sensor + Lamp chain (like Powder Toy!)
+    for (let y = 44; y <= 52; y++) {
+      setCell(195, y, EL.TURBINE, 25);
+      setCell(212, y, EL.TURBINE, 25);
+    }
+    setCell(182, 44, EL.SENSOR, 25);
+    // Wire from sensor to indicator lamp panel
+    for (let y = 35; y <= 43; y++) setCell(182, y, EL.COPPER, 25);
+    for (let x = 182; x <= 215; x++) setCell(x, 35, EL.COPPER, 25);
+    for (let x = 216; x <= 228; x++) {
+      for (let y = 32; y <= 38; y++) setCell(x, y, EL.LAMP, 25);
+    }
+
+    // Core fuel assemblies (Uranium + Graphite + Boron control rods)
+    const rodXs = [78, 92, 106, 120, 134, 148];
+    rodXs.forEach((rx, idxRod) => {
+      // Fuel columns
+      for (let y = 78; y <= 134; y++) {
+        setCell(rx - 2, y, EL.URAN, 45);
+        setCell(rx - 1, y, EL.URAN, 45);
+        setCell(rx + 2, y, EL.URAN, 45);
+        setCell(rx + 3, y, EL.URAN, 45);
+        // Graphite moderator between fuel
+        setCell(rx - 4, y, EL.GRAPHITE, 35);
+        setCell(rx + 5, y, EL.GRAPHITE, 35);
+      }
+      // Control rods (partially inserted)
+      const insertDepth = idxRod % 2 === 0 ? 96 : 84;
+      for (let y = 66; y <= insertDepth; y++) {
+        setCell(rx, y, EL.BORON, 30);
+        setCell(rx + 1, y, EL.BORON, 30);
+      }
+    });
+
+    // Kickstart neutrons
+    for (let i = 0; i < 45; i++) {
+      spawnNeutron(80 + Math.random() * 70, 85 + Math.random() * 40, true);
+    }
+  }
+
+  // Preset 2: Fast Breeder Sodium + Secondary Water Loop
+  function buildDualLoopPreset() {
+    clearWorld();
+    // Primary Sodium Loop (Left)
+    for (let y = 38; y <= 145; y++) {
+      for (let x = 35; x <= 135; x++) {
+        if (x < 40 || x > 130 || y < 43 || y > 140) setCell(x, y, EL.WALL, 22);
+        else setCell(x, y, EL.SODIUM, 60);
+      }
+    }
+    // Copper heat exchanger wall between loops
+    for (let y = 45; y <= 138; y++) {
+      setCell(131, y, EL.COPPER, 40);
+      setCell(132, y, EL.COPPER, 40);
+      setCell(133, y, EL.COPPER, 40);
+    }
+    // Secondary Water/Steam Loop (Right)
+    for (let y = 38; y <= 145; y++) {
+      for (let x = 134; x <= 240; x++) {
+        if (x > 235 || y < 43 || y > 140) setCell(x, y, EL.WALL, 22);
+        else if (y < 72) setCell(x, y, EL.EMPTY, 25);
+        else setCell(x, y, EL.HEAVY_WATER, 25);
+      }
+    }
+    // Turbines & Sensors in Secondary Loop
+    for (let x = 155; x <= 215; x += 15) {
+      for (let y = 46; y <= 56; y++) setCell(x, y, EL.TURBINE, 25);
+      setCell(x, 44, EL.SENSOR, 25);
+      setCell(x, 36, EL.LAMP, 25);
+      for (let y = 37; y <= 43; y++) setCell(x, y, EL.COPPER, 25);
+    }
+    for (let x = 190; x <= 232; x++) {
+      setCell(x, 136, EL.COOLER, 15);
+    }
+    // Plutonium + Uranium mixed core
+    for (let rx = 55; rx <= 115; rx += 15) {
+      for (let y = 65; y <= 125; y++) {
+        setCell(rx, y, rx === 85 ? EL.PLUT : EL.URAN, 70);
+        setCell(rx + 1, y, EL.URAN, 70);
+        setCell(rx - 2, y, EL.GRAPHITE, 50);
+      }
+      for (let y = 55; y <= 76; y++) setCell(rx + 3, y, EL.BORON, 35);
+    }
+    for (let i = 0; i < 60; i++) {
+      spawnNeutron(55 + Math.random() * 60, 70 + Math.random() * 50, false);
+    }
+  }
+
+  document.getElementById('btnPresetReactor').onclick = buildReactorPreset;
+  document.getElementById('btnPresetRBMK').onclick = buildDualLoopPreset;
+  document.getElementById('btnClear').onclick = clearWorld;
+
+  const btnPause = document.getElementById('btnPause');
+  btnPause.onclick = () => {
+    paused = !paused;
+    btnPause.textContent = paused ? '▶ Пуск' : '⏸ Пауза';
+    btnPause.classList.toggle('active', paused);
+  };
+
+  document.getElementById('btnStep').onclick = () => {
+    if (!paused) {
+      paused = true;
+      btnPause.textContent = '▶ Пуск';
+      btnPause.classList.add('active');
+    }
+    stepSimulation();
+    render();
+  };
+
+  const btnViewHeat = document.getElementById('btnViewHeat');
+  btnViewHeat.onclick = () => {
+    heatView = !heatView;
+    btnViewHeat.textContent = heatView ? '🌡 Тепло: ВКЛ' : '🌡 Тепло: ВЫКЛ';
+    btnViewHeat.classList.toggle('active', heatView);
+  };
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      btnPause.click();
+    } else if (e.code === 'KeyH') {
+      btnViewHeat.click();
+    }
+  });
+
+  // Drawing on Canvas
+  let isDrawing = false;
+  let drawButton = 0;
+  let mouseX = -1, mouseY = -1;
+
+  function getGridCoords(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.floor(((clientX - rect.left) / rect.width) * W);
+    const y = Math.floor(((clientY - rect.top) / rect.height) * H);
+    return { x, y };
+  }
+
+  function applyBrush(cx, cy, erase) {
+    const r = brushSize - 1;
+    const type = erase ? EL.EMPTY : selectedElem;
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > r * r + 0.5) continue;
+        const x = cx + dx;
+        const y = cy + dy;
+        if (!inBounds(x, y)) continue;
+        const i = idx(x, y);
+
+        if (type === EL.NEUTRON) {
+          if (Math.random() < 0.45) spawnNeutron(x + 0.5, y + 0.5, false);
+        } else if (type === EL.HEAT_TOOL) {
+          temp[i] = Math.min(4500, temp[i] + 120);
+        } else if (type === EL.COOL_TOOL) {
+          temp[i] = Math.max(-50, temp[i] - 120);
+        } else if (type === EL.SPARK_TOOL) {
+          if (grid[i] === EL.HYDROGEN) {
+            grid[i] = EL.FIRE;
+            temp[i] = 1800;
+            life[i] = 25;
+          } else if (grid[i] === EL.COPPER || grid[i] === EL.SENSOR || grid[i] === EL.BORON || grid[i] === EL.BORON_OPEN) {
+            life[i] = 20;
+          } else if (grid[i] === EL.URAN || grid[i] === EL.PLUT) {
+            spawnNeutron(x + 0.5, y + 0.5, true);
+          }
+        } else {
+          let initT = 22;
+          if (type === EL.LAVA) initT = 1600;
+          else if (type === EL.STEAM) initT = 135;
+          else if (type === EL.COOLER) initT = 12;
+          setCell(x, y, type, initT);
+        }
+      }
+    }
+  }
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    isDrawing = true;
+    drawButton = e.button;
+    const { x, y } = getGridCoords(e.clientX, e.clientY);
+    mouseX = x; mouseY = y;
+    applyBrush(x, y, drawButton === 2);
+  });
+  window.addEventListener('pointermove', e => {
+    const { x, y } = getGridCoords(e.clientX, e.clientY);
+    mouseX = x; mouseY = y;
+    if (isDrawing) applyBrush(x, y, drawButton === 2);
+  });
+  window.addEventListener('pointerup', () => { isDrawing = false; });
+
+  // Physics & Thermodynamics Step
+  function swapCells(i1, i2) {
+    const gt = grid[i1]; grid[i1] = grid[i2]; grid[i2] = gt;
+    const tt = temp[i1]; temp[i1] = temp[i2]; temp[i2] = tt;
+    const lt = life[i1]; life[i1] = life[i2]; life[i2] = lt;
+    updated[i1] = 1;
+    updated[i2] = 1;
+  }
+
+  function stepSimulation() {
+    updated.fill(0);
+    let frameTurbineWatts = 0;
+    let frameMaxTemp = 22;
+
+    // 1. Heat conduction & decay of signals
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const i = row + x;
+        const el = grid[i];
+        let t = temp[i];
+
+        if (el === EL.COOLER) {
+          t = Math.max(12, t - 28);
+        } else if (el === EL.PLUT) {
+          t += 0.25; // Decay heat
+          if (Math.random() < 0.0025) spawnNeutron(x + 0.5, y + 0.5, false);
+        } else if (el === EL.URAN) {
+          t += 0.04;
+          if (Math.random() < 0.0003) spawnNeutron(x + 0.5, y + 0.5, true);
+        } else if (el === EL.LAVA) {
+          t = Math.max(t, 1250);
+        }
+
+        const c1 = el === EL.EMPTY ? 0.06 : (EL_MAP[el]?.conduct || 0.2);
+        let sum = t;
+        let weight = 1;
+
+        if (x > 0) {
+          const j = i - 1;
+          const w = Math.min(c1, grid[j] === EL.EMPTY ? 0.06 : (EL_MAP[grid[j]]?.conduct || 0.2));
+          sum += temp[j] * w; weight += w;
+        }
+        if (x < W - 1) {
+          const j = i + 1;
+          const w = Math.min(c1, grid[j] === EL.EMPTY ? 0.06 : (EL_MAP[grid[j]]?.conduct || 0.2));
+          sum += temp[j] * w; weight += w;
+        }
+        if (y > 0) {
+          const j = i - W;
+          const w = Math.min(c1, grid[j] === EL.EMPTY ? 0.06 : (EL_MAP[grid[j]]?.conduct || 0.2));
+          sum += temp[j] * w; weight += w;
+        }
+        if (y < H - 1) {
+          const j = i + W;
+          const w = Math.min(c1, grid[j] === EL.EMPTY ? 0.06 : (EL_MAP[grid[j]]?.conduct || 0.2));
+          sum += temp[j] * w; weight += w;
+        }
+
+        let newT = sum / weight;
+        // Ambient cooling at edges
+        if (el === EL.EMPTY) newT += (22 - newT) * 0.008;
+        tempNext[i] = newT;
+        if (newT > frameMaxTemp) frameMaxTemp = newT;
+
+        if (life[i] > 0 && el !== EL.FIRE) life[i]--;
+      }
+    }
+    temp.set(tempNext);
+
+    // 2. Cellular Automata (bottom-to-top for liquids/powders, alternating X scan)
+    for (let y = H - 1; y >= 0; y--) {
+      const leftToRight = (y + (performance.now() | 0)) & 1;
+      for (let stepX = 0; stepX < W; stepX++) {
+        const x = leftToRight ? stepX : (W - 1 - stepX);
+        const i = y * W + x;
+        if (updated[i]) continue;
+        const el = grid[i];
+        if (el === EL.EMPTY || el === EL.WALL) continue;
+        const t = temp[i];
+
+        // Melting check for solids
+        const info = EL_MAP[el];
+        if (info && info.melt < 9000 && t > info.melt) {
+          if (el === EL.URAN || el === EL.PLUT) {
+            grid[i] = EL.LAVA;
+            spawnNeutron(x + 0.5, y + 0.5, false);
+          } else {
+            grid[i] = EL.LAVA;
+          }
+          continue;
+        }
+
+        // Sensor logic (detects steam or high heat and sends signal!)
+        if (el === EL.SENSOR) {
+          let triggered = t > 135;
+          if (!triggered) {
+            const dirs = [-1, 1, -W, W];
+            for (let d of dirs) {
+              const ni = i + d;
+              if (ni >= 0 && ni < SIZE && (grid[ni] === EL.STEAM || temp[ni] > 135)) {
+                triggered = true;
+                break;
+              }
+            }
+          }
+          if (triggered) life[i] = 15;
+        }
+
+        // Signal propagation through Copper, Lamps, Sensors, Boron
+        if ((el === EL.SENSOR || el === EL.COPPER || el === EL.TURBINE || el === EL.BORON || el === EL.BORON_OPEN) && life[i] > 10) {
+          const dirs = [-1, 1, -W, W];
+          for (let d of dirs) {
+            const ni = i + d;
+            if (ni >= 0 && ni < SIZE) {
+              const nel = grid[ni];
+              if (nel === EL.COPPER || nel === EL.LAMP || nel === EL.BORON || nel === EL.BORON_OPEN) {
+                if (life[ni] < life[i] - 1) life[ni] = life[i] - 1;
+              }
+            }
+          }
+        }
+
+        // Boron Control Rod automation: SCRAM inserts if sensor triggers extreme heat (>220C), or toggles on signal
+        if (el === EL.BORON && life[i] > 0 && t < 180) {
+          // Signal opens rod when reactor is cool (boost mode)
+          grid[i] = EL.BORON_OPEN;
+        } else if (el === EL.BORON_OPEN && (life[i] === 0 || t >= 180)) {
+          // Automatic SCRAM drop if overheated or signal lost!
+          grid[i] = EL.BORON;
+        }
+
+        // Liquids: Water, Heavy Water, Sodium, Corium(Lava)
+        if (el === EL.WATER || el === EL.HEAVY_WATER || el === EL.SODIUM || el === EL.LAVA) {
+          // Boiling & Radiolysis
+          if (el === EL.WATER) {
+            if (t > 960 && Math.random() < 0.15) {
+              grid[i] = EL.HYDROGEN;
+              continue;
+            } else if (t >= 100) {
+              grid[i] = EL.STEAM;
+              temp[i] = Math.max(108, t);
+              continue;
+            }
+          } else if (el === EL.HEAVY_WATER) {
+            if (t >= 102) {
+              grid[i] = EL.STEAM;
+              temp[i] = Math.max(110, t);
+              continue;
+            }
+          } else if (el === EL.SODIUM) {
+            if (t >= 883) {
+              grid[i] = EL.STEAM;
+              continue;
+            }
+          } else if (el === EL.LAVA) {
+            if (t < 600 && Math.random() < 0.02) {
+              grid[i] = EL.WALL;
+              continue;
+            }
+          }
+
+          // Gravity & Dispersion
+          if (y + 1 < H) {
+            const below = i + W;
+            const belEl = grid[below];
+            if (belEl === EL.EMPTY || belEl === EL.STEAM || belEl === EL.HYDROGEN) {
+              swapCells(i, below);
+              continue;
+            }
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            const diag1 = below + dir;
+            if (x + dir >= 0 && x + dir < W && (grid[diag1] === EL.EMPTY || grid[diag1] === EL.STEAM)) {
+              swapCells(i, diag1);
+              continue;
+            }
+            const diag2 = below - dir;
+            if (x - dir >= 0 && x - dir < W && (grid[diag2] === EL.EMPTY || grid[diag2] === EL.STEAM)) {
+              swapCells(i, diag2);
+              continue;
+            }
+          }
+          // Horizontal flow
+          const hDir = Math.random() < 0.5 ? -1 : 1;
+          const side = i + hDir;
+          if (x + hDir >= 0 && x + hDir < W && (grid[side] === EL.EMPTY || grid[side] === EL.STEAM)) {
+            swapCells(i, side);
+          }
+        }
+        // Gases: Steam & Hydrogen
+        else if (el === EL.STEAM || el === EL.HYDROGEN) {
+          if (el === EL.STEAM && t < 93) {
+            grid[i] = EL.WATER;
+            continue;
+          }
+          if (el === EL.HYDROGEN && t > 540) {
+            // Hydrogen explosion!
+            grid[i] = EL.FIRE;
+            life[i] = 22;
+            temp[i] = 2200;
+            for (let dy = -3; dy <= 3; dy++) {
+              for (let dx = -3; dx <= 3; dx++) {
+                const nx = x + dx, ny = y + dy;
+                if (inBounds(nx, ny)) {
+                  const ni = idx(nx, ny);
+                  temp[ni] += 450;
+                  if (grid[ni] === EL.HYDROGEN) { grid[ni] = EL.FIRE; life[ni] = 20; }
+                }
+              }
+            }
+            continue;
+          }
+
+          // Rise up & pass through Turbines!
+          if (y - 1 >= 0) {
+            const above = i - W;
+            if (grid[above] === EL.EMPTY) {
+              swapCells(i, above);
+              continue;
+            }
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            if (x + dir >= 0 && x + dir < W && grid[above + dir] === EL.EMPTY) {
+              swapCells(i, above + dir);
+              continue;
+            }
+          }
+          // Horizontal pressure push (allows steam to flow through pipes & turbines)
+          const pDir = Math.random() < 0.5 ? -1 : 1;
+          const nx = x + pDir;
+          if (nx >= 0 && nx < W) {
+            const side = i + pDir;
+            if (grid[side] === EL.EMPTY) {
+              swapCells(i, side);
+            } else if (el === EL.STEAM && grid[side] === EL.TURBINE) {
+              // Pass through turbine, generate power, condense into water on other side!
+              const exitX = x + pDir * 2;
+              if (exitX >= 0 && exitX < W && grid[i + pDir * 2] === EL.EMPTY) {
+                grid[i] = EL.EMPTY;
+                const exitIdx = i + pDir * 2;
+                grid[exitIdx] = t > 160 ? EL.STEAM : EL.WATER;
+                temp[exitIdx] = Math.max(45, t - 65);
+                life[side] = 15;
+                frameTurbineWatts += Math.round((t - 80) * 0.45);
+              }
+            }
+          }
+        }
+        // Fire
+        else if (el === EL.FIRE) {
+          if (life[i] <= 1) {
+            grid[i] = EL.EMPTY;
+          } else {
+            life[i]--;
+            temp[i] += 60;
+            if (y - 1 >= 0 && grid[i - W] === EL.EMPTY) swapCells(i, i - W);
+          }
+        }
+      }
+    }
+
+    // 3. Free-moving Neutrons Physics
+    const nextNeutrons = [];
+    for (let k = 0; k < neutrons.length; k++) {
+      const n = neutrons[k];
+      n.age++;
+      if (n.age > 420) continue;
+
+      const nx = n.x + n.vx;
+      const ny = n.y + n.vy;
+      const gx = Math.floor(nx);
+      const gy = Math.floor(ny);
+
+      if (!inBounds(gx, gy)) continue;
+      const i = idx(gx, gy);
+      const cell = grid[i];
+
+      if (cell === EL.WALL || cell === EL.COPPER) {
+        // Bounce off shielding
+        n.vx = -n.vx + (Math.random() - 0.5) * 0.3;
+        n.vy = -n.vy + (Math.random() - 0.5) * 0.3;
+        nextNeutrons.push(n);
+        continue;
+      }
+
+      if (cell === EL.BORON) {
+        // Absorbed by Boron control rod!
+        temp[i] += 18;
+        continue;
+      }
+
+      if (cell === EL.GRAPHITE || cell === EL.HEAVY_WATER) {
+        // Moderates fast neutron into thermal (slow) neutron
+        if (!n.thermal) {
+          n.thermal = true;
+          n.vx *= 0.55;
+          n.vy *= 0.55;
+        }
+        temp[i] += 3;
+      } else if (cell === EL.WATER) {
+        // Water moderates and slightly absorbs neutrons (negative void coefficient safety!)
+        if (!n.thermal) {
+          n.thermal = true;
+          n.vx *= 0.6;
+          n.vy *= 0.6;
+        } else if (Math.random() < 0.045) {
+          temp[i] += 12;
+          continue; // Absorbed by light water
+        }
+      } else if (cell === EL.URAN) {
+        const fissionChance = n.thermal ? 0.34 : 0.07;
+        if (Math.random() < fissionChance) {
+          // Nuclear Fission!
+          temp[i] += 195;
+          const emitCount = Math.random() < 0.45 ? 3 : 2;
+          for (let e = 0; e < emitCount; e++) {
+            spawnNeutron(gx + 0.5, gy + 0.5, false);
+          }
+          continue;
+        }
+      } else if (cell === EL.PLUT) {
+        const fissionChance = n.thermal ? 0.48 : 0.28;
+        if (Math.random() < fissionChance) {
+          temp[i] += 260;
+          for (let e = 0; e < 3; e++) {
+            spawnNeutron(gx + 0.5, gy + 0.5, false);
+          }
+          continue;
+        }
+      }
+
+      n.x = nx;
+      n.y = ny;
+      nextNeutrons.push(n);
+    }
+    neutrons = nextNeutrons;
+    turbinePower = Math.round(turbinePower * 0.85 + frameTurbineWatts * 0.15);
+    maxTemp = frameMaxTemp;
+  }
+
+  // Rendering
+  const imgData = ctx.createImageData(W, H);
+  const pixels = new Uint32Array(imgData.data.buffer);
+
+  function tempToColor(t) {
+    // Thermal vision palette: 20C blue -> 100C cyan -> 400C green/yellow -> 1200C+ red/white
+    const norm = Math.max(0, Math.min(1, (t - 20) / 1100));
+    let r = 0, g = 0, b = 0;
+    if (norm < 0.25) {
+      const k = norm / 0.25;
+      r = 10; g = Math.floor(40 + k * 180); b = Math.floor(140 + k * 115);
+    } else if (norm < 0.5) {
+      const k = (norm - 0.25) / 0.25;
+      r = Math.floor(k * 230); g = 230; b = Math.floor(255 * (1 - k));
+    } else if (norm < 0.8) {
+      const k = (norm - 0.5) / 0.3;
+      r = 250; g = Math.floor(230 * (1 - k)); b = 20;
+    } else {
+      const k = (norm - 0.8) / 0.2;
+      r = 255; g = Math.floor(80 + k * 175); b = Math.floor(40 + k * 215);
+    }
+    return (255 << 24) | (b << 16) | (g << 8) | r;
+  }
+
+  function render() {
+    for (let i = 0; i < SIZE; i++) {
+      const el = grid[i];
+      const t = temp[i];
+
+      if (heatView) {
+        if (el === EL.WALL) {
+          pixels[i] = (255 << 24) | (60 << 16) | (50 << 8) | 45;
+        } else {
+          pixels[i] = tempToColor(t);
+        }
+        continue;
+      }
+
+      if (el === EL.EMPTY) {
+        // Subtle heat haze in air
+        const glow = t > 120 ? Math.min(45, Math.floor((t - 120) / 15)) : 0;
+        pixels[i] = (255 << 24) | ((14 + glow) << 16) | ((10 + Math.floor(glow * 0.4)) << 8) | (8 + glow);
+        continue;
+      }
+
+      const info = EL_MAP[el];
+      let r = info ? info.color[0] : 200;
+      let g = info ? info.color[1] : 200;
+      let b = info ? info.color[2] : 200;
+
+      if (el === EL.BORON_OPEN) {
+        r = 56; g = 189; b = 248; // Cyan ghosted lifted control rod
+      } else if (el === EL.LAMP) {
+        if (life[i] > 0) { r = 253; g = 224; b = 71; } // Bright glowing bulb!
+        else { r = 71; g = 85; b = 105; }
+      } else if (el === EL.SENSOR && life[i] > 0) {
+        r = 255; g = 100; b = 130;
+      } else if (el === EL.TURBINE && life[i] > 0) {
+        r = 125; g = 211; b = 252;
+      } else if (el === EL.COPPER && life[i] > 0) {
+        r = 251; g = 191; b = 36;
+      }
+
+      // Blackbody thermal glow when hot (> 250C)
+      if (t > 250 && el !== EL.WATER && el !== EL.STEAM) {
+        const heatFactor = Math.min(1, (t - 250) / 950);
+        r = Math.min(255, Math.floor(r + (255 - r) * heatFactor));
+        g = Math.min(255, Math.floor(g * (1 - heatFactor * 0.4) + 120 * heatFactor));
+        b = Math.max(0, Math.floor(b * (1 - heatFactor * 0.85)));
+      }
+
+      pixels[i] = (255 << 24) | (b << 16) | (g << 8) | r;
+    }
+
+    // Draw Neutrons directly into pixel buffer
+    for (let k = 0; k < neutrons.length; k++) {
+      const n = neutrons[k];
+      const gx = Math.floor(n.x);
+      const gy = Math.floor(n.y);
+      if (inBounds(gx, gy)) {
+        // Thermal neutrons = bright cyan/green, Fast neutrons = bright yellow/white
+        pixels[idx(gx, gy)] = n.thermal
+          ? ((255 << 24) | (248 << 16) | (255 << 8) | 56)
+          : ((255 << 24) | (100 << 16) | (245 << 8) | 255);
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+
+    // Brush cursor preview
+    if (inBounds(mouseX, mouseY)) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.arc(mouseX + 0.5, mouseY + 0.5, brushSize - 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  // HUD Updates
+  const hudInspector = document.getElementById('hudInspector');
+  const hudStats = document.getElementById('hudStats');
+
+  function updateHUD() {
+    if (inBounds(mouseX, mouseY)) {
+      const i = idx(mouseX, mouseY);
+      const el = grid[i];
+      let name = 'Вакуум / Воздух';
+      if (el === EL.BORON_OPEN) name = 'Бор (поднят)';
+      else if (el !== EL.EMPTY && EL_MAP[el]) name = EL_MAP[el].name;
+      hudInspector.innerHTML = `Коорд: <b>${mouseX}, ${mouseY}</b> | Элемент: <b>${name}</b><br>Температура: <b>${temp[i].toFixed(1)} °C</b>`;
+    }
+    const statusColor = maxTemp > 1050 ? '#ef4444' : (maxTemp > 500 ? '#f59e0b' : '#4ade80');
+    hudStats.innerHTML = `Нейтроны: <b>${neutrons.length}</b> | Мощность: <b style="color:#38bdf8">${turbinePower} МВт</b><br>Макс. темп.: <b style="color:${statusColor}">${Math.round(maxTemp)} °C</b>`;
+  }
+
+  // Main Loop
+  buildReactorPreset();
+  function loop() {
+    if (!paused) {
+      stepSimulation();
+    }
+    render();
+    updateHUD();
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>
