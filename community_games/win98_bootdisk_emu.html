@@ -5,63 +5,63 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Windows 98 Boot Disk Emulator — Vibe Games</title>
 <style>
-  * {
-    box-sizing: border-box;
-    user-select: none;
-  }
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    background-color: #008080;
-    font-family: "MS Sans Serif", Tahoma, Arial, sans-serif;
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #008080;
+    font-family: "Tahoma", "MS Sans Serif", Arial, sans-serif;
+    color: #000;
+    height: 100vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    user-select: none;
   }
-  .top-bar {
-    height: 36px;
+  .topbar {
     background: #c0c0c0;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #808080;
     border-bottom: 2px solid #808080;
-    box-shadow: inset 0 1px 0 #ffffff;
+    padding: 4px 8px;
     display: flex;
     align-items: center;
-    padding: 0 8px;
+    justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
     z-index: 10;
-    flex-shrink: 0;
   }
-  .win98-btn {
+  .win95-btn {
     background: #c0c0c0;
-    color: #000000;
-    text-decoration: none;
-    font-size: 12px;
-    font-weight: bold;
-    padding: 4px 10px;
     border-top: 2px solid #ffffff;
     border-left: 2px solid #ffffff;
     border-right: 2px solid #404040;
     border-bottom: 2px solid #404040;
+    box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #dfdfdf;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #000;
+    text-decoration: none;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-family: inherit;
   }
-  .win98-btn:active {
+  .win95-btn:active {
     border-top: 2px solid #404040;
     border-left: 2px solid #404040;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
+    box-shadow: none;
     padding: 5px 9px 3px 11px;
   }
   .status-box {
     flex: 1;
-    background: #000000;
-    color: #00ff00;
+    min-width: 200px;
+    background: #000;
+    color: #00ff66;
     font-family: "Courier New", Consolas, monospace;
-    font-size: 12px;
+    font-size: 13px;
     padding: 4px 8px;
     border-top: 2px solid #808080;
     border-left: 2px solid #808080;
@@ -71,13 +71,19 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
   .workspace {
     flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 12px;
-    overflow: auto;
+    overflow: hidden;
   }
   .emu-window {
     background: #c0c0c0;
@@ -85,278 +91,290 @@
     border-left: 2px solid #ffffff;
     border-right: 2px solid #404040;
     border-bottom: 2px solid #404040;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
     padding: 3px;
-    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
     display: flex;
     flex-direction: column;
+    max-width: 100%;
+    max-height: 100%;
   }
-  .title-bar {
+  .titlebar {
     background: linear-gradient(90deg, #000080, #1084d0);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: bold;
+    color: #fff;
     padding: 3px 6px;
+    font-size: 13px;
+    font-weight: bold;
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     margin-bottom: 3px;
   }
-  .title-badge {
+  .badge {
     background: #c0c0c0;
-    color: #000000;
+    color: #000;
+    border: 1px solid #404040;
     padding: 1px 6px;
     font-size: 11px;
-    border-top: 1px solid #ffffff;
-    border-left: 1px solid #ffffff;
-    border-right: 1px solid #404040;
-    border-bottom: 1px solid #404040;
+    font-family: "Courier New", monospace;
   }
   .screen-frame {
-    background: #000000;
+    background: #000;
     border-top: 2px solid #808080;
     border-left: 2px solid #808080;
     border-right: 2px solid #ffffff;
     border-bottom: 2px solid #ffffff;
-    padding: 6px;
     position: relative;
-    cursor: text;
-    outline: none;
-  }
-  .screen-frame:focus {
-    box-shadow: 0 0 0 2px #ffff00;
-  }
-  #screen_container {
-    background: #000000;
-    min-width: 720px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 640px;
     min-height: 400px;
-    position: relative;
+    cursor: text;
     overflow: hidden;
   }
-  #screen_container > div {
-    font-family: "Courier New", Consolas, "Lucida Console", monospace !important;
-    font-size: 16px !important;
-    line-height: 18px !important;
-    letter-spacing: 0px !important;
-    color: #cccccc;
-    white-space: pre !important;
-    user-select: text;
-  }
-  #screen_container > div > div {
-    height: 18px !important;
-    line-height: 18px !important;
-    white-space: pre !important;
-  }
-  #screen_container span {
-    font-family: "Courier New", Consolas, "Lucida Console", monospace !important;
-    font-size: 16px !important;
-    line-height: 18px !important;
-    display: inline-block;
+  #screen_container {
+    position: relative;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    outline: none;
   }
   #screen_container canvas {
     display: block;
     image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    max-width: 92vw;
+    max-height: calc(100vh - 130px);
+    width: auto;
+    height: auto;
   }
-  .blinking-cursor {
-    animation: blinkCursor 0.8s steps(1) infinite;
+  #screen_container > div {
+    font-family: "Courier New", Consolas, monospace !important;
+    font-size: 16px !important;
+    line-height: 18px !important;
+    color: #e5e5e5;
+    white-space: pre;
   }
-  @keyframes blinkCursor {
-    50% { opacity: 0; }
-  }
-  .hint-bar {
-    background: #c0c0c0;
-    color: #222222;
-    font-size: 11px;
-    padding: 4px 6px 2px 6px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  #diag_overlay {
-    color: #00ff00;
+  #boot_log {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    color: #c0c0c0;
     font-family: "Courier New", Consolas, monospace;
     font-size: 14px;
     line-height: 1.45;
-    padding: 12px;
+    padding: 14px;
+    overflow-y: auto;
+    z-index: 5;
     white-space: pre-wrap;
     user-select: text;
   }
-  .err { color: #ff5555; font-weight: bold; }
-  .warn { color: #ffff55; }
+  .log-ok { color: #00ff66; }
+  .log-err { color: #ff5555; font-weight: bold; }
+  .log-warn { color: #ffdd55; }
+  .footerbar {
+    margin-top: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .inset-panel {
+    background: #c0c0c0;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+    padding: 3px 8px;
+  }
+  .kbd-active { color: #006600; font-weight: bold; }
+  .kbd-idle { color: #800000; font-weight: bold; }
+  @media (max-width: 700px) {
+    .screen-frame { min-width: 320px; min-height: 240px; }
+  }
 </style>
 </head>
 <body>
 
-<div class="top-bar">
-  <a href="../index.html" class="win98-btn">← В Vibe Games</a>
-  <div class="status-box" id="status_text">Подключение к ../emulator/windows.98.bootdisk.ima ...</div>
-  <button class="win98-btn" onclick="sendKey(0x02, 0x82)" title="Нажать 1">1</button>
-  <button class="win98-btn" onclick="sendKey(0x03, 0x83)" title="Нажать 2">2</button>
-  <button class="win98-btn" onclick="sendKey(0x1c, 0x9c)" title="Нажать Enter">Enter</button>
-  <button class="win98-btn" onclick="sendCtrlAltDel()">Ctrl+Alt+Del</button>
-  <button class="win98-btn" onclick="location.reload()">Перезагрузка</button>
+<div class="topbar">
+  <a href="../index.html" class="win95-btn">← В Vibe Games</a>
+  <div id="status_text" class="status-box">Инициализация ../emulator/windows.98.bootdisk.ima ...</div>
+  <div class="controls">
+    <button class="win95-btn" onclick="sendChoice('1')" title="Выбрать пункт 1 (с CD-ROM)">1</button>
+    <button class="win95-btn" onclick="sendChoice('2')" title="Выбрать пункт 2 (без CD-ROM)">2</button>
+    <button class="win95-btn" onclick="sendEnter()" title="Нажать Enter">Enter</button>
+    <button class="win95-btn" onclick="sendCtrlAltDel()">Ctrl+Alt+Del</button>
+    <button class="win95-btn" onclick="location.reload()">Перезагрузка</button>
+  </div>
 </div>
 
 <div class="workspace">
   <div class="emu-window">
-    <div class="title-bar">
-      <span>🖥️ x86 PC Emulator — Windows 98 Boot Disk (MS-DOS 7.1)</span>
-      <span class="title-badge">A:\windows.98.bootdisk.ima</span>
+    <div class="titlebar">
+      <span>🖥 x86 PC Emulator — Windows 98 Boot Disk (MS-DOS 7.1)</span>
+      <span class="badge">A:\windows.98.bootdisk.ima</span>
     </div>
-    <div class="screen-frame" id="screen_frame" tabindex="0">
-      <div id="diag_overlay">Проверка файлов в ../emulator/ ...</div>
-      <div id="screen_container" style="display:none;">
-        <div></div>
-        <canvas></canvas>
+
+    <div class="screen-frame" id="screen_frame" onclick="focusEmulator()">
+      <div id="boot_log">Проверка файлов в ../emulator/ ...</div>
+      <div id="screen_container" tabindex="0">
+        <div style="white-space: pre; font: 16px 'Courier New', monospace; line-height: 18px;"></div>
+        <canvas style="display: none;"></canvas>
       </div>
     </div>
-    <div class="hint-bar">
-      <span>💡 Кликни по чёрному экрану и печатай на <b>английской (EN)</b> раскладке (команды: <b>dir</b>, <b>edit</b>, <b>scandisk</b>, <b>ver</b>)</span>
-      <span id="focus_badge" style="font-weight:bold; color:#006600;">Клавиатура: АКТИВНА</span>
+
+    <div class="footerbar">
+      <div class="inset-panel" style="flex: 1;">
+        💡 Кликни по экрану и печатай на <b>английской (EN)</b> раскладке (команды: <b>dir</b>, <b>edit</b>, <b>scandisk</b>, <b>ver</b>)
+      </div>
+      <div class="inset-panel">
+        Клавиатура: <span id="kbd_state" class="kbd-active">АКТИВНА</span>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
-const BASE = "../emulator/";
-const CACHE_VER = "?v=" + Date.now();
-const FILES = {
-  lib: BASE + "libv86.js" + CACHE_VER,
-  wasm: BASE + "v86.wasm" + CACHE_VER,
-  bios: BASE + "seabios.bin" + CACHE_VER,
-  vgabios: BASE + "vgabios.bin" + CACHE_VER,
-  fda: BASE + "windows.98.bootdisk.ima" + CACHE_VER
-};
+const statusEl = document.getElementById("status_text");
+const logEl = document.getElementById("boot_log");
+const kbdStateEl = document.getElementById("kbd_state");
+const screenContainer = document.getElementById("screen_container");
 
 let emulator = null;
-const statusEl = document.getElementById("status_text");
-const diagEl = document.getElementById("diag_overlay");
-const screenContainer = document.getElementById("screen_container");
-const screenFrame = document.getElementById("screen_frame");
-const focusBadge = document.getElementById("focus_badge");
 
-screenFrame.addEventListener("mousedown", () => {
-  screenFrame.focus();
-  if (emulator && emulator.keyboard_set_status) {
+function appendLog(text, cls = "") {
+  const line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = text;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setStatus(text) {
+  statusEl.textContent = text;
+}
+
+function focusEmulator() {
+  screenContainer.focus();
+  if (emulator && typeof emulator.keyboard_set_status === "function") {
     emulator.keyboard_set_status(true);
   }
-  focusBadge.textContent = "Клавиатура: АКТИВНА";
-  focusBadge.style.color = "#006600";
-});
+  kbdStateEl.textContent = "АКТИВНА";
+  kbdStateEl.className = "kbd-active";
+}
 
-screenFrame.addEventListener("focus", () => {
-  focusBadge.textContent = "Клавиатура: АКТИВНА";
-  focusBadge.style.color = "#006600";
-});
+function sendChoice(digit) {
+  focusEmulator();
+  if (!emulator) return;
+  emulator.keyboard_send_text(digit);
+  setTimeout(() => {
+    if (emulator) emulator.keyboard_send_scancodes([0x1c, 0x9c]);
+  }, 80);
+}
 
-screenFrame.addEventListener("blur", () => {
-  focusBadge.textContent = "Кликни по экрану для ввода";
-  focusBadge.style.color = "#800000";
-});
-
-function sendKey(make, brk) {
-  screenFrame.focus();
-  if (emulator && emulator.keyboard_send_scancodes) {
-    emulator.keyboard_send_scancodes([make, brk]);
-  }
+function sendEnter() {
+  focusEmulator();
+  if (!emulator) return;
+  emulator.keyboard_send_scancodes([0x1c, 0x9c]);
 }
 
 function sendCtrlAltDel() {
-  screenFrame.focus();
-  if (emulator && emulator.keyboard_send_scancodes) {
-    emulator.keyboard_send_scancodes([0x1d, 0x38, 0x53, 0xd3, 0xb8, 0x9d]);
+  focusEmulator();
+  if (!emulator) return;
+  emulator.keyboard_send_scancodes([0x1d, 0x38, 0x53, 0xd3, 0xb8, 0x9d]);
+}
+
+async function checkFile(url) {
+  const resp = await fetch(url, { cache: "no-store" });
+  if (!resp.ok) {
+    throw new Error(`Файл не найден (${resp.status}): ${url}`);
   }
+  const buf = await resp.arrayBuffer();
+  return buf;
 }
 
-function logDiag(html) {
-  diagEl.innerHTML += "\n" + html;
-}
-
-async function checkFile(url, label) {
-  try {
-    const resp = await fetch(url, { cache: "no-store" });
-    if (!resp.ok) {
-      logDiag(`<span class="err">[НЕТ ФАЙЛА]</span> ${label} (HTTP ${resp.status})`);
-      return false;
-    }
-    const buf = await resp.arrayBuffer();
-    logDiag(`[OK] ${label} (${Math.round(buf.byteLength / 1024)} КБ)`);
-    return true;
-  } catch (e) {
-    logDiag(`<span class="err">[ОШИБКА ДОСТУПА]</span> ${label} — открой страницу через сайт GitHub Pages!`);
-    return false;
-  }
-}
-
-function loadScript(src) {
+function loadScript(url) {
   return new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = src;
+    s.src = url + "?v=" + Date.now();
     s.onload = resolve;
-    s.onerror = () => reject(new Error("Не удалось загрузить " + src));
+    s.onerror = () => reject(new Error("Не удалось загрузить скрипт: " + url));
     document.head.appendChild(s);
   });
 }
 
 async function startEmulator() {
-  if (location.protocol === "file:") {
-    diagEl.innerHTML = `<span class="warn">⚠ Страница открыта локально с диска (file://).</span>\nБраузер разрешает автоподключение к ../emulator/ только на сайте GitHub Pages:\nhttps://mityawin98.github.io/vibe-games/community_games/win98_bootdisk_emu.html`;
-    statusEl.textContent = "Открой страницу через сайт GitHub Pages";
-    return;
-  }
-
-  const checks = await Promise.all([
-    checkFile(FILES.lib, "../emulator/libv86.js"),
-    checkFile(FILES.wasm, "../emulator/v86.wasm"),
-    checkFile(FILES.bios, "../emulator/seabios.bin"),
-    checkFile(FILES.vgabios, "../emulator/vgabios.bin"),
-    checkFile(FILES.fda, "../emulator/windows.98.bootdisk.ima")
-  ]);
-
-  if (checks.includes(false)) {
-    statusEl.textContent = "Ошибка: не все файлы найдены в ../emulator/";
-    return;
-  }
+  const base = "../emulator/";
+  const requiredFiles = [
+    "libv86.js",
+    "v86.wasm",
+    "seabios.bin",
+    "vgabios.bin",
+    "windows.98.bootdisk.ima"
+  ];
 
   try {
-    await loadScript(FILES.lib);
-    const Ctor = window.V86 || window.V86Starter || (window.v86 && (window.v86.V86 || window.v86.V86Starter));
-    if (!Ctor) {
-      throw new Error("Конструктор V86 не найден в libv86.js");
+    if (window.location.protocol === "file:") {
+      appendLog("[ВНИМАНИЕ] Страница открыта локально (file://). Браузер может блокировать загрузку .wasm и .ima.", "log-warn");
+      appendLog("Открой страницу через GitHub Pages: https://mityawin98.github.io/vibe-games/community_games/win98_bootdisk_emu.html", "log-warn");
     }
 
-    diagEl.style.display = "none";
-    screenContainer.style.display = "block";
-    screenFrame.focus();
+    for (const f of requiredFiles) {
+      await checkFile(base + f);
+      appendLog("[OK] " + base + f, "log-ok");
+    }
 
-    emulator = new Ctor({
-      wasm_path: FILES.wasm,
+    setStatus("Загрузка ядра libv86.js ...");
+    await loadScript(base + "libv86.js");
+
+    const EmulatorCtor = window.V86 || window.V86Starter || (window.v86 && (window.v86.V86 || window.v86.V86Starter));
+    if (!EmulatorCtor) {
+      throw new Error("Конструктор V86 / V86Starter не найден в libv86.js");
+    }
+
+    appendLog("Запуск виртуального ПК x86 (32 МБ ОЗУ, графический VGA-текст)...", "log-ok");
+    setStatus("Эмулятор запущен: A:\windows.98.bootdisk.ima (нажми 1 или 2 в меню)");
+
+    emulator = new EmulatorCtor({
+      wasm_path: base + "v86.wasm",
       memory_size: 32 * 1024 * 1024,
       vga_memory_size: 2 * 1024 * 1024,
       screen_container: screenContainer,
-      screen: {
-        container: screenContainer,
-        use_graphical_text: false,
-        scale: 1
-      },
-      bios: { url: FILES.bios },
-      vga_bios: { url: FILES.vgabios },
-      fda: { url: FILES.fda },
+      use_graphical_text: true,
+      bios: { url: base + "seabios.bin" },
+      vga_bios: { url: base + "vgabios.bin" },
+      fda: { url: base + "windows.98.bootdisk.ima" },
       boot_order: 0x123,
       autostart: true,
       disable_mouse: true
     });
 
-    statusEl.textContent = "Эмулятор запущен: A:\windows.98.bootdisk.ima (нажми 1 или 2 в меню)";
+    emulator.add_listener("emulator-ready", () => {
+      logEl.style.display = "none";
+      focusEmulator();
+    });
+
+    setTimeout(() => {
+      logEl.style.display = "none";
+      focusEmulator();
+    }, 1200);
+
   } catch (err) {
-    diagEl.style.display = "block";
-    screenContainer.style.display = "none";
-    logDiag(`<span class="err">[ОШИБКА ЗАПУСКА]</span> ${err.message}`);
-    statusEl.textContent = "Ошибка запуска: " + err.message;
+    appendLog("[ОШИБКА] " + err.message, "log-err");
+    setStatus("Ошибка запуска: " + err.message);
   }
 }
 
-window.addEventListener("load", startEmulator);
+window.addEventListener("error", (e) => {
+  if (e && e.message) {
+    appendLog("[JS ОШИБКА] " + e.message, "log-err");
+  }
+});
+
+startEmulator();
 </script>
 </body>
 </html>
