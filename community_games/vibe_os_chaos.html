@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeOS XP/7: Домашка и Игры — Vibe Games</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    font-family: 'Tahoma', 'Segoe UI', sans-serif;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #1b5e91;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Верхняя панель портала Vibe Games */
+  .vibe-bar {
+    background: #111827;
+    color: #fff;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    border-bottom: 2px solid #3b82f6;
+    z-index: 9999;
+  }
+  .vibe-back {
+    color: #60a5fa;
+    text-decoration: none;
+    font-weight: bold;
+    background: #1f2937;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid #374151;
+  }
+  .vibe-back:hover {
+    background: #374151;
+    color: #93c5fd;
+  }
+  .time-travel-btn {
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    color: #fff;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(236, 72, 153, 0.6);
+    animation: pulse 2s infinite;
+  }
+  .time-travel-btn:hover {
+    transform: scale(1.05);
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(236, 72, 153, 0.6); }
+    50% { box-shadow: 0 0 18px rgba(139, 92, 246, 0.9); }
+  }
+
+  /* Рабочий стол Windows XP / 7 */
+  .desktop {
+    flex: 1;
+    position: relative;
+    background: linear-gradient(to bottom, #2478c9 0%, #5da9e9 58%, #3c8d2f 58%, #2a6e20 100%);
+    overflow: hidden;
+    padding: 16px;
+  }
+  /* Облачка на фоне XP */
+  .cloud {
+    position: absolute;
+    background: rgba(255,255,255,0.75);
+    border-radius: 50px;
+    filter: blur(2px);
+    pointer-events: none;
+  }
+
+  /* Панель задач с целями */
+  .quest-box {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 280px;
+    background: rgba(240, 244, 248, 0.95);
+    border: 2px solid #0054e3;
+    border-radius: 8px;
+    box-shadow: 3px 4px 12px rgba(0,0,0,0.4);
+    padding: 10px;
+    z-index: 50;
+  }
+  .quest-title {
+    font-weight: bold;
+    color: #003399;
+    font-size: 13px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .quest-item {
+    font-size: 12px;
+    margin: 5px 0;
+    color: #1e293b;
+  }
+  .quest-done {
+    text-decoration: line-through;
+    color: #16a34a;
+    font-weight: bold;
+  }
+  .quest-fail {
+    color: #dc2626;
+    font-weight: bold;
+  }
+
+  /* Ярлыки на рабочем столе */
+  .icons-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 90px;
+    position: relative;
+    z-index: 10;
+  }
+  .desktop-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    color: #fff;
+    text-shadow: 1px 1px 2px #000;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+  }
+  .desktop-icon:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+  }
+  .icon-img {
+    font-size: 34px;
+    margin-bottom: 4px;
+  }
+
+  /* Окна в стиле XP / Aero */
+  .window {
+    position: absolute;
+    background: #ece9d8;
+    border: 3px solid #0054e3;
+    border-radius: 8px 8px 4px 4px;
+    box-shadow: 4px 6px 20px rgba(0,0,0,0.45);
+    min-width: 340px;
+    max-width: 94vw;
+    display: none;
+    flex-direction: column;
+    z-index: 100;
+  }
+  .window.active {
+    display: flex;
+  }
+  .win-header {
+    background: linear-gradient(to bottom, #0058e6 0%, #2781ff 15%, #0054e3 85%, #003eb3 100%);
+    color: #fff;
+    padding: 6px 10px;
+    font-weight: bold;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: grab;
+    border-radius: 4px 4px 0 0;
+  }
+  .win-header:active {
+    cursor: grabbing;
+  }
+  .win-close {
+    background: #e81123;
+    color: #fff;
+    border: 1px solid #fff;
+    border-radius: 3px;
+    width: 22px;
+    height: 22px;
+    font-weight: bold;
+    cursor: pointer;
+    line-height: 18px;
+    text-align: center;
+  }
+  .win-close:hover {
+    background: #ff3b4b;
+  }
+  .win-body {
+    padding: 12px;
+    font-size: 13px;
+    color: #111;
+    max-height: 65vh;
+    overflow-y: auto;
+  }
+
+  /* Кнопки XP */
+  .xp-btn {
+    background: linear-gradient(to bottom, #ffffff 0%, #e3e3db 100%);
+    border: 1px solid #7f9db9;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: #000;
+    font-weight: bold;
+    margin: 4px 4px 4px 0;
+  }
+  .xp-btn:hover {
+    border-color: #0054e3;
+    background: linear-gradient(to bottom, #fff7e6 0%, #ffe0a3 100%);
+  }
+  .xp-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Панель задач снизу */
+  .taskbar {
+    height: 36px;
+    background: linear-gradient(to bottom, #245edb 0%, #3f8cf3 12%, #245edb 88%, #1941a5 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 10px;
+    z-index: 200;
+    border-top: 1px solid #6ba7ff;
+  }
+  .start-btn {
+    height: 100%;
+    background: linear-gradient(to bottom, #3c9d36 0%, #52b848 15%, #388e33 88%, #256421 100%);
+    color: #fff;
+    font-weight: bold;
+    font-style: italic;
+    font-size: 15px;
+    border: none;
+    border-radius: 0 12px 12px 0;
+    padding: 0 18px 0 12px;
+    cursor: pointer;
+    box-shadow: 2px 0 6px rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .start-btn:hover {
+    filter: brightness(1.08);
+  }
+  .tray {
+    background: #0f8dea;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    color: #fff;
+    font-size: 12px;
+    border-left: 1px solid #10499e;
+  }
+
+  /* Внутренние элементы приложений */
+  .browser-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    background: #fff;
+    padding: 4px 8px;
+    border: 1px solid #999;
+    border-radius: 3px;
+    font-size: 12px;
+    color: #333;
+  }
+  .site-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    padding: 10px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .dl-btn {
+    display: inline-block;
+    padding: 6px 12px;
+    margin: 4px 4px 0 0;
+    border-radius: 4px;
+    border: none;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .progress-wrap {
+    width: 100%;
+    height: 18px;
+    background: #fff;
+    border: 1px solid #666;
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: repeating-linear-gradient(45deg, #22c55e, #22c55e 10px, #16a34a 10px, #16a34a 20px);
+    transition: width 0.2s;
+  }
+  .ai-output {
+    background: #fff;
+    border: 1px solid #94a3b8;
+    padding: 10px;
+    min-height: 90px;
+    border-radius: 4px;
+    margin-top: 8px;
+    font-family: 'Times New Roman', serif;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .virus-popup {
+    position: absolute;
+    background: #fff0f0;
+    border: 3px solid #dc2626;
+    border-radius: 6px;
+    padding: 10px;
+    width: 240px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+    z-index: 300;
+    animation: shake 0.3s infinite;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-2px, 2px); }
+    75% { transform: translate(2px, -2px); }
+  }
+
+  /* BSOD (Синий экран смерти) */
+  .bsod {
+    position: fixed;
+    inset: 0;
+    background: #0000aa;
+    color: #fff;
+    font-family: 'Courier New', monospace;
+    padding: 30px;
+    z-index: 10000;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .bsod.active {
+    display: flex;
+  }
+  .bsod h2 {
+    background: #aaa;
+    color: #0000aa;
+    display: inline-block;
+    padding: 2px 8px;
+    margin-bottom: 16px;
+  }
+
+  /* Экран победы / финала */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 9000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.active {
+    display: flex;
+  }
+  .modal-card {
+    background: #ece9d8;
+    border: 3px solid #0054e3;
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 440px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  }
+  .log-box {
+    background: #1e293b;
+    color: #38bdf8;
+    font-family: monospace;
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-top: 8px;
+    max-height: 60px;
+    overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+
+<div class="vibe-bar">
+  <a href="../index.html" class="vibe-back">← В Vibe Games</a>
+  <div><b>VibeOS XP/7: Идеальный вечер</b> • Попытка #<span id="loopCount">1</span></div>
+  <button class="time-travel-btn" onclick="rewindTime()" title="Откатить время на 15 секунд назад и изменить выбор!">⏪ Отмотать время (-15 сек)</button>
+</div>
+
+<div class="desktop" id="desktop">
+  <!-- Декоративные облака -->
+  <div class="cloud" style="width:140px;height:40px;top:40px;left:220px;"></div>
+  <div class="cloud" style="width:190px;height:50px;top:90px;left:480px;"></div>
+
+  <!-- Список задач -->
+  <div class="quest-box">
+    <div class="quest-title">
+      <span>📋 Задачи до прихода мамы</span>
+      <span id="timerDisplay">01:30</span>
+    </div>
+    <div class="quest-item" id="q1">⬜ 1. Сделать доклад в Нейросети на нужную тему</div>
+    <div class="quest-item" id="q2">⬜ 2. Сохранить файл домашки в WordPad</div>
+    <div class="quest-item" id="q3">⬜ 3. Скачать и установить «Super Craft 3D» без вирусов</div>
+    <div class="quest-item" id="q4">⬜ 4. Очистить ПК (0 вирусов в системе)</div>
+    <div class="log-box" id="eventLog">Система загружена. Удачи!</div>
+  </div>
+
+  <!-- Ярлыки -->
+  <div class="icons-grid">
+    <div class="desktop-icon" onclick="openWin('winBrowser')">
+      <div class="icon-img">🌐</div>
+      <div>Internet Explorer 7</div>
+    </div>
+    <div class="desktop-icon" onclick="openWin('winAI')">
+      <div class="icon-img">🤖</div>
+      <div>НейроGPT v0.9</div>
+    </div>
+    <div class="desktop-icon" onclick="openWin('winWord')">
+      <div class="icon-img">📝</div>
+      <div>Домашка.doc</div>
+    </div>
+    <div class="desktop-icon" onclick="openWin('winAV')">
+      <div class="icon-img">🛡️</div>
+      <div>Антивирус Каспер-Кот</div>
+    </div>
+    <div class="desktop-icon" onclick="launchGame()">
+      <div class="icon-img">🎮</div>
+      <div>SuperCraft3D.exe</div>
+    </div>
+  </div>
+
+  <!-- Окно Браузера -->
+  <div class="window" id="winBrowser" style="top: 60px; left: 130px; width: 440px;">
+    <div class="win-header" onmousedown="startDrag(event, 'winBrowser')">
+      <span>🌐 Internet Explorer 7 — Скачать игры бесплатно</span>
+      <button class="win-close" onclick="closeWin('winBrowser')">✕</button>
+    </div>
+    <div class="win-body">
+      <div class="browser-bar">🔒 http://super-torrent-igry-2009.ru/download</div>
+      <div class="site-card">
+        <b>🎮 Super Craft 3D (Полная версия + Моды)</b>
+        <p style="margin:4px 0;font-size:12px;color:#475569;">Выберите зеркало для скачивания (осторожно, реклама любит подменять кнопки!):</p>
+        <div id="downloadButtonsArea"></div>
+      </div>
+      <div id="dlStatus" style="display:none;">
+        <div id="dlFileName" style="font-weight:bold;font-size:12px;">Загрузка...</div>
+        <div class="progress-wrap"><div class="progress-fill" id="dlBar"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Окно Нейросети -->
+  <div class="window" id="winAI" style="top: 90px; left: 200px; width: 450px;">
+    <div class="win-header" onmousedown="startDrag(event, 'winAI')">
+      <span>🤖 НейроGPT — Генератор школьных докладов</span>
+      <button class="win-close" onclick="closeWin('winAI')">✕</button>
+    </div>
+    <div class="win-body">
+      <div style="background:#fef3c7;border:1px solid #f59e0b;padding:6px;border-radius:4px;margin-bottom:8px;">
+        📌 <b>Задание учителя:</b> Написать доклад на тему: <span id="targetTopic" style="color:#b45309;font-weight:bold;"></span>
+      </div>
+      <label style="font-size:12px;font-weight:bold;">Выбери запрос (промпт) для нейросети:</label>
+      <div id="aiPromptsArea" style="margin-top:6px;"></div>
+      <div class="ai-output" id="aiOutput"><i>Здесь появится текст доклада...</i></div>
+      <button class="xp-btn" id="copyAiBtn" onclick="copyAiText()" style="margin-top:8px;" disabled>📋 Скопировать в Домашку</button>
+    </div>
+  </div>
+
+  <!-- Окно Домашки -->
+  <div class="window" id="winWord" style="top: 120px; left: 260px; width: 420px;">
+    <div class="win-header" onmousedown="startDrag(event, 'winWord')">
+      <span>📝 WordPad — Домашка.doc</span>
+      <button class="win-close" onclick="closeWin('winWord')">✕</button>
+    </div>
+    <div class="win-body">
+      <div style="font-size:12px;margin-bottom:6px;">Тема по заданию: <b id="wordTargetTopic"></b></div>
+      <textarea id="wordText" rows="6" style="width:100%;padding:6px;font-family:'Times New Roman',serif;" placeholder="Вставь сюда готовый доклад из нейросети..."></textarea>
+      <div style="margin-top:8px;">
+        <button class="xp-btn" onclick="saveHomework()">💾 Сохранить на рабочий стол</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Окно Антивируса -->
+  <div class="window" id="winAV" style="top: 140px; left: 160px; width: 390px;">
+    <div class="win-header" onmousedown="startDrag(event, 'winAV')">
+      <span>🛡️ Антивирус Каспер-Кот 2009</span>
+      <button class="win-close" onclick="closeWin('winAV')">✕</button>
+    </div>
+    <div class="win-body">
+      <div>Статус системы: <b id="avStatus" style="color:#16a34a;">Угроз не обнаружено</b></div>
+      <div style="font-size:12px;color:#475569;margin:6px 0;">Активных вирусов: <b id="virusCount">0</b></div>
+      <button class="xp-btn" onclick="runAntivirus()">🔍 Быстрая проверка и лечение</button>
+      <div id="avLog" style="margin-top:8px;font-size:12px;color:#334155;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Нижняя панель задач -->
+<div class="taskbar">
+  <button class="start-btn" onclick="triggerRandomChaos()">🪟 Пуск</button>
+  <div style="color:#fff;font-size:12px;">💡 Подсказка: если всё пошло не так — жми <b>«Отмотать время»</b> сверху!</div>
+  <div class="tray">
+    <span id="trayShield">🛡️ ОК</span>
+    <span id="clock">21:45</span>
+  </div>
+</div>
+
+<!-- Синий экран смерти -->
+<div class="bsod" id="bsodScreen">
+  <h2>VibeOS FATAL ERROR</h2>
+  <p>A problem has been detected and Windows has been shut down to prevent damage to your homework.</p>
+  <p id="bsodReason">REASON: SYSTEM_OVERLOAD_BY_MEMES_AND_VIRUSES</p>
+  <br>
+  <p>Не паникуй! У тебя есть машина времени!</p>
+  <div>
+    <button class="xp-btn" style="font-size:15px;padding:10px 18px;" onclick="rewindTime()">⏪ Отмотать время назад</button>
+    <button class="xp-btn" style="font-size:15px;padding:10px 18px;" onclick="fullRestart()">🔄 Начать заново (новый рандом)</button>
+  </div>
+</div>
+
+<!-- Финальное окно -->
+<div class="modal-overlay" id="endModal">
+  <div class="modal-card">
+    <h2 id="endTitle" style="margin-top:0;color:#0054e3;">🎉 Идеальный вечер!</h2>
+    <p id="endDesc"></p>
+    <button class="xp-btn" style="font-size:14px;padding:8px 16px;" onclick="fullRestart()">🎲 Сыграть ещё (новые рандомные события)</button>
+  </div>
+</div>
+
+<script>
+  const TOPICS = [
+    { name: "Строение вулканов", goodKey: "volcano", bad1: "Рецепт пельменей от нейросети", bad2: "Почему коты правят миром" },
+    { name: "Круговорот воды в природе", goodKey: "water", bad1: "История создания Майнкрафта", bad2: "Как правильно спать на уроках" },
+    { name: "Планеты Солнечной системы", goodKey: "space", bad1: "Обзор на шаурму у вокзала", bad2: "Тайны пирамид и пришельцев" },
+    { name: "Жизнь динозавров", goodKey: "dino", bad1: "Гайд по установке Windows XP", bad2: "Почему арбуз — это ягода-мутант" }
+  ];
+
+  const GENERATED_TEXTS = {
+    volcano: "Вулкан — это геологическое образование над трещинами в земной коре, по которым на поверхность извергается магма, образуя лаву и вулканические газы.",
+    water: "Круговорот воды в природе — это непрерывный процесс перемещения воды с поверхности океанов и суши в атмосферу и обратно в виде осадков.",
+    space: "В Солнечную систему входят восемь основных планет: Меркурий, Венера, Земля, Марс, Юпитер, Сатурн, Уран и Нептун, вращающихся вокруг Солнца.",
+    dino: "Динозавры — это древние пресмыкающиеся, господствовавшие на Земле в мезозойскую эру более 160 миллионов лет назад."
+  };
+
+  const GLITCH_TEXTS = [
+    "Бррр... Шкибиди-вулкан извергает кетчуп и майонез! Ошибка 404: мозг нейросети перегрелся!",
+    "Я нейросеть, и мне лень делать твою домашку. Пойду лучше посмотрю мемы с котиками!",
+    "Внимание! Вместо доклада сгенерирован список покупок: батон, молоко, 40 кг пельменей."
+  ];
+
+  let state = {};
+  let historySnapshots = [];
+  let timerInterval = null;
+  let chaosInterval = null;
+  let loopNum = 1;
+
+  function logEvent(msg) {
+    const box = document.getElementById('eventLog');
+    box.innerHTML = `> ${msg}<br>` + box.innerHTML;
+  }
+
+  function saveSnapshot() {
+    const copy = JSON.parse(JSON.stringify(state));
+    copy.wordText = document.getElementById('wordText').value;
+    copy.aiOutput = document.getElementById('aiOutput').innerHTML;
+    copy.copyDisabled = document.getElementById('copyAiBtn').disabled;
+    historySnapshots.push(copy);
+    if (historySnapshots.length > 20) historySnapshots.shift();
+  }
+
+  function rewindTime() {
+    document.getElementById('bsodScreen').classList.remove('active');
+    if (historySnapshots.length > 2) {
+      // Откатываем на 2-3 шага назад
+      const snap = historySnapshots[Math.max(0, historySnapshots.length - 3)];
+      historySnapshots = historySnapshots.slice(0, Math.max(1, historySnapshots.length - 2));
+      state = JSON.parse(JSON.stringify(snap));
+      document.getElementById('wordText').value = snap.wordText || "";
+      document.getElementById('aiOutput').innerHTML = snap.aiOutput || "<i>Здесь появится текст доклада...</i>";
+      document.getElementById('copyAiBtn').disabled = snap.copyDisabled;
+      clearVirusPopups();
+      renderBrowserButtons();
+      renderAiPrompts();
+      updateUI();
+      logEvent("⏪ ВРЕМЯ ОТМОТАНО! События повернули в другое русло!");
+    } else {
+      logEvent("⏪ Вы в самом начале временной линии!");
+    }
+  }
+
+  function initGame() {
+    const topicObj = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+    state = {
+      timeLeft: 90,
+      topic: topicObj,
+      aiTextValid: false,
+      currentAiText: "",
+      hwDone: false,
+      gameInstalled: false,
+      viruses: 0,
+      gameOver: false
+    };
+    historySnapshots = [];
+    document.getElementById('targetTopic').textContent = topicObj.name;
+    document.getElementById('wordTargetTopic').textContent = topicObj.name;
+    document.getElementById('wordText').value = "";
+    document.getElementById('aiOutput').innerHTML = "<i>Здесь появится текст доклада...</i>";
+    document.getElementById('copyAiBtn').disabled = true;
+    document.getElementById('dlStatus').style.display = "none";
+    document.getElementById('eventLog').innerHTML = "Система загружена. Сделай всё идеально!";
+    document.getElementById('bsodScreen').classList.remove('active');
+    document.getElementById('endModal').classList.remove('active');
+    clearVirusPopups();
+    renderBrowserButtons();
+    renderAiPrompts();
+    updateUI();
+    saveSnapshot();
+
+    clearInterval(timerInterval);
+    clearInterval(chaosInterval);
+
+    timerInterval = setInterval(() => {
+      if (state.gameOver) return;
+      state.timeLeft--;
+      if (state.timeLeft % 5 === 0) saveSnapshot();
+      updateUI();
+      if (state.timeLeft <= 0) {
+        triggerBSOD("ВРЕМЯ ВЫШЛО! Мама зашла в комнату, а домашка не готова!");
+      }
+    }, 1000);
+
+    chaosInterval = setInterval(() => {
+      if (state.gameOver) return;
+      if (Math.random() < 0.38) {
+        randomEvent();
+      }
+    }, 8500);
+  }
+
+  function fullRestart() {
+    loopNum++;
+    document.getElementById('loopCount').textContent = loopNum;
+    initGame();
+  }
+
+  function renderBrowserButtons() {
+    const area = document.getElementById('downloadButtonsArea');
+    // Рандомно перемешиваем кнопки, чтобы игрок смотрел на текст и размер файла!
+    const buttons = [
+      { label: "⬇ СКАЧАТЬ БЫСТРО (1.2 МБ .exe)", type: "virus", color: "#16a34a" },
+      { label: "⬇ SuperCraft3D_Setup.zip (450 МБ)", type: "game", color: "#2563eb" },
+      { label: "⬇ DOWNLOAD FREE NO SMS (0.4 МБ)", type: "virus", color: "#ea580c" },
+      { label: "⬇ Установить Амиго + Спутник", type: "adware", color: "#9333ea" }
+    ];
+    buttons.sort(() => Math.random() - 0.5);
+    area.innerHTML = "";
+    buttons.forEach(b => {
+      const btn = document.createElement('button');
+      btn.className = "dl-btn";
+      btn.style.background = b.color;
+      btn.textContent = b.label;
+      btn.onclick = () => startDownload(b.type, b.label);
+      area.appendChild(btn);
+    });
+  }
+
+  function startDownload(type, label) {
+    saveSnapshot();
+    const status = document.getElementById('dlStatus');
+    const bar = document.getElementById('dlBar');
+    const fname = document.getElementById('dlFileName');
+    status.style.display = "block";
+    fname.textContent = "Скачивание: " + label;
+    bar.style.width = "0%";
+
+    let prog = 0;
+    const iv = setInterval(() => {
+      prog += 25;
+      bar.style.width = prog + "%";
+      if (prog >= 100) {
+        clearInterval(iv);
+        // Случайный подвох даже при скачивании!
+        if (type === "game" && Math.random() < 0.25) {
+          addVirus("Подмена файла на сервере! Вместе с игрой пролез троян!");
+          state.gameInstalled = true;
+        } else if (type === "game") {
+          state.gameInstalled = true;
+          logEvent("✅ Super Craft 3D успешно скачана и установлена!");
+        } else if (type === "adware") {
+          addVirus("Установлен Браузер Амиго и 15 панелей поиска!");
+        } else {
+          addVirus("Вы нажали на фейковую кнопку! Запущен вирус-баннер!");
+        }
+        renderBrowserButtons();
+        updateUI();
+      }
+    }, 220);
+  }
+
+  function renderAiPrompts() {
+    const area = document.getElementById('aiPromptsArea');
+    const t = state.topic;
+    const options = [
+      { text: `Напиши научный доклад: "${t.name}"`, valid: true },
+      { text: `Напиши сочинение: "${t.bad1}"`, valid: false },
+      { text: `Расскажи про: "${t.bad2}"`, valid: false }
+    ];
+    options.sort(() => Math.random() - 0.5);
+    area.innerHTML = "";
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = "xp-btn";
+      btn.textContent = opt.text;
+      btn.onclick = () => generateAi(opt.valid);
+      area.appendChild(btn);
+    });
+  }
+
+  function generateAi(isValidPrompt) {
+    saveSnapshot();
+    const out = document.getElementById('aiOutput');
+    const copyBtn = document.getElementById('copyAiBtn');
+    out.innerHTML = "⏳ <i>Нейросеть думает...</i>";
+    copyBtn.disabled = true;
+
+    setTimeout(() => {
+      // Рандомный шанс, что нейросеть затупит даже при правильном промпте!
+      if (isValidPrompt && Math.random() < 0.32) {
+        const glitch = GLITCH_TEXTS[Math.floor(Math.random() * GLITCH_TEXTS.length)];
+        out.innerHTML = `<span style="color:#dc2626;">${glitch}</span>`;
+        state.aiTextValid = false;
+        state.currentAiText = glitch;
+        logEvent("🤖 Нейросеть сглючила и написала бред! Попробуй ещё или отмотай время!");
+      } else if (isValidPrompt) {
+        const good = GENERATED_TEXTS[state.topic.goodKey];
+        out.innerHTML = `<span style="color:#15803d;">${good}</span>`;
+        state.aiTextValid = true;
+        state.currentAiText = good;
+        logEvent("🤖 Нейросеть написала отличный доклад!");
+      } else {
+        const wrong = "Этот доклад написан совсем не по заданной теме. Учительница поставит двойку!";
+        out.innerHTML = `<span style="color:#b45309;">${wrong}</span>`;
+        state.aiTextValid = false;
+        state.currentAiText = wrong;
+        logEvent("⚠ Вы выбрали не ту тему для доклада!");
+      }
+      copyBtn.disabled = false;
+      renderAiPrompts();
+    }, 500);
+  }
+
+  function copyAiText() {
+    document.getElementById('wordText').value = state.currentAiText;
+    openWin('winWord');
+    logEvent("📋 Текст вставлен в WordPad.");
+  }
+
+  function saveHomework() {
+    saveSnapshot();
+    const txt = document.getElementById('wordText').value.trim();
+    if (!txt) {
+      logEvent("❌ Файл пустой! Сначала сгенерируй доклад.");
+      return;
+    }
+    if (state.aiTextValid && txt === state.currentAiText) {
+      state.hwDone = true;
+      logEvent("✅ Домашка сохранена на отлично!");
+    } else {
+      state.hwDone = false;
+      logEvent("❌ В файле ерунда или не та тема! Переделай доклад!");
+    }
+    updateUI();
+  }
+
+  function addVirus(reason) {
+    state.viruses++;
+    logEvent("☣ ВИРУС: " + reason);
+    spawnVirusPopup();
+    if (state.viruses >= 4) {
+      triggerBSOD("КРИТИЧЕСКОЕ ЗАРАЖЕНИЕ СИСТЕМЫ (4+ вирусов уничтожили реестр)!");
+    }
+  }
+
+  function spawnVirusPopup() {
+    const desk = document.getElementById('desktop');
+    const pop = document.createElement('div');
+    pop.className = "virus-popup";
+    pop.style.top = (60 + Math.random() * 260) + "px";
+    pop.style.left = (100 + Math.random() * 360) + "px";
+    const msgs = [
+      "🎉 ВЫ ВЫИГРАЛИ 1000 АЙФОНОВ! ЖМИ!",
+      "⚠ ВАШ ПК ЗАБЛОКИРОВАН КОТОМ-ХАКЕРОМ!",
+      "🔥 СРОЧНО СКАЧАЙТЕ ОПЕРАТИВНУЮ ПАМЯТЬ!",
+      "💀 ОШИБКА: УДАЛЕНИЕ ПАПКИ SYSTEM32..."
+    ];
+    const m = msgs[Math.floor(Math.random() * msgs.length)];
+    pop.innerHTML = `<div style="font-weight:bold;color:#dc2626;font-size:12px;">${m}</div>
+      <button class="xp-btn" style="margin-top:6px;" onclick="this.parentElement.remove()">Закрыть окно</button>`;
+    desk.appendChild(pop);
+  }
+
+  function clearVirusPopups() {
+    document.querySelectorAll('.virus-popup').forEach(el => el.remove());
+  }
+
+  function runAntivirus() {
+    saveSnapshot();
+    const log = document.getElementById('avLog');
+    if (state.viruses === 0) {
+      log.textContent = "Каспер-Кот мурчит: вирусов нет!";
+      return;
+    }
+    // Рандом: антивирус может вылечить всё или случайно удалить сохранение домашки!
+    if (Math.random() < 0.25 && state.hwDone) {
+      state.viruses = 0;
+      state.hwDone = false;
+      clearVirusPopups();
+      log.textContent = "Вирусы удалены, но антивирус случайно съел файл Домашка.doc!";
+      logEvent("🙀 Антивирус по ошибке удалил домашку! Сохрани её заново!");
+    } else {
+      state.viruses = 0;
+      clearVirusPopups();
+      log.textContent = "Все вирусы успешно отправлены в карантин!";
+      logEvent("🛡️ Каспер-Кот очистил систему от вирусов!");
+    }
+    updateUI();
+  }
+
+  function randomEvent() {
+    const roll = Math.random();
+    if (roll < 0.35) {
+      addVirus("Всплывающий баннер сам запустился в фоне!");
+    } else if (roll < 0.65 && state.hwDone) {
+      state.hwDone = false;
+      logEvent("⚡ Скачок напряжения! Несохранённая домашка слетела!");
+    } else {
+      logEvent("🪟 Центр обновлений Windows хочет перезагрузить ПК... Еле отменили!");
+    }
+    updateUI();
+  }
+
+  function triggerRandomChaos() {
+    saveSnapshot();
+    logEvent("🎲 Вы нажали «Пуск» — запустился случайный процесс!");
+    randomEvent();
+  }
+
+  function launchGame() {
+    if (state.viruses > 0) {
+      addVirus("Нельзя запускать игры при активных вирусах!");
+      updateUI();
+      return;
+    }
+    if (!state.gameInstalled) {
+      logEvent("⚠ Игра ещё не скачана! Открой Internet Explorer 7.");
+      openWin('winBrowser');
+      return;
+    }
+    if (!state.hwDone) {
+      logEvent("⚠ Сначала сделай и сохрани домашку, иначе мама выключит ПК!");
+      openWin('winWord');
+      return;
+    }
+    // Победа!
+    state.gameOver = true;
+    clearInterval(timerInterval);
+    clearInterval(chaosInterval);
+    document.getElementById('endTitle').textContent = "🏆 ПОБЕДА! Идеальный ран пройден!";
+    document.getElementById('endDesc').textContent =
+      `Ты победил рандом за ${loopNum} попыт.(-ок)! Доклад на тему «${state.topic.name}» сдан, вирусов ноль, а Super Craft 3D запущена!`;
+    document.getElementById('endModal').classList.add('active');
+  }
+
+  function triggerBSOD(reason) {
+    state.gameOver = false;
+    document.getElementById('bsodReason').textContent = "REASON: " + reason;
+    document.getElementById('bsodScreen').classList.add('active');
+  }
+
+  function updateUI() {
+    const mins = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
+    const secs = String(state.timeLeft % 60).padStart(2, '0');
+    document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
+
+    const q1 = document.getElementById('q1');
+    const q2 = document.getElementById('q2');
+    const q3 = document.getElementById('q3');
+    const q4 = document.getElementById('q4');
+
+    q1.textContent = (state.aiTextValid ? "✅" : "⬜") + " 1. Сделать доклад в Нейросети на нужную тему";
+    q1.className = "quest-item" + (state.aiTextValid ? " quest-done" : "");
+
+    q2.textContent = (state.hwDone ? "✅" : "⬜") + " 2. Сохранить файл домашки в WordPad";
+    q2.className = "quest-item" + (state.hwDone ? " quest-done" : "");
+
+    q3.textContent = (state.gameInstalled ? "✅" : "⬜") + " 3. Скачать и установить «Super Craft 3D»";
+    q3.className = "quest-item" + (state.gameInstalled ? " quest-done" : "");
+
+    q4.textContent = (state.viruses === 0 ? "✅" : "❌") + ` 4. Очистить ПК (Вирусов: ${state.viruses})`;
+    q4.className = "quest-item " + (state.viruses === 0 ? "quest-done" : "quest-fail");
+
+    document.getElementById('virusCount').textContent = state.viruses;
+    const avStat = document.getElementById('avStatus');
+    const tray = document.getElementById('trayShield');
+    if (state.viruses > 0) {
+      avStat.textContent = "ОБНАРУЖЕНА УГРОЗА!";
+      avStat.style.color = "#dc2626";
+      tray.textContent = "☣ ВИРУС!";
+    } else {
+      avStat.textContent = "Угроз не обнаружено";
+      avStat.style.color = "#16a34a";
+      tray.textContent = "🛡️ ОК";
+    }
+  }
+
+  // Управление окнами и перетаскиванием
+  let zTop = 100;
+  function openWin(id) {
+    const el = document.getElementById(id);
+    el.classList.add('active');
+    zTop++;
+    el.style.zIndex = zTop;
+  }
+  function closeWin(id) {
+    document.getElementById(id).classList.remove('active');
+  }
+
+  let dragTarget = null, offX = 0, offY = 0;
+  function startDrag(e, id) {
+    dragTarget = document.getElementById(id);
+    zTop++;
+    dragTarget.style.zIndex = zTop;
+    offX = e.clientX - dragTarget.offsetLeft;
+    offY = e.clientY - dragTarget.offsetTop;
+  }
+  document.addEventListener('mousemove', e => {
+    if (!dragTarget) return;
+    dragTarget.style.left = Math.max(0, e.clientX - offX) + "px";
+    dragTarget.style.top = Math.max(0, e.clientY - offY) + "px";
+  });
+  document.addEventListener('mouseup', () => {
+    dragTarget = null;
+  });
+
+  initGame();
+</script>
+</body>
+</html>
