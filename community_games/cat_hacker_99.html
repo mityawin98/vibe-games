@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кот-Хакер 1999 — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
+  body {
+    background: #008080;
+    font-family: "Courier New", Tahoma, monospace;
+    color: #000;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .top-bar {
+    background: #c0c0c0;
+    border-bottom: 2px solid #808080;
+    padding: 4px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+  }
+  .back-btn {
+    background: #c0c0c0;
+    border: 2px outset #fff;
+    padding: 3px 10px;
+    text-decoration: none;
+    color: #000;
+    font-weight: bold;
+    font-size: 13px;
+    font-family: Tahoma, sans-serif;
+  }
+  .back-btn:active { border-style: inset; }
+  .win-title-bar {
+    font-family: Tahoma, sans-serif;
+    font-weight: bold;
+    font-size: 13px;
+    color: #000080;
+  }
+  .clock {
+    border: 2px inset #fff;
+    padding: 2px 8px;
+    font-family: Tahoma, sans-serif;
+    font-size: 12px;
+    background: #c0c0c0;
+  }
+  .desktop {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 8px;
+    padding: 8px;
+    overflow: hidden;
+  }
+  .win98 {
+    background: #c0c0c0;
+    border: 2px outset #fff;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .win-header {
+    background: linear-gradient(90deg, #000080, #1084d0);
+    color: #fff;
+    padding: 3px 6px;
+    font-family: Tahoma, sans-serif;
+    font-weight: bold;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .win-body {
+    flex: 1;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .terminal-screen {
+    background: #050a05;
+    border: 2px inset #fff;
+    color: #33ff33;
+    padding: 8px;
+    font-size: 13px;
+    height: 115px;
+    overflow-y: auto;
+    line-height: 1.35;
+  }
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: Tahoma, sans-serif;
+    font-size: 12px;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 18px;
+    background: #fff;
+    border: 2px inset #808080;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #000080;
+    width: 0%;
+    transition: width 0.2s;
+  }
+  .alarm-fill { background: #cc0000; }
+  .hack-zone {
+    flex: 1;
+    background: #0a0f18;
+    border: 2px inset #fff;
+    color: #00ffcc;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+  }
+  .btn98 {
+    background: #c0c0c0;
+    border: 2px outset #fff;
+    padding: 6px 14px;
+    font-family: Tahoma, sans-serif;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #000;
+  }
+  .btn98:active { border-style: inset; }
+  .btn98:disabled { color: #777; cursor: not-allowed; }
+  .tabs { display: flex; gap: 4px; }
+  .tab-btn {
+    background: #b0b0b0;
+    border: 2px outset #fff;
+    padding: 4px 10px;
+    font-family: Tahoma, sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #c0c0c0; font-weight: bold; border-bottom-color: #c0c0c0; }
+
+  /* Minigames */
+  .wave-track {
+    width: 90%;
+    height: 34px;
+    background: #001a1a;
+    border: 2px solid #00ffcc;
+    position: relative;
+    overflow: hidden;
+  }
+  .wave-target {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    background: rgba(0, 255, 100, 0.35);
+    border-left: 2px solid #00ff66;
+    border-right: 2px solid #00ff66;
+  }
+  .wave-cursor {
+    position: absolute;
+    top: 0;
+    width: 6px;
+    height: 100%;
+    background: #ff3366;
+  }
+  .port-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 64px);
+    gap: 8px;
+  }
+  .port-cell {
+    height: 46px;
+    background: #142238;
+    border: 2px solid #0088aa;
+    color: #00ffcc;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .port-cell.lit { background: #00aa66; color: #000; border-color: #fff; }
+  .port-cell.bad { background: #991122; color: #fff; }
+
+  /* Right panel */
+  .webcam-box {
+    background: #111622;
+    border: 2px inset #fff;
+    padding: 8px;
+    color: #77ff77;
+    text-align: center;
+    position: relative;
+  }
+  .cat-art {
+    font-size: 15px;
+    line-height: 1.2;
+    white-space: pre;
+    font-weight: bold;
+    margin: 4px 0;
+  }
+  .owner-alert {
+    background: #330000;
+    border: 2px solid #ff3333;
+    color: #ffaaaa;
+    padding: 6px;
+    font-family: Tahoma, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .owner-alert.safe { background: #1a241a; border-color: #336633; color: #88cc88; }
+  .owner-alert.warn { background: #443300; border-color: #ffcc00; color: #ffee66; }
+  .owner-alert.danger { background: #660000; border-color: #ff0000; color: #fff; animation: blink 0.35s infinite; }
+  @keyframes blink { 50% { opacity: 0.4; } }
+
+  .desk-mugs {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    background: #5c3a21;
+    border: 2px inset #fff;
+    height: 68px;
+    padding: 6px;
+  }
+  .mug {
+    width: 34px;
+    height: 40px;
+    background: #eee;
+    border: 2px solid #222;
+    border-radius: 0 0 6px 6px;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: bold;
+    transition: transform 0.25s, opacity 0.25s;
+  }
+  .mug::after {
+    content: "";
+    position: absolute;
+    right: -9px;
+    top: 7px;
+    width: 7px;
+    height: 18px;
+    border: 2px solid #222;
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+  }
+  .mug.fallen {
+    transform: translateY(28px) rotate(85deg);
+    opacity: 0.25;
+    pointer-events: none;
+  }
+
+  /* Modal Overlay */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+  }
+  .modal-backdrop.hidden { display: none !important; }
+  .modal-win {
+    width: 460px;
+    max-width: 92vw;
+    background: #c0c0c0;
+    border: 2px outset #fff;
+    box-shadow: 4px 4px 0 #000;
+  }
+  .modal-content {
+    padding: 14px;
+    font-family: Tahoma, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .modal-content ul { margin: 8px 0 12px 18px; }
+  .modal-content li { margin-bottom: 6px; }
+  .modal-actions { text-align: center; margin-top: 10px; }
+
+  .sleep-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.88);
+    color: #88ccff;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 18px;
+    z-index: 10;
+  }
+  .sleep-overlay.active { display: flex; }
+
+  @media (max-width: 780px) {
+    .desktop { grid-template-columns: 1fr; overflow-y: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div class="win-title-bar">КОТ-ХАКЕР 1999 // DIAL-UP 56K</div>
+  <div class="clock" id="clock">23:59</div>
+</div>
+
+<div class="desktop">
+  <!-- Main Terminal Window -->
+  <div class="win98">
+    <div class="win-header">
+      <span>C:\HACK\PES_TECH_SERVER.EXE</span>
+      <span id="serverLabel">СЕРВЕР 1/4: Шлюз «ПёсТех»</span>
+    </div>
+    <div class="win-body">
+      <div class="progress-wrap">
+        <span style="min-width:110px;">Взлом сервера:</span>
+        <div class="progress-bar"><div class="progress-fill" id="hackBar"></div></div>
+        <span id="hackPct" style="min-width:38px;">0%</span>
+      </div>
+      <div class="progress-wrap">
+        <span style="min-width:110px;">Тревога ПёсТех:</span>
+        <div class="progress-bar"><div class="progress-fill alarm-fill" id="alarmBar"></div></div>
+        <span id="alarmPct" style="min-width:38px;">0%</span>
+      </div>
+
+      <div class="terminal-screen" id="termLog">
+        <div>&gt; Инициализация модема 56k... ГОТОВО.</div>
+        <div>&gt; Цель: взломать серверы корпорации «ПёсТех» и скачать секретную формулу Вискаса.</div>
+        <div>&gt; Нажми «ПОДКЛЮЧИТЬСЯ К МОДЕМУ», чтобы начать!</div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tab0" onclick="selectMode(0)">[1] Перехват сигнала</button>
+        <button class="tab-btn" id="tab1" onclick="selectMode(1)">[2] Подбор пароля</button>
+        <button class="tab-btn" id="tab2" onclick="selectMode(2)">[3] Матрица портов</button>
+      </div>
+
+      <div class="hack-zone" id="hackZone">
+        <div class="sleep-overlay" id="sleepOverlay">
+          <div style="font-size:28px; margin-bottom:8px;">(= - . - =) zZz...</div>
+          <div>Ты притворился спящим милым котиком!</div>
+          <div style="font-size:13px; color:#aaa; margin-top:6px;">Отпусти ПРОБЕЛ или нажми кнопку снова, когда хозяин уйдёт</div>
+        </div>
+        <div id="minigameArea" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:10px;">
+          <div>Ожидание подключения к линии...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Monitoring Window -->
+  <div class="win98">
+    <div class="win-header">
+      <span>WEBCAM: КОМНАТА КОТА</span>
+      <span>LIVE</span>
+    </div>
+    <div class="win-body">
+      <div class="webcam-box">
+        <div class="cat-art" id="catArt">   /\_/\
+  ( ■_■ )  &lt; Кот-Хакер
+  /&gt;💻&lt;\    в деле!</div>
+        <div style="font-size:11px; color:#aaa;" id="catStatus">Лапки стучат по клавиатуре...</div>
+      </div>
+
+      <div class="owner-alert safe" id="ownerBox">Коридор: Тихо. Хозяин спит.</div>
+
+      <button class="btn98" id="stealthBtn" onclick="toggleStealth()">🐱 ПРИТВОРИТЬСЯ МИЛЫМ (ПРОБЕЛ)</button>
+
+      <div style="font-family:Tahoma,sans-serif; font-size:12px; font-weight:bold;">Стол с кружками (сбрось для бонуса):</div>
+      <div class="desk-mugs" id="mugsContainer">
+        <div class="mug" onclick="knockMug(0, this)">☕</div>
+        <div class="mug" onclick="knockMug(1, this)">🥛</div>
+        <div class="mug" onclick="knockMug(2, this)">🍵</div>
+        <div class="mug" onclick="knockMug(3, this)">🥤</div>
+      </div>
+
+      <div style="background:#ffffe1; border:1px solid #808080; padding:6px; font-family:Tahoma,sans-serif; font-size:11px; line-height:1.35; flex:1;">
+        <b>Памятка 1999:</b><br>
+        • Проходи мини-игры, чтобы заполнить шкалу сервера на 100%.<br>
+        • Когда слышишь шаги хозяина — жми <b>ПРОБЕЛ</b>, чтобы свернуть хакерский экран и сделать вид, что ты просто спишь!<br>
+        • Скидывай кружки со стола лапкой, чтобы сбить тревогу фаервола.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Start / End Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-win">
+    <div class="win-header">
+      <span id="modalTitle">Кот-Хакер 1999 — Брифинг</span>
+      <span>[X]</span>
+    </div>
+    <div class="modal-content" id="modalBody">
+      <p>Ночь. 1999 год. Пока хозяин спит, ты надеваешь тёмные очки и подключаешься через шипящий модем к серверам злой корпорации <b>«ПёсТех»</b>.</p>
+      <ul>
+        <li>Взламывай узлы через 3 ретро-мини-игры (перехват сигнала, подбор кода, матрица портов).</li>
+        <li>Если в коридоре послышатся шаги хозяина — жми <b>ПРОБЕЛ</b> или кнопку «Притвориться милым»!</li>
+        <li>Сбрасывай кружки со стола кликом, чтобы снижать тревогу системы.</li>
+      </ul>
+      <div class="modal-actions">
+        <button type="button" class="btn98" id="startBtn" onclick="startGame()">🔌 ПОДКЛЮЧИТЬСЯ К МОДЕМУ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SERVERS = [
+  "Шлюз «ПёсТех»",
+  "База Корма v2.0",
+  "Архив Пылесосов",
+  "Главный Мейнфрейм"
+];
+
+let gameRunning = false;
+let serverIdx = 0;
+let hackProgress = 0;
+let alarm = 0;
+let mode = 0;
+let stealth = false;
+
+// Owner state: 0 = safe, 1 = footsteps, 2 = checking!
+let ownerState = 0;
+let ownerTimer = 7;
+
+// Minigame 0: wave
+let cursorPos = 10;
+let cursorDir = 1;
+let targetStart = 35;
+let targetWidth = 22;
+
+// Minigame 1: code guess
+let secretCode = "";
+
+// Minigame 2: ports
+let litPort = -1;
+let portHits = 0;
+
+let audioCtx = null;
+function beep(freq, dur, type = "square", vol = 0.06) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = vol;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function playModemSound() {
+  const freqs = [980, 1650, 1200, 2100, 1450, 2400];
+  freqs.forEach((f, i) => setTimeout(() => beep(f, 0.08, "sawtooth", 0.05), i * 85));
+}
+
+function logTerm(msg) {
+  const el = document.getElementById("termLog");
+  const line = document.createElement("div");
+  line.textContent = "> " + msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+function startGame() {
+  const backdrop = document.getElementById("modalBackdrop");
+  if (backdrop) {
+    backdrop.classList.add("hidden");
+    backdrop.style.display = "none";
+  }
+  playModemSound();
+  gameRunning = true;
+  serverIdx = 0;
+  hackProgress = 0;
+  alarm = 0;
+  stealth = false;
+  ownerState = 0;
+  ownerTimer = 6 + Math.random() * 4;
+
+  document.querySelectorAll(".mug").forEach(m => m.classList.remove("fallen"));
+  document.getElementById("sleepOverlay").classList.remove("active");
+  updateCatVisual();
+  updateBars();
+  logTerm("Соединение 56000 бит/с установлено! Взлом начат.");
+  selectMode(0);
+}
+
+function updateBars() {
+  document.getElementById("hackBar").style.width = Math.min(100, hackProgress) + "%";
+  document.getElementById("hackPct").textContent = Math.floor(hackProgress) + "%";
+  document.getElementById("alarmBar").style.width = Math.min(100, alarm) + "%";
+  document.getElementById("alarmPct").textContent = Math.floor(alarm) + "%";
+  document.getElementById("serverLabel").textContent = `СЕРВЕР ${serverIdx + 1}/4: ${SERVERS[serverIdx]}`;
+}
+
+function addHack(amount) {
+  if (!gameRunning || stealth) return;
+  hackProgress += amount;
+  beep(880, 0.09, "square", 0.07);
+  if (hackProgress >= 100) {
+    hackProgress = 0;
+    serverIdx++;
+    if (serverIdx >= SERVERS.length) {
+      endGame(true, "ПОБЕДА! Все 4 сервера «ПёсТех» взломаны, а секретная формула Вискаса скачана на дискету!");
+      return;
+    } else {
+      logTerm(`Узел взломан! Переключаюсь на: ${SERVERS[serverIdx]}`);
+      alarm = Math.max(0, alarm - 20);
+      beep(1200, 0.15, "triangle", 0.08);
+    }
+  }
+  updateBars();
+}
+
+function addAlarm(amount) {
+  if (!gameRunning) return;
+  alarm += amount;
+  beep(190, 0.15, "sawtooth", 0.08);
+  if (alarm >= 100) {
+    alarm = 100;
+    updateBars();
+    endGame(false, "ФАЕРВОЛ ЗАБЛОКИРОВАЛ МОДЕМ! Тревога достигла 100%, и «ПёсТех» вычислил твой IP.");
+    return;
+  }
+  updateBars();
+}
+
+function selectMode(m) {
+  mode = m;
+  [0, 1, 2].forEach(i => {
+    document.getElementById("tab" + i).classList.toggle("active", i === m);
+  });
+  renderMinigame();
+}
+
+function renderMinigame() {
+  const area = document.getElementById("minigameArea");
+  if (!gameRunning) return;
+
+  if (mode === 0) {
+    targetStart = 15 + Math.floor(Math.random() * 55);
+    targetWidth = Math.max(14, 24 - serverIdx * 2);
+    area.innerHTML = `
+      <div style="font-size:14px;">Поймай бегунок в зелёной зоне частоты!</div>
+      <div class="wave-track">
+        <div class="wave-target" style="left:${targetStart}%; width:${targetWidth}%;"></div>
+        <div class="wave-cursor" id="waveCursor" style="left:${cursorPos}%;"></div>
+      </div>
+      <button type="button" class="btn98" onclick="catchWave()">⚡ ПЕРЕХВАТИТЬ ПАКЕТ [ENTER]</button>
+    `;
+  } else if (mode === 1) {
+    const words = ["CAT", "999", "DOG", "NET", "MEW", "WIN", "DOS", "BUG"];
+    secretCode = words[Math.floor(Math.random() * words.length)];
+    const masked = secretCode[0] + " * " + secretCode[2];
+    const options = [secretCode];
+    while (options.length < 4) {
+      const w = words[Math.floor(Math.random() * words.length)];
+      if (!options.includes(w)) options.push(w);
+    }
+    options.sort(() => Math.random() - 0.5);
+    area.innerHTML = `
+      <div style="font-size:14px;">Подбери ключ шифрования: <b style="color:#fff; font-size:18px;">${masked}</b></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+        ${options.map(opt => `<button type="button" class="btn98" onclick="guessCode('${opt}')">${opt}</button>`).join("")}
+      </div>
+    `;
+  } else if (mode === 2) {
+    portHits = 0;
+    area.innerHTML = `
+      <div style="font-size:14px;">Кликай по зелёным открытым портам (нужно 3 подряд)!</div>
+      <div class="port-grid" id="portGrid">
+        ${Array.from({length: 8}, (_, i) => `<button type="button" class="port-cell" id="pcell_${i}" onclick="clickPort(${i})">P-${i+1}</button>`).join("")}
+      </div>
+    `;
+    pickNextPort();
+  }
+}
+
+function catchWave() {
+  if (!gameRunning || stealth || mode !== 0) return;
+  if (cursorPos >= targetStart - 2 && cursorPos <= targetStart + targetWidth + 2) {
+    logTerm("Пакет данных перехвачен! (+22% взлома)");
+    addHack(22);
+    targetStart = 15 + Math.floor(Math.random() * 55);
+    const tEl = document.querySelector(".wave-target");
+    if (tEl) tEl.style.left = targetStart + "%";
+  } else {
+    logTerm("Ошибка синхронизации частоты! (+12% тревоги)");
+    addAlarm(12);
+  }
+}
+
+function guessCode(opt) {
+  if (!gameRunning || stealth || mode !== 1) return;
+  if (opt === secretCode) {
+    logTerm(`Пароль ${opt} подошёл! (+25% взлома)`);
+    addHack(25);
+    renderMinigame();
+  } else {
+    logTerm(`Неверный ключ ${opt}! (+14% тревоги)`);
+    addAlarm(14);
+  }
+}
+
+function pickNextPort() {
+  document.querySelectorAll(".port-cell").forEach(c => c.classList.remove("lit", "bad"));
+  litPort = Math.floor(Math.random() * 8);
+  const el = document.getElementById("pcell_" + litPort);
+  if (el) el.classList.add("lit");
+}
+
+function clickPort(idx) {
+  if (!gameRunning || stealth || mode !== 2) return;
+  if (idx === litPort) {
+    portHits++;
+    beep(660 + portHits * 150, 0.07);
+    if (portHits >= 3) {
+      logTerm("Цепочка портов открыта! (+28% взлома)");
+      addHack(28);
+      portHits = 0;
+    }
+    pickNextPort();
+  } else {
+    const el = document.getElementById("pcell_" + idx);
+    if (el) el.classList.add("bad");
+    logTerm("Попадание в ловушку фаервола! (+12% тревоги)");
+    addAlarm(12);
+  }
+}
+
+function knockMug(idx, el) {
+  if (!gameRunning || stealth) return;
+  el.classList.add("fallen");
+  alarm = Math.max(0, alarm - 18);
+  updateBars();
+  beep(300, 0.12, "triangle", 0.08);
+  logTerm("Ты сбросил кружку со стола! Фаервол отвлёкся (-18% тревоги).");
+}
+
+function toggleStealth(forceState) {
+  if (!gameRunning) return;
+  stealth = typeof forceState === "boolean" ? forceState : !stealth;
+  document.getElementById("sleepOverlay").classList.toggle("active", stealth);
+  updateCatVisual();
+}
+
+function updateCatVisual() {
+  const art = document.getElementById("catArt");
+  const st = document.getElementById("catStatus");
+  if (stealth) {
+    art.textContent = "   /\\_/\\\n  ( - . - ) zZz\n  (  u  u )  Мурр...";
+    st.textContent = "Ты крепко спишь. Никаких хакеров!";
+  } else {
+    art.textContent = "   /\\_/\\\n  ( ■_■ )  < Кот-Хакер\n  />💻<\\    в деле!";
+    st.textContent = "Лапки стучат по клавиатуре...";
+  }
+}
+
+function endGame(win, text) {
+  gameRunning = false;
+  const backdrop = document.getElementById("modalBackdrop");
+  document.getElementById("modalTitle").textContent = win ? "МИССИЯ ВЫПОЛНЕНА!" : "ПРОВАЛ ОПЕРАЦИИ";
+  document.getElementById("modalBody").innerHTML = `
+    <p style="font-size:14px; font-weight:bold; color:${win ? '#006600' : '#990000'};">${text}</p>
+    <div class="modal-actions">
+      <button type="button" class="btn98" onclick="startGame()">🔄 ИГРАТЬ СНОВА</button>
+    </div>
+  `;
+  backdrop.classList.remove("hidden");
+  backdrop.style.display = "flex";
+}
+
+// Main game loop
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (gameRunning) {
+    // Move wave cursor
+    if (mode === 0 && !stealth) {
+      const speed = 58 + serverIdx * 14;
+      cursorPos += cursorDir * speed * dt;
+      if (cursorPos >= 96) { cursorPos = 96; cursorDir = -1; }
+      if (cursorPos <= 0) { cursorPos = 0; cursorDir = 1; }
+      const cEl = document.getElementById("waveCursor");
+      if (cEl) cEl.style.left = cursorPos + "%";
+    }
+
+    // Passive alarm creep
+    if (!stealth) {
+      alarm = Math.min(100, alarm + (1.4 + serverIdx * 0.45) * dt);
+      if (alarm >= 100) {
+        updateBars();
+        endGame(false, "ФАЕРВОЛ ЗАБЛОКИРОВАЛ МОДЕМ! Слишком долгий взлом.");
+      } else {
+        updateBars();
+      }
+    }
+
+    // Owner patrol logic
+    ownerTimer -= dt;
+    const ownerBox = document.getElementById("ownerBox");
+    if (ownerState === 0 && ownerTimer <= 0) {
+      ownerState = 1;
+      ownerTimer = 2.6;
+      ownerBox.className = "owner-alert warn";
+      ownerBox.textContent = "👣 ШАГИ В КОРИДОРЕ! Хозяин идёт к двери...";
+      beep(440, 0.1, "sine", 0.06);
+    } else if (ownerState === 1 && ownerTimer <= 0) {
+      ownerState = 2;
+      ownerTimer = 2.4;
+      ownerBox.className = "owner-alert danger";
+      ownerBox.textContent = "🚪 ХОЗЯИН ЗАГЛЯНУЛ В КОМНАТУ! НЕ ШЕВЕЛИСЬ!";
+    } else if (ownerState === 2) {
+      if (!stealth) {
+        endGame(false, "ХОЗЯИН ЗАСТАЛ ТЕБЯ В ТЁМНЫХ ОЧКАХ ЗА КОМПЬЮТЕРОМ И ВЫКЛЮЧИЛ МОДЕМ!");
+      } else if (ownerTimer <= 0) {
+        ownerState = 0;
+        ownerTimer = 6 + Math.random() * 5;
+        ownerBox.className = "owner-alert safe";
+        ownerBox.textContent = "Коридор: Тихо. Хозяин ушёл спать.";
+        logTerm("Фух! Хозяин поверил, что ты спишь.");
+      }
+    }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (gameRunning) toggleStealth();
+  } else if (e.code === "Enter" && gameRunning && !stealth && mode === 0) {
+    e.preventDefault();
+    catchWave();
+  } else if (e.code === "Digit1" && gameRunning) {
+    selectMode(0);
+  } else if (e.code === "Digit2" && gameRunning) {
+    selectMode(1);
+  } else if (e.code === "Digit3" && gameRunning) {
+    selectMode(2);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Магнитный Паркур 3D — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #060913; color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .top-bar {
+    position: fixed; top: 10px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 20; pointer-events: none; gap: 8px; flex-wrap: wrap;
+  }
+  .back-btn {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.88);
+    color: #38bdf8; text-decoration: none;
+    padding: 8px 14px; border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    font-weight: 700; font-size: 14px;
+    backdrop-filter: blur(6px);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .back-btn:hover { background: rgba(30, 41, 59, 0.95); transform: translateY(-1px); }
+
+  .hud-pills {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap; pointer-events: auto;
+  }
+  .pill {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 6px 12px; border-radius: 10px;
+    font-size: 13px; font-weight: 600;
+    backdrop-filter: blur(6px);
+  }
+  .pill button {
+    background: rgba(56, 189, 248, 0.18); color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 6px; padding: 3px 8px; cursor: pointer;
+    font-size: 12px; font-weight: 700; margin-left: 4px;
+  }
+  .pill button:hover { background: rgba(56, 189, 248, 0.32); }
+
+  .crosshair {
+    position: fixed; top: 50%; left: 50%;
+    width: 24px; height: 24px;
+    transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 15;
+  }
+  .crosshair::before, .crosshair::after {
+    content: ''; position: absolute; background: currentColor;
+  }
+  .crosshair::before { left: 11px; top: 3px; width: 2px; height: 18px; }
+  .crosshair::after { top: 11px; left: 3px; width: 18px; height: 2px; }
+  .crosshair-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid currentColor; opacity: 0.85;
+  }
+
+  .polarity-panel {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 12px; align-items: center;
+    background: rgba(10, 15, 28, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    padding: 10px 18px; border-radius: 14px;
+    z-index: 18; backdrop-filter: blur(8px);
+  }
+  .pol-badge {
+    padding: 6px 14px; border-radius: 9px; font-weight: 800; font-size: 15px;
+    letter-spacing: 0.5px; transition: all 0.15s;
+  }
+  .pol-plus { background: rgba(239, 68, 68, 0.25); color: #fca5a5; border: 2px solid #ef4444; box-shadow: 0 0 16px rgba(239,68,68,0.45); }
+  .pol-minus { background: rgba(59, 130, 246, 0.25); color: #93c5fd; border: 2px solid #3b82f6; box-shadow: 0 0 16px rgba(59,130,246,0.45); }
+
+  .hint-text { font-size: 12px; color: #cbd5e1; line-height: 1.35; }
+  .key-cap {
+    display: inline-block; background: #1e293b; border: 1px solid #475569;
+    border-radius: 4px; padding: 1px 5px; font-weight: 700; color: #f8fafc; font-size: 11px;
+  }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(4, 7, 17, 0.82);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 30; backdrop-filter: blur(6px); padding: 16px;
+  }
+  .modal {
+    background: linear-gradient(145deg, #0f172a, #1e293b);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 18px; padding: 26px; max-width: 480px; width: 100%;
+    text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  }
+  .modal h1 {
+    font-size: 26px; margin-bottom: 10px;
+    background: linear-gradient(90deg, #f87171, #38bdf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .modal p { font-size: 14px; color: #cbd5e1; margin-bottom: 14px; line-height: 1.5; }
+  .rules-box {
+    background: rgba(15, 23, 42, 0.75); border-radius: 12px; padding: 12px;
+    text-align: left; font-size: 13px; color: #e2e8f0; margin-bottom: 18px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .rules-box div { margin-bottom: 6px; }
+  .rules-box div:last-child { margin-bottom: 0; }
+  .start-btn {
+    background: linear-gradient(90deg, #ef4444, #3b82f6);
+    color: #fff; border: none; border-radius: 12px;
+    padding: 12px 28px; font-size: 16px; font-weight: 800;
+    cursor: pointer; width: 100%; letter-spacing: 0.5px;
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+  }
+  .start-btn:hover { filter: brightness(1.1); }
+
+  .mobile-controls {
+    display: none; position: fixed; bottom: 80px; left: 12px; right: 12px;
+    justify-content: space-between; pointer-events: none; z-index: 19;
+  }
+  .m-group { display: flex; gap: 8px; pointer-events: auto; }
+  .m-btn {
+    width: 50px; height: 50px; border-radius: 12px;
+    background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.4);
+    color: #fff; font-weight: 800; font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  @media (pointer: coarse) {
+    .mobile-controls { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div class="hud-pills">
+    <div class="pill" id="levelPill">Уровень: 1 / 5</div>
+    <div class="pill" id="timerPill">Время: 0.0 с</div>
+    <div class="pill">
+      Мышь X: <button id="invXBtn">Норм</button>
+      Y: <button id="invYBtn">Норм</button>
+      <button id="restartBtn" title="Заново (R)">↻ R</button>
+    </div>
+  </div>
+</div>
+
+<div class="crosshair" id="crosshair" style="color: #f87171;">
+  <div class="crosshair-ring"></div>
+</div>
+
+<div class="polarity-panel">
+  <div class="pol-badge pol-plus" id="polBadge">ПЕРЧАТКА: [ + ] СЕВЕР</div>
+  <div class="hint-text">
+    <span class="key-cap">WASD</span> Бег &nbsp;|&nbsp;
+    <span class="key-cap">Пробел</span> Прыжок &nbsp;|&nbsp;
+    <span class="key-cap">ЛКМ</span> Магнит-импульс &nbsp;|&nbsp;
+    <span class="key-cap">E</span> / <span class="key-cap">ПКМ</span> Сменить полюс
+  </div>
+</div>
+
+<div class="mobile-controls">
+  <div class="m-group">
+    <button class="m-btn" data-key="KeyA">◀</button>
+    <button class="m-btn" data-key="KeyW">▲</button>
+    <button class="m-btn" data-key="KeyS">▼</button>
+    <button class="m-btn" data-key="KeyD">▶</button>
+  </div>
+  <div class="m-group">
+    <button class="m-btn" id="mPol">±</button>
+    <button class="m-btn" id="mMag">🧲</button>
+    <button class="m-btn" data-key="Space">⬆</button>
+  </div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="modal">
+    <h1>МАГНИТНЫЙ ПАРКУР 3D</h1>
+    <p>Преодолей 5 неоновых полос препятствий над бездной с помощью магнитной перчатки!</p>
+    <div class="rules-box">
+      <div>🔴 <b>Красные блоки (+)</b> и 🔵 <b>Синие блоки (−)</b>:</div>
+      <div>• <b>Разные полюса</b> (+ и −) <b>ПРИТЯГИВАЮТ</b> тебя к блоку по прицелу!</div>
+      <div>• <b>Одинаковые полюса</b> (+ и + или − и −) <b>ОТТАЛКИВАЮТ</b> в мощный прыжок!</div>
+      <div>• ⚪ <b>Серые блоки</b> — обычные платформы, 🟡 <b>Золотой портал</b> — финиш уровня.</div>
+    </div>
+    <button class="start-btn" id="startBtn">ЗАПУСТИТЬ ПАРКУР</button>
+  </div>
+</div>
+
+<div class="overlay" id="winOverlay" style="display: none;">
+  <div class="modal">
+    <h1>ВСЕ 5 УРОВНЕЙ ПРОЙДЕНЫ!</h1>
+    <p id="finalStats">Итоговое время: 0.0 с</p>
+    <button class="start-btn" id="playAgainBtn">ИГРАТЬ СНОВА</button>
+  </div>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+// Звуки Web Audio API
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type, dur, vol = 0.12, slide = 0) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), audioCtx.currentTime + dur);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+
+// Настройки управления (без реверса мыши!)
+let invertX = false;
+let invertY = false;
+const invXBtn = document.getElementById('invXBtn');
+const invYBtn = document.getElementById('invYBtn');
+
+invXBtn.onclick = () => { invertX = !invertX; invXBtn.textContent = invertX ? 'Инверс' : 'Норм'; };
+invYBtn.onclick = () => { invertY = !invertY; invYBtn.textContent = invertY ? 'Инверс' : 'Норм'; };
+
+// Состояние игрока
+const player = {
+  x: 0, y: 3, z: 0,
+  vx: 0, vy: 0, vz: 0,
+  yaw: 0,   // 0 = смотрим вдоль +Z
+  pitch: 0, // >0 = смотрим вверх, <0 = смотрим вниз
+  onGround: false,
+  polarity: 1, // 1 = '+' (красный), -1 = '-' (синий)
+  magnetBeam: null,
+  height: 1.75,
+  radius: 0.45
+};
+
+// Уровни: type: 'neutral' | 'plus' | 'minus' | 'goal'
+const LEVELS = [
+  {
+    spawn: { x: 0, y: 2.5, z: 0 },
+    blocks: [
+      { x: 0, y: 0, z: 0, w: 6, h: 1, d: 8, type: 'neutral' },
+      { x: 0, y: 0, z: 12, w: 5, h: 1, d: 6, type: 'neutral' },
+      { x: 0, y: 5, z: 22, w: 3, h: 3, d: 3, type: 'minus' }, // Притянись на +
+      { x: 0, y: 0, z: 26, w: 6, h: 1, d: 8, type: 'neutral' },
+      { x: 0, y: 1, z: 38, w: 6, h: 1, d: 6, type: 'goal' }
+    ]
+  },
+  {
+    spawn: { x: 0, y: 2.5, z: 0 },
+    blocks: [
+      { x: 0, y: 0, z: 0, w: 6, h: 1, d: 7, type: 'neutral' },
+      { x: 0, y: 0.2, z: 8, w: 4, h: 0.8, d: 4, type: 'plus' }, // Оттолкнись на + вверх!
+      { x: 0, y: 7, z: 20, w: 6, h: 1, d: 8, type: 'neutral' },
+      { x: -6, y: 11, z: 30, w: 3, h: 3, d: 3, type: 'minus' },
+      { x: 0, y: 7, z: 38, w: 6, h: 1, d: 7, type: 'neutral' },
+      { x: 0, y: 8, z: 49, w: 6, h: 1, d: 6, type: 'goal' }
+    ]
+  },
+  {
+    spawn: { x: 0, y: 2.5, z: 0 },
+    blocks: [
+      { x: 0, y: 0, z: 0, w: 6, h: 1, d: 7, type: 'neutral' },
+      { x: 7, y: 5, z: 12, w: 3, h: 3, d: 3, type: 'minus' },
+      { x: -7, y: 9, z: 24, w: 3, h: 3, d: 3, type: 'plus' },
+      { x: 0, y: 13, z: 36, w: 3, h: 3, d: 3, type: 'minus' },
+      { x: 0, y: 10, z: 45, w: 7, h: 1, d: 7, type: 'neutral' },
+      { x: 0, y: 11, z: 56, w: 6, h: 1, d: 6, type: 'goal' }
+    ]
+  },
+  {
+    spawn: { x: 0, y: 2.5, z: 0 },
+    blocks: [
+      { x: 0, y: 0, z: 0, w: 6, h: 1, d: 7, type: 'neutral' },
+      { x: 0, y: 0.2, z: 9, w: 4, h: 0.8, d: 4, type: 'minus' }, // Батут отталкивания
+      { x: 0, y: 12, z: 22, w: 3, h: 3, d: 3, type: 'plus' },
+      { x: 8, y: 15, z: 34, w: 3, h: 3, d: 3, type: 'minus' },
+      { x: 8, y: 11, z: 44, w: 6, h: 1, d: 6, type: 'neutral' },
+      { x: 0, y: 12, z: 55, w: 6, h: 1, d: 6, type: 'goal' }
+    ]
+  },
+  {
+    spawn: { x: 0, y: 2.5, z: 0 },
+    blocks: [
+      { x: 0, y: 0, z: 0, w: 6, h: 1, d: 7, type: 'neutral' },
+      { x: 0, y: 0.2, z: 9, w: 4, h: 0.8, d: 4, type: 'plus' },
+      { x: -9, y: 10, z: 21, w: 3, h: 3, d: 3, type: 'minus' },
+      { x: 9, y: 15, z: 33, w: 3, h: 3, d: 3, type: 'plus' },
+      { x: 0, y: 20, z: 45, w: 3, h: 3, d: 3, type: 'minus' },
+      { x: 0, y: 16, z: 55, w: 7, h: 1, d: 7, type: 'neutral' },
+      { x: 0, y: 17, z: 66, w: 6, h: 1, d: 6, type: 'goal' }
+    ]
+  }
+];
+
+let currentLevel = 0;
+let gameStarted = false;
+let totalTime = 0;
+let particles = [];
+
+function loadLevel(idx) {
+  currentLevel = idx;
+  const lvl = LEVELS[currentLevel];
+  player.x = lvl.spawn.x;
+  player.y = lvl.spawn.y;
+  player.z = lvl.spawn.z;
+  player.vx = 0; player.vy = 0; player.vz = 0;
+  player.yaw = 0;
+  player.pitch = 0;
+  player.onGround = false;
+  player.magnetBeam = null;
+  document.getElementById('levelPill').textContent = `Уровень: ${currentLevel + 1} / ${LEVELS.length}`;
+}
+
+function togglePolarity() {
+  player.polarity *= -1;
+  const badge = document.getElementById('polBadge');
+  const ch = document.getElementById('crosshair');
+  if (player.polarity === 1) {
+    badge.textContent = 'ПЕРЧАТКА: [ + ] СЕВЕР';
+    badge.className = 'pol-badge pol-plus';
+    ch.style.color = '#f87171';
+    playTone(520, 'triangle', 0.1, 0.1, 140);
+  } else {
+    badge.textContent = 'ПЕРЧАТКА: [ − ] ЮГ';
+    badge.className = 'pol-badge pol-minus';
+    ch.style.color = '#60a5fa';
+    playTone(380, 'triangle', 0.1, 0.1, -110);
+  }
+}
+
+// Единый прямой вектор взгляда (камера и прицел абсолютно синхронны!)
+function getLookDir() {
+  const cp = Math.cos(player.pitch);
+  return {
+    x: Math.sin(player.yaw) * cp,
+    y: Math.sin(player.pitch),
+    z: Math.cos(player.yaw) * cp
+  };
+}
+
+// Поиск магнитного блока по центру прицела
+function raycastMagnet() {
+  const dir = getLookDir();
+  const eyeX = player.x;
+  const eyeY = player.y + player.height * 0.85;
+  const eyeZ = player.z;
+  const lvl = LEVELS[currentLevel];
+
+  let bestBlock = null;
+  let bestDist = 48; // максимальная дальность луча
+  let hitPoint = null;
+
+  for (const b of lvl.blocks) {
+    if (b.type !== 'plus' && b.type !== 'minus') continue;
+    // Проверка пересечения луча с AABB блока
+    const minX = b.x - b.w / 2, maxX = b.x + b.w / 2;
+    const minY = b.y - b.h / 2, maxY = b.y + b.h / 2;
+    const minZ = b.z - b.d / 2, maxZ = b.z + b.d / 2;
+
+    let tmin = 0, tmax = bestDist;
+    const axes = [
+      [eyeX, dir.x, minX, maxX],
+      [eyeY, dir.y, minY, maxY],
+      [eyeZ, dir.z, minZ, maxZ]
+    ];
+    let hit = true;
+    for (const [o, d, mn, mx] of axes) {
+      if (Math.abs(d) < 1e-6) {
+        if (o < mn || o > mx) { hit = false; break; }
+      } else {
+        let t1 = (mn - o) / d;
+        let t2 = (mx - o) / d;
+        if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+        tmin = Math.max(tmin, t1);
+        tmax = Math.min(tmax, t2);
+        if (tmin > tmax) { hit = false; break; }
+      }
+    }
+    if (hit && tmin < bestDist) {
+      bestDist = tmin;
+      bestBlock = b;
+      hitPoint = { x: eyeX + dir.x * tmin, y: eyeY + dir.y * tmin, z: eyeZ + dir.z * tmin };
+    }
+  }
+  return bestBlock ? { block: bestBlock, dist: bestDist, point: hitPoint } : null;
+}
+
+function fireMagnet() {
+  if (!gameStarted) return;
+  const target = raycastMagnet();
+  if (!target) {
+    playTone(150, 'sawtooth', 0.08, 0.06, -40);
+    return;
+  }
+  const b = target.block;
+  const blockPol = b.type === 'plus' ? 1 : -1;
+  const attract = (player.polarity !== blockPol); // Разные притягивают, одинаковые отталкивают
+
+  const dx = b.x - player.x;
+  const dy = (b.y + 0.5) - (player.y + 1.0);
+  const dz = b.z - player.z;
+  const len = Math.hypot(dx, dy, dz) || 1;
+  const nx = dx / len, ny = dy / len, nz = dz / len;
+
+  if (attract) {
+    // Мощное притяжение к блоку
+    const force = Math.min(28, 17 + target.dist * 0.25);
+    player.vx = nx * force;
+    player.vy = Math.max(6.5, ny * force + 4.5);
+    player.vz = nz * force;
+    player.onGround = false;
+    playTone(280, 'sine', 0.22, 0.16, 420);
+  } else {
+    // Отталкивание от блока (магнитный прыжок / отскок)
+    const force = 22;
+    player.vx = -nx * force;
+    player.vy = Math.max(12.5, -ny * force + 5.5);
+    player.vz = -nz * force;
+    player.onGround = false;
+    playTone(460, 'square', 0.2, 0.13, -240);
+  }
+
+  player.magnetBeam = {
+    x: target.point.x, y: target.point.y, z: target.point.z,
+    color: attract ? '#38bdf8' : '#f97316',
+    timer: 0.22
+  };
+
+  for (let i = 0; i < 14; i++) {
+    particles.push({
+      x: target.point.x, y: target.point.y, z: target.point.z,
+      vx: (Math.random() - 0.5) * 8,
+      vy: (Math.random() - 0.5) * 8,
+      vz: (Math.random() - 0.5) * 8,
+      color: player.polarity === 1 ? '#f87171' : '#60a5fa',
+      life: 0.45
+    });
+  }
+}
+
+// Клавиатура и мышь
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (!gameStarted) return;
+  if (e.code === 'KeyE') togglePolarity();
+  if (e.code === 'KeyR') loadLevel(currentLevel);
+  if (e.code === 'Space' && player.onGround) {
+    player.vy = 9.2;
+    player.onGround = false;
+    playTone(240, 'sine', 0.12, 0.1, 140);
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// ПРЯМОЙ ОБЗОР МЫШЬЮ БЕЗ РЕВЕРСА
+let isDragging = false;
+let lastMouseX = 0, lastMouseY = 0;
+
+function handleMouseLook(dx, dy) {
+  const sens = 0.0024;
+  // Мышь вправо (dx > 0) -> поворот камеры вправо (yaw растёт)
+  player.yaw += (invertX ? -dx : dx) * sens;
+  // Мышь вверх (dy < 0) -> взгляд вверх (pitch растёт)
+  player.pitch += (invertY ? dy : -dy) * sens;
+  const maxPitch = Math.PI * 0.46;
+  if (player.pitch > maxPitch) player.pitch = maxPitch;
+  if (player.pitch < -maxPitch) player.pitch = -maxPitch;
+}
+
+canvas.addEventListener('mousedown', e => {
+  if (!gameStarted) return;
+  if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+    try { canvas.requestPointerLock(); } catch (_) {}
+  }
+  isDragging = true;
+  lastMouseX = e.clientX;
+  lastMouseY = e.clientY;
+  if (e.button === 0) fireMagnet();
+  if (e.button === 2) togglePolarity();
+});
+
+window.addEventListener('mouseup', () => { isDragging = false; });
+window.addEventListener('contextmenu', e => e.preventDefault());
+
+window.addEventListener('mousemove', e => {
+  if (!gameStarted) return;
+  if (document.pointerLockElement === canvas) {
+    handleMouseLook(e.movementX, e.movementY);
+  } else if (isDragging) {
+    const dx = e.clientX - lastMouseX;
+    const dy = e.clientY - lastMouseY;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    handleMouseLook(dx, dy);
+  }
+});
+
+// Мобильные кнопки
+document.querySelectorAll('.m-btn[data-key]').forEach(btn => {
+  const code = btn.dataset.key;
+  btn.addEventListener('touchstart', e => {
+    e.preventDefault();
+    keys[code] = true;
+    if (code === 'Space' && player.onGround) {
+      player.vy = 9.2; player.onGround = false;
+    }
+  });
+  btn.addEventListener('touchend', e => { e.preventDefault(); keys[code] = false; });
+});
+document.getElementById('mPol').addEventListener('touchstart', e => { e.preventDefault(); togglePolarity(); });
+document.getElementById('mMag').addEventListener('touchstart', e => { e.preventDefault(); fireMagnet(); });
+
+// Кнопки старта и перезапуска
+document.getElementById('startBtn').onclick = () => {
+  document.getElementById('startOverlay').style.display = 'none';
+  gameStarted = true;
+  loadLevel(0);
+  if (canvas.requestPointerLock) {
+    try { canvas.requestPointerLock(); } catch (_) {}
+  }
+};
+document.getElementById('restartBtn').onclick = () => loadLevel(currentLevel);
+document.getElementById('playAgainBtn').onclick = () => {
+  document.getElementById('winOverlay').style.display = 'none';
+  totalTime = 0;
+  gameStarted = true;
+  loadLevel(0);
+};
+
+// Физика и коллизии AABB
+function updatePhysics(dt) {
+  if (!gameStarted) return;
+  totalTime += dt;
+  document.getElementById('timerPill').textContent = `Время: ${totalTime.toFixed(1)} с`;
+
+  // Поворот стрелками (без инверсии!)
+  const turnSpeed = 2.1;
+  if (keys['ArrowLeft']) player.yaw -= turnSpeed * dt;
+  if (keys['ArrowRight']) player.yaw += turnSpeed * dt;
+  if (keys['ArrowUp']) player.pitch = Math.min(Math.PI * 0.45, player.pitch + turnSpeed * 0.8 * dt);
+  if (keys['ArrowDown']) player.pitch = Math.max(-Math.PI * 0.45, player.pitch - turnSpeed * 0.8 * dt);
+
+  // Векторы движения строго по взгляду (yaw = 0 -> +Z)
+  const forwardX = Math.sin(player.yaw);
+  const forwardZ = Math.cos(player.yaw);
+  const rightX = Math.cos(player.yaw);
+  const rightZ = -Math.sin(player.yaw);
+
+  let moveForward = 0, moveRight = 0;
+  if (keys['KeyW']) moveForward += 1;
+  if (keys['KeyS']) moveForward -= 1;
+  if (keys['KeyD']) moveRight += 1;
+  if (keys['KeyA']) moveRight -= 1;
+
+  const wishLen = Math.hypot(moveForward, moveRight);
+  if (wishLen > 0) {
+    moveForward /= wishLen;
+    moveRight /= wishLen;
+  }
+
+  const maxSpeed = 8.5;
+  const wishVx = (forwardX * moveForward + rightX * moveRight) * maxSpeed;
+  const wishVz = (forwardZ * moveForward + rightZ * moveRight) * maxSpeed;
+
+  const accel = player.onGround ? 14.0 : 4.2;
+  player.vx += (wishVx - player.vx) * Math.min(1, accel * dt);
+  player.vz += (wishVz - player.vz) * Math.min(1, accel * dt);
+
+  // Гравитация
+  player.vy -= 21.0 * dt;
+
+  // Раздельное перемещение по осям для чётких коллизий
+  const lvl = LEVELS[currentLevel];
+  const r = player.radius;
+  const h = player.height;
+
+  // Ось X
+  player.x += player.vx * dt;
+  for (const b of lvl.blocks) {
+    if (overlapAABB(player.x, player.y, player.z, r, h, b)) {
+      if (player.vx > 0) player.x = b.x - b.w / 2 - r;
+      else if (player.vx < 0) player.x = b.x + b.w / 2 + r;
+      player.vx = 0;
+      checkGoal(b);
+    }
+  }
+
+  // Ось Z
+  player.z += player.vz * dt;
+  for (const b of lvl.blocks) {
+    if (overlapAABB(player.x, player.y, player.z, r, h, b)) {
+      if (player.vz > 0) player.z = b.z - b.d / 2 - r;
+      else if (player.vz < 0) player.z = b.z + b.d / 2 + r;
+      player.vz = 0;
+      checkGoal(b);
+    }
+  }
+
+  // Ось Y
+  player.onGround = false;
+  player.y += player.vy * dt;
+  for (const b of lvl.blocks) {
+    if (overlapAABB(player.x, player.y, player.z, r, h, b)) {
+      if (player.vy <= 0) {
+        player.y = b.y + b.h / 2;
+        player.vy = 0;
+        player.onGround = true;
+      } else {
+        player.y = b.y - b.h / 2 - h;
+        player.vy = 0;
+      }
+      checkGoal(b);
+    }
+  }
+
+  // Падение в бездну
+  if (player.y < -18) {
+    playTone(140, 'sawtooth', 0.25, 0.14, -90);
+    loadLevel(currentLevel);
+  }
+
+  if (player.magnetBeam) {
+    player.magnetBeam.timer -= dt;
+    if (player.magnetBeam.timer <= 0) player.magnetBeam = null;
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function overlapAABB(px, py, pz, r, h, b) {
+  return (
+    px + r > b.x - b.w / 2 && px - r < b.x + b.w / 2 &&
+    py + h > b.y - b.h / 2 && py < b.y + b.h / 2 &&
+    pz + r > b.z - b.d / 2 && pz - r < b.z + b.d / 2
+  );
+}
+
+function checkGoal(b) {
+  if (b.type !== 'goal') return;
+  playTone(523, 'triangle', 0.15, 0.15, 260);
+  if (currentLevel + 1 < LEVELS.length) {
+    loadLevel(currentLevel + 1);
+  } else {
+    gameStarted = false;
+    if (document.exitPointerLock) {
+      try { document.exitPointerLock(); } catch (_) {}
+    }
+    document.getElementById('finalStats').textContent = `Все 5 уровней пройдены за ${totalTime.toFixed(1)} сек!`;
+    document.getElementById('winOverlay').style.display = 'flex';
+  }
+}
+
+// 3D-рендер с преобразованием в пространство камеры и Z-сортировкой граней
+function worldToCamera(wx, wy, wz) {
+  const eyeX = player.x;
+  const eyeY = player.y + player.height * 0.85;
+  const eyeZ = player.z;
+
+  const dx = wx - eyeX;
+  const dy = wy - eyeY;
+  const dz = wz - eyeZ;
+
+  // Поворот по Yaw (вокруг Y)
+  const cy = Math.cos(-player.yaw);
+  const sy = Math.sin(-player.yaw);
+  const rx = dx * cy + dz * sy;
+  const rz = -dx * sy + dz * cy;
+
+  // Поворот по Pitch (вокруг X: pitch > 0 -> смотрим вверх, объекты сдвигаются вниз)
+  const cp = Math.cos(player.pitch);
+  const sp = Math.sin(player.pitch);
+  const ry = dy * cp - rz * sp;
+  const fz = dy * sp + rz * cp;
+
+  return { x: rx, y: ry, z: fz };
+}
+
+function projectPoint(camPt, fov) {
+  return {
+    sx: W * 0.5 + (camPt.x / camPt.z) * fov,
+    sy: H * 0.5 - (camPt.y / camPt.z) * fov,
+    z: camPt.z
+  };
+}
+
+// Отсечение многоугольника по ближней плоскости z = 0.15
+function clipNear(poly, nearZ = 0.15) {
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const aIn = a.z >= nearZ;
+    const bIn = b.z >= nearZ;
+    if (aIn && bIn) {
+      out.push(b);
+    } else if (aIn && !bIn) {
+      const t = (nearZ - a.z) / (b.z - a.z);
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: nearZ });
+    } else if (!aIn && bIn) {
+      const t = (nearZ - a.z) / (b.z - a.z);
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: nearZ });
+      out.push(b);
+    }
+  }
+  return out;
+}
+
+function getBlockColors(type) {
+  if (type === 'plus') return { top: '#ef4444', side: '#b91c1c', stroke: '#fca5a5', label: '+' };
+  if (type === 'minus') return { top: '#3b82f6', side: '#1d4ed8', stroke: '#93c5fd', label: '−' };
+  if (type === 'goal') return { top: '#facc15', side: '#ca8a04', stroke: '#fef08a', label: '★' };
+  return { top: '#475569', side: '#1e293b', stroke: '#94a3b8', label: '' };
+}
+
+function render() {
+  // Неоновое кибер-небо
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#040712');
+  sky.addColorStop(0.6, '#0b132b');
+  sky.addColorStop(1, '#1c2541');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  const fov = Math.min(W, H) * 0.85;
+  const lvl = LEVELS[currentLevel];
+  const faces = [];
+
+  // Сетка бездны внизу для ощущения высоты
+  const gridY = -14;
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+  ctx.lineWidth = 1;
+  for (let gx = -40; gx <= 40; gx += 8) {
+    const p1 = worldToCamera(gx, gridY, -10);
+    const p2 = worldToCamera(gx, gridY, 80);
+    const clipped = clipNear([p1, p2], 0.2);
+    if (clipped.length === 2) {
+      const s1 = projectPoint(clipped[0], fov);
+      const s2 = projectPoint(clipped[1], fov);
+      ctx.beginPath(); ctx.moveTo(s1.sx, s1.sy); ctx.lineTo(s2.sx, s2.sy); ctx.stroke();
+    }
+  }
+  for (let gz = -10; gz <= 80; gz += 8) {
+    const p1 = worldToCamera(-40, gridY, gz);
+    const p2 = worldToCamera(40, gridY, gz);
+    const clipped = clipNear([p1, p2], 0.2);
+    if (clipped.length === 2) {
+      const s1 = projectPoint(clipped[0], fov);
+      const s2 = projectPoint(clipped[1], fov);
+      ctx.beginPath(); ctx.moveTo(s1.sx, s1.sy); ctx.lineTo(s2.sx, s2.sy); ctx.stroke();
+    }
+  }
+
+  // Собираем все грани блоков
+  for (const b of lvl.blocks) {
+    const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2;
+    const y0 = b.y - b.h / 2, y1 = b.y + b.h / 2;
+    const z0 = b.z - b.d / 2, z1 = b.z + b.d / 2;
+    const cols = getBlockColors(b.type);
+
+    const v = [
+      worldToCamera(x0, y0, z0), // 0
+      worldToCamera(x1, y0, z0), // 1
+      worldToCamera(x1, y1, z0), // 2
+      worldToCamera(x0, y1, z0), // 3
+      worldToCamera(x0, y0, z1), // 4
+      worldToCamera(x1, y0, z1), // 5
+      worldToCamera(x1, y1, z1), // 6
+      worldToCamera(x0, y1, z1)  // 7
+    ];
+
+    const boxFaces = [
+      { idx: [3, 2, 6, 7], fill: cols.top, label: cols.label },  // Верх
+      { idx: [0, 1, 5, 4], fill: '#0f172a', label: '' },          // Низ
+      { idx: [0, 3, 2, 1], fill: cols.side, label: cols.label }, // Передняя (-Z)
+      { idx: [5, 6, 7, 4], fill: cols.side, label: cols.label }, // Задняя (+Z)
+      { idx: [4, 7, 3, 0], fill: cols.side, label: cols.label }, // Левая (-X)
+      { idx: [1, 2, 6, 5], fill: cols.side, label: cols.label }  // Правая (+X)
+    ];
+
+    for (const f of boxFaces) {
+      const poly3d = f.idx.map(i => v[i]);
+      const clipped = clipNear(poly3d, 0.15);
+      if (clipped.length < 3) continue;
+      const avgZ = clipped.reduce((s, p) => s + p.z, 0) / clipped.length;
+      faces.push({
+        pts: clipped.map(p => projectPoint(p, fov)),
+        fill: f.fill,
+        stroke: cols.stroke,
+        label: f.label,
+        depth: avgZ
+      });
+    }
+  }
+
+  // Сортировка от дальних к ближним (алгоритм художника)
+  faces.sort((a, b) => b.depth - a.depth);
+
+  for (const f of faces) {
+    ctx.beginPath();
+    ctx.moveTo(f.pts[0].sx, f.pts[0].sy);
+    for (let i = 1; i < f.pts.length; i++) ctx.lineTo(f.pts[i].sx, f.pts[i].sy);
+    ctx.closePath();
+    ctx.fillStyle = f.fill;
+    ctx.fill();
+    ctx.strokeStyle = f.stroke;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    if (f.label && f.depth < 38) {
+      const cx = f.pts.reduce((s, p) => s + p.sx, 0) / f.pts.length;
+      const cy = f.pts.reduce((s, p) => s + p.sy, 0) / f.pts.length;
+      const sz = Math.max(12, Math.min(34, 240 / f.depth));
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${sz}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(f.label, cx, cy);
+    }
+  }
+
+  // Луч магнитной перчатки при выстреле
+  if (player.magnetBeam) {
+    const targetCam = worldToCamera(player.magnetBeam.x, player.magnetBeam.y, player.magnetBeam.z);
+    if (targetCam.z > 0.2) {
+      const tp = projectPoint(targetCam, fov);
+      ctx.strokeStyle = player.magnetBeam.color;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.72, H * 0.85);
+      ctx.lineTo(tp.sx, tp.sy);
+      ctx.stroke();
+    }
+  }
+
+  // Искры частиц
+  for (const p of particles) {
+    const cp = worldToCamera(p.x, p.y, p.z);
+    if (cp.z > 0.2) {
+      const sp = projectPoint(cp, fov);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(sp.sx, sp.sy, Math.max(2, 18 / cp.z), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 3D-рука с магнитной перчаткой справа внизу
+  const gloveColor = player.polarity === 1 ? '#ef4444' : '#3b82f6';
+  const gloveGlow = player.polarity === 1 ? 'rgba(239,68,68,0.55)' : 'rgba(59,130,246,0.55)';
+  ctx.save();
+  ctx.translate(W * 0.78, H * 0.88);
+  ctx.rotate(-0.22);
+  ctx.fillStyle = '#1e293b';
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 3;
+  ctx.fillRect(-35, 0, 70, 140);
+  ctx.strokeRect(-35, 0, 70, 140);
+  // Магнитное кольцо перчатки
+  ctx.shadowColor = gloveGlow;
+  ctx.shadowBlur = 20;
+  ctx.fillStyle = gloveColor;
+  ctx.beginPath();
+  ctx.roundRect(-42, -32, 84, 42, 12);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = '900 24px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(player.polarity === 1 ? '+' : '−', 0, -5);
+  ctx.restore();
+
+  // Подсветка прицела, если наведён на магнитный блок
+  const hovered = gameStarted ? raycastMagnet() : null;
+  const chRing = document.querySelector('.crosshair-ring');
+  chRing.style.transform = hovered ? 'scale(1.45)' : 'scale(1)';
+  chRing.style.borderWidth = hovered ? '3px' : '2px';
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  updatePhysics(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
