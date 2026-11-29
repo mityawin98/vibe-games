@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J2ME Java Launcher — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #182838 0%, #0a1017 100%);
+    color: #e6f0fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .top-bar {
+    width: 100%;
+    background: #101820;
+    border-bottom: 2px solid #2b4560;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .back-btn {
+    display: inline-block;
+    background: #c0c0c0;
+    color: #000;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 13px;
+    padding: 5px 12px;
+    border: 2px solid;
+    border-color: #ffffff #404040 #404040 #ffffff;
+  }
+  .back-btn:active {
+    border-color: #404040 #ffffff #ffffff #404040;
+  }
+  .status-pill {
+    font-size: 12px;
+    background: #172636;
+    border: 1px solid #35587a;
+    padding: 4px 10px;
+    border-radius: 12px;
+    color: #8cc8ff;
+  }
+  .workspace {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 24px;
+    padding: 20px;
+    max-width: 1120px;
+    width: 100%;
+  }
+  /* Big Menu Panel */
+  .menu-panel {
+    flex: 1 1 420px;
+    background: #121c26;
+    border: 2px solid #2f4d6b;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+  }
+  .menu-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #263f57;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .menu-header h1 {
+    margin: 0;
+    font-size: 20px;
+    color: #5ce1e6;
+    letter-spacing: 0.5px;
+  }
+  .toolbar-btns {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .action-btn {
+    background: linear-gradient(180deg, #27496d 0%, #19324d 100%);
+    color: #fff;
+    border: 1px solid #487eb0;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .action-btn:hover { background: linear-gradient(180deg, #325c8a 0%, #204063 100%); }
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 12px;
+    max-height: 440px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .game-card {
+    background: #182635;
+    border: 2px solid #2b4763;
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .game-card:hover {
+    transform: translateY(-2px);
+    border-color: #5ce1e6;
+  }
+  .game-card.active {
+    border-color: #00ff88;
+    background: #1a332d;
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-icon { font-size: 26px; }
+  .card-title { font-weight: bold; font-size: 14px; color: #fff; }
+  .card-file { font-size: 11px; color: #7aa3cc; font-family: monospace; }
+  .card-desc { font-size: 12px; color: #b8cde0; line-height: 1.3; }
+  .source-viewer {
+    margin-top: 14px;
+    background: #0b1117;
+    border: 1px solid #263f57;
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .source-viewer summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: #8cc8ff;
+    font-weight: bold;
+  }
+  .source-viewer pre {
+    margin: 8px 0 0 0;
+    max-height: 140px;
+    overflow: auto;
+    font-size: 11px;
+    color: #9be89b;
+    font-family: Consolas, monospace;
+    user-select: text;
+  }
+
+  /* Retro Nokia Phone Chassis */
+  .phone-chassis {
+    width: 310px;
+    background: linear-gradient(145deg, #3c4856 0%, #1d242b 60%, #11161b 100%);
+    border: 3px solid #5c6f82;
+    border-radius: 36px;
+    padding: 16px 18px 22px 18px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.75), inset 0 2px 6px rgba(255,255,255,0.2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .speaker-slot {
+    width: 58px;
+    height: 6px;
+    background: #0c1014;
+    border-radius: 4px;
+    border: 1px solid #485666;
+    margin-bottom: 6px;
+  }
+  .brand-label {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: #b8c9d9;
+    margin-bottom: 10px;
+  }
+  .screen-bezel {
+    background: #0d1217;
+    border: 4px solid #27313b;
+    border-radius: 10px;
+    padding: 6px;
+    box-shadow: inset 0 0 12px #000;
+  }
+  canvas#j2me_screen {
+    display: block;
+    width: 240px;
+    height: 320px;
+    background: #050a0f;
+    image-rendering: pixelated;
+  }
+  .soft-keys {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding: 0 6px;
+  }
+  .soft-btn {
+    width: 68px;
+    height: 28px;
+    background: linear-gradient(180deg, #4b5968, #28313b);
+    border: 1px solid #6e8094;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .soft-btn:active { transform: scale(0.95); }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 34px);
+    grid-template-rows: repeat(3, 28px);
+    gap: 3px;
+    margin: 10px 0;
+  }
+  .dpad button {
+    background: #2c3642;
+    border: 1px solid #5a6d82;
+    border-radius: 6px;
+    color: #e6f0fa;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .dpad button.ok-btn {
+    background: #1f5f8b;
+    border-color: #5ce1e6;
+  }
+  .dpad button:active { background: #46576b; }
+  .numpad {
+    display: grid;
+    grid-template-columns: repeat(3, 76px);
+    gap: 7px;
+    margin-top: 4px;
+  }
+  .num-btn {
+    height: 34px;
+    background: linear-gradient(180deg, #3c4754 0%, #232a33 100%);
+    border: 1px solid #59697a;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.05;
+  }
+  .num-btn span { font-size: 9px; color: #9db2c7; font-weight: normal; }
+  .num-btn:active { transform: translateY(1px); background: #4f5e70; }
+  .controls-hint {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #9ab3cc;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="../index.html" class="back-btn">← В Vibe Games</a>
+  <div style="font-weight:bold; color:#5ce1e6;">📱 J2ME / JAVA RETRO EMULATOR</div>
+  <div id="repo_status" class="status-pill">Сканирование папки ../Java/ ...</div>
+</div>
+
+<div class="workspace">
+  <!-- Left Big Menu -->
+  <div class="menu-panel">
+    <div class="menu-header">
+      <h1>📂 Игры из папки Java/</h1>
+      <span id="games_count" style="font-size:12px; color:#8cc8ff;">0 игр</span>
+    </div>
+
+    <div class="toolbar-btns">
+      <button class="action-btn" onclick="scanJavaFolder()">🔄 Обновить папку Java/</button>
+      <label class="action-btn" style="display:inline-block;">
+        📂 Открыть .java / .jar с ПК
+        <input type="file" id="local_file_input" accept=".java,.jar,.txt" style="display:none;" onchange="loadLocalFile(event)">
+      </label>
+      <button class="action-btn" onclick="returnToPhoneMenu()">🏠 Меню телефона</button>
+    </div>
+
+    <div id="games_grid" class="games-grid"></div>
+
+    <details class="source-viewer">
+      <summary>📜 Просмотр кода загруженного .java картриджа</summary>
+      <pre id="java_code_view">// Выбери игру из списка выше, чтобы увидеть её Java-код...</pre>
+    </details>
+  </div>
+
+  <!-- Right J2ME Phone -->
+  <div class="phone-chassis">
+    <div class="speaker-slot"></div>
+    <div class="brand-label">VIBE-NOKIA 6230i</div>
+
+    <div class="screen-bezel">
+      <canvas id="j2me_screen" width="240" height="320"></canvas>
+    </div>
+
+    <div class="soft-keys">
+      <button class="soft-btn" onclick="pressKey('SoftLeft')">Выбор</button>
+      <button class="soft-btn" style="color:#ff7675;" onclick="returnToPhoneMenu()">Сброс</button>
+      <button class="soft-btn" onclick="pressKey('SoftRight')">Назад</button>
+    </div>
+
+    <div class="dpad">
+      <div></div>
+      <button onmousedown="holdKey('Up',true)" onmouseup="holdKey('Up',false)" ontouchstart="holdKey('Up',true)" ontouchend="holdKey('Up',false)">▲</button>
+      <div></div>
+      <button onmousedown="holdKey('Left',true)" onmouseup="holdKey('Left',false)" ontouchstart="holdKey('Left',true)" ontouchend="holdKey('Left',false)">◀</button>
+      <button class="ok-btn" onclick="pressKey('Fire')">OK</button>
+      <button onmousedown="holdKey('Right',true)" onmouseup="holdKey('Right',false)" ontouchstart="holdKey('Right',true)" ontouchend="holdKey('Right',false)">▶</button>
+      <div></div>
+      <button onmousedown="holdKey('Down',true)" onmouseup="holdKey('Down',false)" ontouchstart="holdKey('Down',true)" ontouchend="holdKey('Down',false)">▼</button>
+      <div></div>
+    </div>
+
+    <div class="numpad">
+      <button class="num-btn" onclick="pressKey('1')">1<span>.,!</span></button>
+      <button class="num-btn" onmousedown="holdKey('Up',true)" onmouseup="holdKey('Up',false)">2<span>▲ abc</span></button>
+      <button class="num-btn" onclick="pressKey('3')">3<span>def</span></button>
+      <button class="num-btn" onmousedown="holdKey('Left',true)" onmouseup="holdKey('Left',false)">4<span>◀ ghi</span></button>
+      <button class="num-btn" onclick="pressKey('Fire')">5<span>● jkl</span></button>
+      <button class="num-btn" onmousedown="holdKey('Right',true)" onmouseup="holdKey('Right',false)">6<span>▶ mno</span></button>
+      <button class="num-btn" onclick="pressKey('7')">7<span>pqrs</span></button>
+      <button class="num-btn" onmousedown="holdKey('Down',true)" onmouseup="holdKey('Down',false)">8<span>▼ tuv</span></button>
+      <button class="num-btn" onclick="pressKey('9')">9<span>wxyz</span></button>
+      <button class="num-btn" onclick="pressKey('*')">*<span>+</span></button>
+      <button class="num-btn" onclick="pressKey('0')">0<span>_</span></button>
+      <button class="num-btn" onclick="pressKey('#')">#<span>⇧</span></button>
+    </div>
+
+    <div class="controls-hint">
+      Клавиатура ПК: <b>Стрелки / WASD / 2-4-6-8-5 / Enter</b>
+    </div>
+  </div>
+</div>
+
+<script>
+const REPO_OWNER = 'mityawin98';
+const REPO_NAME = 'vibe-games';
+const JAVA_FOLDER = 'Java';
+
+const BUILTIN_FALLBACK_GAMES = [
+  {
+    fileName: 'bounce_classic.java',
+    title: 'Bounce Classic J2ME',
+    author: 'Vibe Games',
+    icon: '🔴',
+    desc: 'Легендарный красный мячик Nokia: прыгай через шипы и проходи через золотые кольца!',
+    engine: 'bounce',
+    source: `// @VIBE_J2ME_META {"title":"Bounce Classic J2ME","icon":"🔴","engine":"bounce"}
+public class BounceClassic extends MIDlet {
+    // Прыжки красного мячика через шипы и кольца (управление: 4/6 или Стрелки, 2/5/Вверх — прыжок)
+}`
+  },
+  {
+    fileName: 'gravity_moto.java',
+    title: 'Gravity Moto J2ME',
+    author: 'Vibe Games',
+    icon: '🏍️',
+    desc: 'Мототриал через горки и пропасти: держи баланс и доберись до финишного флага!',
+    engine: 'gravity',
+    source: `// @VIBE_J2ME_META {"title":"Gravity Moto J2ME","icon":"🏍️","engine":"gravity"}
+public class GravityMoto extends MIDlet {
+    // Мототриал Gravity Defied (управление: 2/Вверх — газ, 8/Вниз — тормоз, 4/6 — наклон)
+}`
+  }
+];
+
+let catalog = [];
+let selectedIndex = 0;
+let activeMode = 'MENU'; // 'MENU' | 'GAME'
+let activeEngine = null;
+let keys = {};
+
+// Web Audio Retro Beep
+let audioCtx = null;
+function beep(freq = 520, dur = 0.06, type = 'square') {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function parseJavaMeta(fileName, text) {
+  let meta = {
+    fileName,
+    title: fileName.replace(/\.(java|jar|txt)$/i, ''),
+    author: 'Vibe Games',
+    icon: '☕',
+    desc: 'J2ME Java-приложение из папки Java/',
+    engine: 'custom_java',
+    source: text
+  };
+  const match = text.match(/@VIBE_J2ME_META\s*(\{[^
+]+\})/);
+  if (match) {
+    try {
+      const parsed = JSON.parse(match[1]);
+      Object.assign(meta, parsed);
+    } catch (e) {}
+  } else {
+    const low = (fileName + ' ' + text).toLowerCase();
+    if (low.includes('bounce') || low.includes('ball')) {
+      meta.engine = 'bounce';
+      meta.icon = '🔴';
+    } else if (low.includes('gravity') || low.includes('moto') || low.includes('bike')) {
+      meta.engine = 'gravity';
+      meta.icon = '🏍️';
+    }
+  }
+  return meta;
+}
+
+async function scanJavaFolder() {
+  const statusEl = document.getElementById('repo_status');
+  statusEl.textContent = 'Сканирование папки ../Java/ ...';
+  let found = [];
+
+  try {
+    const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${JAVA_FOLDER}`;
+    const res = await fetch(apiUrl);
+    if (res.ok) {
+      const items = await res.json();
+      const javaFiles = items.filter(f => f.type === 'file' && /\.(java|jar|txt)$/i.test(f.name));
+      for (const f of javaFiles) {
+        let codeText = '';
+        try {
+          const rawRes = await fetch(`../${JAVA_FOLDER}/${encodeURIComponent(f.name)}?t=${Date.now()}`);
+          if (rawRes.ok) codeText = await rawRes.text();
+          else if (f.download_url) {
+            const dlRes = await fetch(f.download_url);
+            if (dlRes.ok) codeText = await dlRes.text();
+          }
+        } catch (e) {}
+        found.push(parseJavaMeta(f.name, codeText || `// Файл ${f.name} загружен из папки Java/`));
+      }
+    }
+  } catch (e) {}
+
+  if (found.length === 0) {
+    // Fallback: try direct relative fetch for known files in ../Java/
+    for (const def of BUILTIN_FALLBACK_GAMES) {
+      try {
+        const r = await fetch(`../${JAVA_FOLDER}/${def.fileName}?t=${Date.now()}`);
+        if (r.ok) {
+          const txt = await r.text();
+          found.push(parseJavaMeta(def.fileName, txt));
+        }
+      } catch (e) {}
+    }
+  }
+
+  if (found.length > 0) {
+    catalog = found;
+    statusEl.textContent = `Найдено в Java/: ${catalog.length} шт.`;
+  } else {
+    catalog = [...BUILTIN_FALLBACK_GAMES];
+    statusEl.textContent = 'Демо-режим (загрузи .java в папку Java/)';
+  }
+
+  selectedIndex = 0;
+  renderCatalog();
+}
+
+function loadLocalFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const text = typeof e.target.result === 'string' ? e.target.result : '// Binary JAR archive';
+    const item = parseJavaMeta(file.name, text);
+    catalog.unshift(item);
+    selectedIndex = 0;
+    renderCatalog();
+    launchGame(0);
+  };
+  reader.readAsText(file);
+}
+
+function renderCatalog() {
+  const grid = document.getElementById('games_grid');
+  document.getElementById('games_count').textContent = `${catalog.length} игр`;
+  grid.innerHTML = '';
+
+  catalog.forEach((game, idx) => {
+    const card = document.createElement('div');
+    card.className = 'game-card' + (idx === selectedIndex ? ' active' : '');
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-icon">${game.icon}</div>
+        <div>
+          <div class="card-title">${game.title}</div>
+          <div class="card-file">Java/${game.fileName}</div>
+        </div>
+      </div>
+      <div class="card-desc">${game.desc}</div>
+    `;
+    card.onclick = () => {
+      selectedIndex = idx;
+      renderCatalog();
+      launchGame(idx);
+    };
+    grid.appendChild(card);
+  });
+
+  if (catalog[selectedIndex]) {
+    document.getElementById('java_code_view').textContent = catalog[selectedIndex].source;
+  }
+}
+
+function returnToPhoneMenu() {
+  beep(330, 0.08);
+  activeMode = 'MENU';
+  activeEngine = null;
+}
+
+function launchGame(idx) {
+  selectedIndex = idx;
+  const game = catalog[idx];
+  if (!game) return;
+  document.getElementById('java_code_view').textContent = game.source;
+  beep(660, 0.07);
+  setTimeout(() => beep(880, 0.09), 75);
+  activeMode = 'GAME';
+
+  if (game.engine === 'bounce') {
+    activeEngine = createBounceGame();
+  } else if (game.engine === 'gravity') {
+    activeEngine = createGravityGame();
+  } else {
+    activeEngine = createCustomJavaRunner(game);
+  }
+}
+
+/* ==================== GAME 1: BOUNCE CLASSIC J2ME ==================== */
+function createBounceGame() {
+  let level = 1;
+  let score = 0;
+  let lives = 3;
+  let ball = { x: 42, y: 210, vx: 0, vy: 0, r: 12 };
+  let camX = 0;
+  let levels = [
+    {
+      width: 960,
+      platforms: [
+        {x:0, y:275, w:960, h:45},
+        {x:140, y:220, w:75, h:18},
+        {x:280, y:185, w:80, h:18},
+        {x:450, y:215, w:90, h:18},
+        {x:630, y:175, w:85, h:18}
+      ],
+      spikes: [
+        {x:225, y:255}, {x:390, y:255}, {x:565, y:255}, {x:740, y:255}
+      ],
+      rings: [
+        {x:175, y:185, got:false}, {x:320, y:150, got:false}, {x:670, y:140, got:false}
+      ],
+      exitX: 890
+    },
+    {
+      width: 1120,
+      platforms: [
+        {x:0, y:275, w:1120, h:45},
+        {x:120, y:225, w:65, h:18},
+        {x:240, y:175, w:65, h:18},
+        {x:370, y:145, w:75, h:18},
+        {x:540, y:215, w:80, h:18},
+        {x:710, y:170, w:80, h:18},
+        {x:870, y:215, w:75, h:18}
+      ],
+      spikes: [
+        {x:195, y:255}, {x:315, y:255}, {x:475, y:255}, {x:645, y:255}, {x:805, y:255}
+      ],
+      rings: [
+        {x:270, y:140, got:false}, {x:405, y:110, got:false}, {x:750, y:135, got:false}, {x:905, y:180, got:false}
+      ],
+      exitX: 1045
+    }
+  ];
+
+  function resetBall() {
+    ball.x = 42; ball.y = 210; ball.vx = 0; ball.vy = 0; camX = 0;
+  }
+
+  return {
+    update() {
+      const lv = levels[(level - 1) % levels.length];
+      if (keys['Left']) ball.vx = -3.8;
+      else if (keys['Right']) ball.vx = 3.8;
+      else ball.vx *= 0.82;
+
+      ball.vy += 0.55;
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+
+      if (ball.x < ball.r) ball.x = ball.r;
+      if (ball.x > lv.width - ball.r) ball.x = lv.width - ball.r;
+
+      let onGround = false;
+      for (const p of lv.platforms) {
+        if (ball.x + ball.r > p.x && ball.x - ball.r < p.x + p.w) {
+          if (ball.vy >= 0 && ball.y + ball.r >= p.y && ball.y - ball.r < p.y + p.h) {
+            ball.y = p.y - ball.r;
+            ball.vy = 0;
+            onGround = true;
+          }
+        }
+      }
+
+      if (keys['Up'] && onGround) {
+        ball.vy = -10.6;
+        beep(440, 0.05);
+      }
+
+      for (const sp of lv.spikes) {
+        if (Math.abs(ball.x - (sp.x + 10)) < 15 && Math.abs(ball.y - (sp.y + 10)) < 16) {
+          lives--;
+          beep(160, 0.2, 'sawtooth');
+          if (lives <= 0) {
+            lives = 3; score = 0; level = 1;
+            levels.forEach(l => l.rings.forEach(r => r.got = false));
+          }
+          resetBall();
+          return;
+        }
+      }
+
+      for (const r of lv.rings) {
+        if (!r.got && Math.hypot(ball.x - r.x, ball.y - r.y) < 22) {
+          r.got = true;
+          score += 250;
+          beep(780, 0.08);
+        }
+      }
+
+      const allRings = lv.rings.every(r => r.got);
+      if (allRings && Math.abs(ball.x - lv.exitX) < 24) {
+        score += 500;
+        level++;
+        beep(523, 0.07);
+        setTimeout(() => beep(659, 0.07), 80);
+        setTimeout(() => beep(784, 0.12), 160);
+        levels[(level - 1) % levels.length].rings.forEach(r => r.got = false);
+        resetBall();
+      }
+
+      camX = Math.max(0, Math.min(lv.width - 240, ball.x - 100));
+    },
+    draw(ctx) {
+      const lv = levels[(level - 1) % levels.length];
+      ctx.fillStyle = '#87CEEB';
+      ctx.fillRect(0, 0, 240, 320);
+
+      // Clouds
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.fillRect(30 - (camX * 0.2) % 240, 45, 48, 14);
+      ctx.fillRect(160 - (camX * 0.2) % 240, 75, 56, 16);
+
+      ctx.save();
+      ctx.translate(-camX, 0);
+
+      // Bricks / Platforms
+      for (const p of lv.platforms) {
+        ctx.fillStyle = '#b33939';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeStyle = '#ff7979';
+        ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+      }
+
+      // Spikes
+      for (const sp of lv.spikes) {
+        ctx.fillStyle = '#2f3640';
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y + 20);
+        ctx.lineTo(sp.x + 10, sp.y);
+        ctx.lineTo(sp.x + 20, sp.y + 20);
+        ctx.fill();
+      }
+
+      // Gold Rings
+      for (const r of lv.rings) {
+        ctx.strokeStyle = r.got ? '#7f8fa6' : '#fbc531';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(r.x, r.y, 7, 16, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Exit Gate
+      const allRings = lv.rings.every(r => r.got);
+      ctx.fillStyle = allRings ? '#4cd137' : '#718093';
+      ctx.fillRect(lv.exitX - 14, 215, 28, 60);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(lv.exitX - 14, 215, 28, 60);
+
+      // Red Bounce Ball
+      ctx.fillStyle = '#e84118';
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff9ff3';
+      ctx.beginPath();
+      ctx.arc(ball.x - 4, ball.y - 4, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // J2ME Top HUD
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(0, 0, 240, 22);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px monospace';
+      const rem = lv.rings.filter(r => !r.got).length;
+      ctx.fillText(`LV:${level}  ♥${lives}  RINGS:${rem}  ${score}`, 8, 15);
+    }
+  };
+}
+
+/* ==================== GAME 2: GRAVITY MOTO J2ME ==================== */
+function createGravityGame() {
+  let track = 1;
+  let bx = 45, by = 180, vx = 0, vy = 0, angle = 0, angVel = 0;
+  let camX = 0;
+
+  function terrainY(x) {
+    if (x < 120) return 235;
+    if (x > 1050) return 220;
+    const freq = track === 1 ? 0.016 : 0.022;
+    const amp = track === 1 ? 36 : 48;
+    return 225 + Math.sin((x - 120) * freq) * amp + Math.cos(x * 0.007) * 18;
+  }
+
+  function resetBike() {
+    bx = 45; by = 180; vx = 0; vy = 0; angle = 0; angVel = 0; camX = 0;
+  }
+
+  return {
+    update() {
+      if (keys['Up']) vx = Math.min(vx + 0.24, 5.2);
+      else if (keys['Down']) vx = Math.max(vx - 0.22, -2.0);
+      else vx *= 0.96;
+
+      if (keys['Left']) angVel -= 0.012;
+      if (keys['Right']) angVel += 0.012;
+      angVel *= 0.85;
+      angle += angVel;
+
+      vy += 0.35;
+      bx += vx;
+      by += vy;
+      if (bx < 25) bx = 25;
+
+      const ground = terrainY(bx) - 14;
+      if (by >= ground) {
+        by = ground;
+        vy = 0;
+        const slope = (terrainY(bx + 6) - terrainY(bx - 6)) / 12;
+        const targetAng = Math.atan(slope);
+        angle += (targetAng - angle) * 0.18;
+      }
+
+      if (Math.abs(angle) > 1.48) {
+        beep(140, 0.22, 'sawtooth');
+        resetBike();
+        return;
+      }
+
+      if (bx >= 1100) {
+        track++;
+        beep(587, 0.08);
+        setTimeout(() => beep(880, 0.14), 90);
+        resetBike();
+      }
+
+      camX = Math.max(0, bx - 75);
+    },
+    draw(ctx) {
+      ctx.fillStyle = '#0c131c';
+      ctx.fillRect(0, 0, 240, 320);
+
+      // Grid lines in Gravity Defied style
+      ctx.strokeStyle = '#162436';
+      ctx.lineWidth = 1;
+      for (let gx = -(camX % 30); gx < 240; gx += 30) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 320); ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(-camX, 0);
+
+      // Track line
+      ctx.strokeStyle = '#00ff88';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = Math.floor(camX); x <= camX + 245; x += 4) {
+        const y = terrainY(x);
+        if (x === Math.floor(camX)) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Finish Flag
+      ctx.fillStyle = '#ff4757';
+      ctx.fillRect(1100, terrainY(1100) - 42, 3, 42);
+      ctx.fillRect(1103, terrainY(1100) - 42, 18, 12);
+
+      // Moto Bike
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(angle);
+      // Wheels
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(-11, 8, 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(11, 8, 6, 0, Math.PI * 2); ctx.stroke();
+      // Frame & Rider
+      ctx.strokeStyle = '#ffa502';
+      ctx.beginPath();
+      ctx.moveTo(-11, 8); ctx.lineTo(0, -2); ctx.lineTo(11, 8);
+      ctx.stroke();
+      ctx.fillStyle = '#ff4757';
+      ctx.fillRect(-4, -12, 8, 10);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(1, -16, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
+      ctx.fillRect(0, 0, 240, 22);
+      ctx.fillStyle = '#00ff88';
+      ctx.font = 'bold 11px monospace';
+      const pct = Math.min(100, Math.floor((bx / 1100) * 100));
+      ctx.fillText(`GRAVITY MOTO | TRK:${track} | ${pct}%`, 8, 15);
+    }
+  };
+}
+
+/* ==================== CUSTOM .JAVA FILE RUNNER ==================== */
+function createCustomJavaRunner(game) {
+  const lines = game.source.split('
+').slice(0, 16);
+  let t = 0;
+  return {
+    update() { t++; },
+    draw(ctx) {
+      ctx.fillStyle = '#07140d';
+      ctx.fillRect(0, 0, 240, 320);
+      ctx.fillStyle = '#00ff88';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('J2ME MIDlet VM: ' + game.title.slice(0, 16), 8, 18);
+      ctx.strokeStyle = '#00ff88';
+      ctx.strokeRect(6, 26, 228, 286);
+
+      ctx.fillStyle = '#a3ffcb';
+      ctx.font = '10px monospace';
+      lines.forEach((ln, i) => {
+        ctx.fillText(ln.slice(0, 34), 12, 44 + i * 15);
+      });
+
+      ctx.fillStyle = '#ffeaa7';
+      ctx.fillText('VM STATUS: RUNNING (' + Math.floor(t / 30) + 's)', 12, 300);
+    }
+  };
+}
+
+/* ==================== MAIN PHONE LOOP ==================== */
+const canvas = document.getElementById('j2me_screen');
+const ctx = canvas.getContext('2d');
+
+function drawPhoneMenu() {
+  // Nokia gradient wallpaper
+  const grad = ctx.createLinearGradient(0, 0, 0, 320);
+  grad.addColorStop(0, '#133b66');
+  grad.addColorStop(1, '#08192b');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 240, 320);
+
+  // Top status bar (signal + battery)
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(0, 0, 240, 22);
+  ctx.fillStyle = '#5ce1e6';
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText('📶 VIBE-GSM', 8, 15);
+  ctx.fillText('🔋 100%', 180, 15);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText('Папка Java/ (' + catalog.length + ')', 12, 42);
+
+  // List items
+  const visible = catalog.slice(0, 6);
+  visible.forEach((g, idx) => {
+    const y = 54 + idx * 38;
+    if (idx === selectedIndex) {
+      ctx.fillStyle = '#1e90ff';
+      ctx.fillRect(8, y, 224, 34);
+      ctx.strokeStyle = '#70a1ff';
+      ctx.strokeRect(8, y, 224, 34);
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.fillRect(8, y, 224, 34);
+    }
+    ctx.font = '16px sans-serif';
+    ctx.fillText(g.icon, 14, y + 23);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(g.title.slice(0, 22), 40, y + 15);
+    ctx.fillStyle = '#b8d8f8';
+    ctx.font = '10px monospace';
+    ctx.fillText(g.fileName.slice(0, 28), 40, y + 28);
+  });
+
+  // Bottom soft-key bar
+  ctx.fillStyle = 'rgba(0,0,0,0.75)';
+  ctx.fillRect(0, 296, 240, 24);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('Запуск', 10, 312);
+  ctx.fillText('Обновить', 178, 312);
+}
+
+function mainLoop() {
+  if (activeMode === 'MENU') {
+    drawPhoneMenu();
+  } else if (activeMode === 'GAME' && activeEngine) {
+    activeEngine.update();
+    activeEngine.draw(ctx);
+  }
+  requestAnimationFrame(mainLoop);
+}
+
+function holdKey(name, state) {
+  keys[name] = state;
+  if (state && activeMode === 'MENU') {
+    if (name === 'Up') {
+      selectedIndex = (selectedIndex - 1 + catalog.length) % catalog.length;
+      beep(480, 0.04);
+      renderCatalog();
+    } else if (name === 'Down') {
+      selectedIndex = (selectedIndex + 1) % catalog.length;
+      beep(480, 0.04);
+      renderCatalog();
+    }
+  }
+}
+
+function pressKey(name) {
+  if (activeMode === 'MENU') {
+    if (name === 'Fire' || name === 'SoftLeft' || name === '5') {
+      launchGame(selectedIndex);
+    } else if (name === 'SoftRight') {
+      scanJavaFolder();
+    }
+  } else if (activeMode === 'GAME') {
+    if (name === 'SoftRight') {
+      returnToPhoneMenu();
+    } else if (name === 'Fire' || name === '5') {
+      keys['Up'] = true;
+      setTimeout(() => { keys['Up'] = false; }, 120);
+    }
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowup' || k === 'w' || k === '2') holdKey('Up', true);
+  if (k === 'arrowdown' || k === 's' || k === '8') holdKey('Down', true);
+  if (k === 'arrowleft' || k === 'a' || k === '4') holdKey('Left', true);
+  if (k === 'arrowright' || k === 'd' || k === '6') holdKey('Right', true);
+  if (k === 'enter' || k === ' ' || k === '5') pressKey('Fire');
+  if (k === 'escape') returnToPhoneMenu();
+});
+
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowup' || k === 'w' || k === '2') holdKey('Up', false);
+  if (k === 'arrowdown' || k === 's' || k === '8') holdKey('Down', false);
+  if (k === 'arrowleft' || k === 'a' || k === '4') holdKey('Left', false);
+  if (k === 'arrowright' || k === 'd' || k === '6') holdKey('Right', false);
+});
+
+scanJavaFolder();
+mainLoop();
+</script>
+</body>
+</html>
