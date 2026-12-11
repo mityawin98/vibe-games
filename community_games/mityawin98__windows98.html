@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Windows 98 — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #22509a; }
+  body { font-family: 'Tahoma', 'Consolas', sans-serif; color: #fff; display: flex; flex-direction: column; }
+  .back {
+    position: fixed; top: 12px; left: 12px; z-index: 50;
+    background: rgba(2, 40, 90, 0.85);
+    border: 1px solid #8ab4ff;
+    color: #cfe3ff;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .back:hover { background: rgba(10, 60, 130, 0.9); }
+
+  .titlebar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background: linear-gradient(90deg, #000080, #1084d0);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    text-shadow: 1px 1px 0 #000;
+    border-bottom: 2px solid #0c2a6b;
+  }
+  .titlebar .icon { font-size: 17px; }
+
+  .toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 7px 14px;
+    background: #c0c0c0;
+    border-bottom: 2px solid #808080;
+  }
+  .toolbar button {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 5px 10px;
+    background: #d4d0c8;
+    border: 1px solid;
+    border-color: #fff #404040 #404040 #fff;
+    color: #000;
+    cursor: pointer;
+    box-shadow: 1px 1px 0 #808080;
+  }
+  .toolbar button:active { border-color: #404040 #fff #fff #404040; }
+  .toolbar button:disabled { color: #808080; }
+  .toolbar label { font-size: 12px; color: #000; display: flex; align-items: center; gap: 5px; }
+  .toolbar input[type=checkbox] { accent-color: #000080; }
+  .toolbar input[type=file] { display: none; }
+  .toolbar .sep { width: 1px; background: #808080; margin: 0 4px; align-self: stretch; }
+
+  #stage {
+    flex: 1 1 auto;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #scr {
+    background: #000;
+    box-shadow: 0 0 60px rgba(0, 0, 20, 0.8);
+    line-height: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  #scr canvas {
+    display: block;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+    box-shadow: 0 0 24px rgba(0,0,0,0.6);
+  }
+
+  #statusbar {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 10px;
+    background: #c0c0c0;
+    border-top: 2px solid #fff;
+    color: #000;
+    font-size: 11px;
+  }
+
+  /* оверлей "загрузка/приветствие" */
+  #boot {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 14px;
+    background:
+      radial-gradient(circle at 50% 40%, rgba(20, 90, 200, 0.25), transparent 60%),
+      #0b1a3a;
+    text-align: center;
+    padding: 20px;
+  }
+  #boot.hidden { display: none; }
+  #boot .big { font-size: 30px; font-weight: 700; text-shadow: 2px 2px 0 #000; color: #cfe3ff; }
+  #boot .w98 { font-size: 52px; font-weight: 700; color: #fff;
+    text-shadow: 3px 3px 0 #1084d0, 0 0 30px rgba(80,180,255,0.6); margin-bottom: 8px; }
+  #boot p { color: #bcd6ff; font-size: 13px; max-width: 560px; line-height: 1.5; }
+  #boot button {
+    font-family: inherit; font-size: 14px; font-weight: 700;
+    padding: 12px 26px; cursor: pointer; color: #fff;
+    background: linear-gradient(180deg, #3a7bd5, #144a9e);
+    border: 1px solid #8ab4ff; border-radius: 8px;
+    box-shadow: 0 4px 18px rgba(0,0,40,0.5);
+  }
+  #boot button:hover { filter: brightness(1.15); }
+  #boot .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  #boot .ghost { background: rgba(20, 60, 120, 0.4); box-shadow: none; border-color: #6484c8; }
+  #boot .err { color: #ff9a8a; font-size: 12px; min-height: 16px; }
+  #boot input[type=text] {
+    font-family: inherit; font-size: 12px; padding: 8px; width: 320px; max-width: 100%;
+    border: 1px solid #8ab4ff; border-radius: 6px; background: #06203f; color: #dfeeff;
+  }
+  #loading { color: #ffd75a; font-size: 14px; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0.3; } }
+
+  @media (max-width: 640px) {
+    .titlebar { font-size: 13px; }
+    #boot .w98 { font-size: 34px; }
+    #boot .big { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<a class="back" href="../index.html">← Vibe Games</a>
+
+<div class="titlebar"><span class="icon">🪟</span> Windows 98 — эмулятор в браузере</div>
+
+<div class="toolbar">
+  <button id="btnBoot">▶ ЗАПУСТИТЬ</button>
+  <button id="btnRestart" disabled>⟲ ПЕРЕЗАПУСК</button>
+  <button id="btnPause" disabled>❚❚ ПАУЗА</button>
+  <button id="btnHdd">⬆ Загрузить образ (файл)</button>
+  <button id="btnUrl">⛓ По ссылке</button>
+  <button id="btnDefault">💾 Образ по умолчанию</button>
+  <span class="sep"></span>
+  <label><input type="checkbox" id="soundChk" checked> звук</label>
+  <label><input type="checkbox" id="netChk"> сеть</label>
+  <input type="file" id="hddFile" accept=".img,.iso,.raw,.bin,.qcow2,.vhd,.vdi">
+  <input type="text" id="urlInput" placeholder="прямая ссылка на .img/.iso" style="display:none; font-family:inherit; font-size:12px; padding:4px 8px; border:1px solid #808080;">
+  <button id="urlGo" style="display:none">OK</button>
+</div>
+
+<div id="stage">
+  <div id="scr"></div>
+
+  <div id="boot">
+    <div class="w98">Windows 98</div>
+    <div class="big">Эмулятор v86 в браузере</div>
+    <p>Полноценный x86-эмулятор (v86) прямо на странице. Из коробки грузится FreeDOS — можно убедиться, что всё работает. Чтобы запустить Windows 98, загрузите его образ: файлом (<b>.img</b> / <b>.iso</b> / <b>.raw</b>) или по прямой ссылке.</p>
+    <div class="row">
+      <button id="bootStart">▶ Запустить FreeDOS</button>
+      <button class="ghost" id="bootUpload">⬆ Загрузить образ Windows 98 / другой</button>
+      <button class="ghost" id="bootUrl">⛓ вставить ссылку на образ</button>
+    </div>
+    <input type="text" id="bootUrlInput" placeholder="https://…/windows98.img" style="display:none">
+    <div id="bootUrlGo" style="display:none; flex-wrap:wrap; justify-content:center;">
+      <button class="ghost" id="bootUrlOk">Загрузить по ссылке</button>
+    </div>
+    <div class="err" id="bootErr"></div>
+    <div id="loading" style="display:none">загрузка образа…</div>
+  </div>
+</div>
+
+<div id="statusbar"><span id="statLeft">готова</span><span id="statRight"></span></div>
+
+<script src="../vm/libv86.js"></script>
+<script>
+'use strict';
+
+const ROM_BASE = '../vm/';
+const DEFAULT_HDD = ROM_BASE + 'freedos722.img';
+
+let emulator = null;
+let currentBuffer = null;   // текущий загруженный образ (ArrayBuffer или null)
+let usingDefault = true;
+
+const screenEl = document.getElementById('scr');
+const bootEl = document.getElementById('boot');
+
+function el(id) { return document.getElementById(id); }
+
+function setStatus(left, right) {
+  el('statLeft').textContent = left || 'готово';
+  el('statRight').textContent = right || '';
+}
+
+function bootError(msg) {
+  el('bootErr').textContent = msg || '';
+}
+
+function showLoading(on) {
+  el('loading').style.display = on ? 'block' : 'none';
+}
+
+function makeEmulator(opts, onFatal) {
+  const cfg = {
+    wasm_path: ROM_BASE + 'v86.wasm',
+    memory_size: 128 * 1024 * 1024,
+    vga_memory_size: 8 * 1024 * 1024,
+    screen_container: screenEl,
+    bios: { url: ROM_BASE + 'seabios.bin' },
+    vga_bios: { url: ROM_BASE + 'vgabios.bin' },
+    autostart: true,
+    disable_speaker: true,
+    mouse_sensitivity: 0.08,
+    sound: el('soundChk').checked,
+    network_relay_url: null
+  };
+
+  Object.assign(cfg, opts);
+
+  emulator = new V86(cfg);
+  emulator.add_listener('download-progress', (total, done) => {
+    showLoading(true);
+    bootError('');
+  });
+  emulator.add_listener('download-error', (file, e) => {
+    showLoading(false);
+    bootError('Не удалось загрузить ' + file);
+  });
+  el('btnPause').disabled = false;
+  el('btnRestart').disabled = false;
+
+  if (onFatal) {
+    emulator.add_listener('emulator-occluded', () => {});
+  }
+}
+
+function destroyEmulator() {
+  if (emulator) { try { emulator.destroy(); } catch (e) {} emulator = null; }
+  screenEl.innerHTML = '';
+}
+
+function startWithUrl(url) {
+  destroyEmulator();
+  usingDefault = false;
+  currentBuffer = null;
+  bootEl.classList.add('hidden');
+  setStatus('загрузка ' + url + ' …');
+  try {
+    makeEmulator({ hda: { url: url } });
+  } catch (e) {
+    bootEl.classList.remove('hidden');
+    bootError('Ошибка: ' + e.message);
+  }
+}
+
+function startWithBuffer(buffer, name) {
+  destroyEmulator();
+  usingDefault = false;
+  currentBuffer = buffer;
+  bootEl.classList.add('hidden');
+  setStatus('загружен образ: ' + (name || buffer.byteLength + ' байт'));
+  makeEmulator({ hda: { buffer: buffer } });
+}
+
+function startDefault() {
+  destroyEmulator();
+  usingDefault = true;
+  currentBuffer = null;
+  bootEl.classList.add('hidden');
+  setStatus('запуск FreeDOS (обзор)…');
+  makeEmulator({ hda: { url: DEFAULT_HDD } });
+}
+
+// создание пустого диска под Windows 98 (загрузка с CD потом)
+function makeBlankDisk(mb) {
+  const bytes = mb * 1024 * 1024;
+  return new ArrayBuffer(bytes);
+}
+
+// ---------- события ----------
+el('bootStart').addEventListener('click', startDefault);
+el('btnBoot').addEventListener('click', startDefault);
+
+el('btnRestart').addEventListener('click', () => {
+  if (emulator) emulator.restart();
+});
+
+el('btnPause').addEventListener('click', () => {
+  if (!emulator) return;
+  if (emulator.is_running()) { emulator.stop(); el('btnPause').textContent = '▶ ПУСК'; }
+  else { emulator.run(); el('btnPause').textContent = '❚❚ ПАУЗА'; }
+});
+
+function onFile(buffer, name) {
+  if (!buffer) return;
+  startWithBuffer(buffer, name);
+}
+
+el('hddFile').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  showLoading(true);
+  reader.onload = () => { showLoading(false); onFile(reader.result, file.name); };
+  reader.onerror = () => { showLoading(false); bootError('Не прочитать файл'); };
+  reader.readAsArrayBuffer(file);
+  e.target.value = '';
+});
+
+el('btnHdd').addEventListener('click', () => el('hddFile').click());
+el('bootUpload').addEventListener('click', () => el('hddFile').click());
+
+el('btnUrl').addEventListener('click', () => {
+  const show = el('urlInput').style.display === 'none';
+  el('urlInput').style.display = show ? 'inline-block' : 'none';
+  el('urlGo').style.display = show ? 'inline-block' : 'none';
+  if (show) el('urlInput').focus();
+});
+el('bootUrl').addEventListener('click', () => {
+  el('bootUrlInput').style.display = 'block';
+  el('bootUrlGo').style.display = 'flex';
+});
+el('urlGo').addEventListener('click', () => {
+  const u = el('urlInput').value.trim();
+  if (u) startWithUrl(u);
+});
+el('bootUrlOk').addEventListener('click', () => {
+  const u = el('bootUrlInput').value.trim();
+  if (u) startWithUrl(u);
+});
+
+el('btnDefault').addEventListener('click', () => {
+  if (confirm('Вернуть образ по умолчанию (FreeDOS)?')) startDefault();
+});
+
+el('soundChk').addEventListener('change', () => {
+  // звук SB16 включается настройкой при старте; перезапуск применяет изменение
+});
+
+setStatus('готово. Нажмите «Запустить»', 'v86 • FreeDOS / Windows 98');
+
+// подгонка размера канваса под окно
+function fitScreen() {
+  const scr = document.getElementById('scr');
+  const c = scr.querySelector('canvas');
+  if (!c || !scr) return;
+  const aW = Math.max(1, c.width), aH = Math.max(1, c.height);
+  const sW = scr.clientWidth, sH = scr.clientHeight;
+  if (!sW || !sH) return;
+  const scale = Math.min(sW / aW, sH / aH);
+  c.style.display = 'block';
+  c.style.width = Math.max(160, Math.floor(aW * scale)) + 'px';
+  c.style.height = Math.max(120, Math.floor(aH * scale)) + 'px';
+}
+window.addEventListener('resize', fitScreen);
+setTimeout(fitScreen, 1500);
+setTimeout(fitScreen, 4500);
+setInterval(fitScreen, 2000);
+</script>
+</body>
+</html>
