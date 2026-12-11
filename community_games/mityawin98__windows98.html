@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230c6bd6'/%3E%3Crect x='1' y='1' width='6' height='6' fill='%23fff'/%3E%3Crect x='9' y='1' width='6' height='6' fill='%23fff'/%3E%3Crect x='1' y='9' width='6' height='6' fill='%23fff'/%3E%3Crect x='9' y='9' width='6' height='6' fill='%23fff'/%3E%3C/svg%3E">
 <title>Windows 98 — Vibe Games</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -161,12 +162,34 @@
   <button id="btnHdd">⬆ Загрузить образ (файл)</button>
   <button id="btnUrl">⛓ По ссылке</button>
   <button id="btnDefault">💾 Образ по умолчанию</button>
+  <button id="btnKoli">🐦 KolibriOS (свободная)</button>
+  <button id="btnHelp">❓ образ Windows 98</button>
   <span class="sep"></span>
   <label><input type="checkbox" id="soundChk" checked> звук</label>
   <label><input type="checkbox" id="netChk"> сеть</label>
   <input type="file" id="hddFile" accept=".img,.iso,.raw,.bin,.qcow2,.vhd,.vdi">
   <input type="text" id="urlInput" placeholder="прямая ссылка на .img/.iso" style="display:none; font-family:inherit; font-size:12px; padding:4px 8px; border:1px solid #808080;">
   <button id="urlGo" style="display:none">OK</button>
+</div>
+
+<div id="help" class="overlay" style="position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; background:rgba(0,10,40,0.7);">
+  <div id="helpcard" style="background:#22509a; border:2px solid #8ab4ff; border-radius:10px; padding:20px; max-width:560px; color:#eaf3ff; box-shadow:0 0 40px rgba(0,20,80,.6);">
+    <h3 style="margin:0 0 10px; color:#fff;">Где взять образ Windows 98 и как запустить</h3>
+    <p style="font-size:13px; line-height:1.6;">
+      Готовый образ Windows 98 нельзя законно встроить в игру — это платная система Microsoft.
+      Загружается он так:
+    </p>
+    <ol style="font-size:13px; line-height:1.7; margin:10px 0; padding-left:20px;">
+      <li>Скачайте установочный ISO Windows 98 (например, с winworldpc.com).</li>
+      <li>В эмуляторе нажмите <b>«⬆ Загрузить образ (файл)»</b> и выберите .iso/.img.</li>
+      <li>Эмулятор загрузит его как жёсткий диск / CD и запустит.</li>
+    </ol>
+    <p style="font-size:13px; line-height:1.6;">
+      Пока есть встроенная свободная ОС — <b>FreeDOS</b> (по умолчанию) и <b>KolibriOS</b>
+      (кнопка «🐦 KolibriOS»). Их можно распространять бесплатно.
+    </p>
+    <div style="text-align:right;"><button id="helpClose" style="font-family:inherit; font-size:13px; padding:8px 18px; cursor:pointer;">Понятно</button></div>
+  </div>
 </div>
 
 <div id="stage">
@@ -178,8 +201,12 @@
     <p>Полноценный x86-эмулятор (v86) прямо на странице. Из коробки грузится FreeDOS — можно убедиться, что всё работает. Чтобы запустить Windows 98, загрузите его образ: файлом (<b>.img</b> / <b>.iso</b> / <b>.raw</b>) или по прямой ссылке.</p>
     <div class="row">
       <button id="bootStart">▶ Запустить FreeDOS</button>
+      <button class="ghost" id="bootKoli">🐦 KolibriOS</button>
       <button class="ghost" id="bootUpload">⬆ Загрузить образ Windows 98 / другой</button>
       <button class="ghost" id="bootUrl">⛓ вставить ссылку на образ</button>
+    </div>
+    <div class="row">
+      <button class="ghost" id="bootHelp">❓ где взять образ Windows 98</button>
     </div>
     <input type="text" id="bootUrlInput" placeholder="https://…/windows98.img" style="display:none">
     <div id="bootUrlGo" style="display:none; flex-wrap:wrap; justify-content:center;">
@@ -292,6 +319,15 @@ function startDefault() {
   makeEmulator({ hda: { url: DEFAULT_HDD } });
 }
 
+function startKoli() {
+  destroyEmulator();
+  usingDefault = false;
+  currentBuffer = null;
+  bootEl.classList.add('hidden');
+  setStatus('загрузка KolibriOS…');
+  makeEmulator({ fda: { url: ROM_BASE + 'kolibri.img' }, boot_seq: 1 });
+}
+
 // создание пустого диска под Windows 98 (загрузка с CD потом)
 function makeBlankDisk(mb) {
   const bytes = mb * 1024 * 1024;
@@ -301,6 +337,15 @@ function makeBlankDisk(mb) {
 // ---------- события ----------
 el('bootStart').addEventListener('click', startDefault);
 el('btnBoot').addEventListener('click', startDefault);
+el('bootKoli').addEventListener('click', startKoli);
+el('btnKoli').addEventListener('click', startKoli);
+
+function openHelp() { el('help').style.display = 'flex'; }
+function closeHelp() { el('help').style.display = 'none'; }
+el('btnHelp') && el('btnHelp').addEventListener('click', openHelp);
+el('bootHelp').addEventListener('click', openHelp);
+el('helpClose').addEventListener('click', closeHelp);
+el('help').addEventListener('click', (e) => { if (e.target === el('help')) closeHelp(); });
 
 el('btnRestart').addEventListener('click', () => {
   if (emulator) emulator.restart();
