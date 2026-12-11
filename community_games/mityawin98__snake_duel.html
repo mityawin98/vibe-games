@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Змейка-Дуэль — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 50% -10%, rgba(255, 42, 133, 0.22) 0%, transparent 55%),
+      radial-gradient(circle at 10% 110%, rgba(157, 78, 221, 0.25) 0%, transparent 50%),
+      #08040f;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    gap: 12px;
+  }
+  .top-bar {
+    width: 100%;
+    max-width: 660px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .back-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid #ff2a85;
+    color: #ff2a85;
+    padding: 8px 16px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    transition: 0.2s;
+  }
+  .back-btn:hover { background: #ff2a85; color: #08040f; box-shadow: 0 0 16px rgba(255,42,133,0.6); }
+  .badge {
+    background: linear-gradient(90deg, #9d4edd, #00f0ff);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 660px;
+    background: rgba(15, 8, 30, 0.85);
+    border: 2px solid #9d4edd;
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 0 30px rgba(157, 78, 221, 0.3);
+  }
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-weight: 800;
+  }
+  .team { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .team .dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+  .team.a { color: #00f5d4; }
+  .team.a .dot { background: #00f5d4; }
+  .team.b { color: #ff2a85; }
+  .team.b .dot { background: #ff2a85; }
+  .score { font-size: 26px; letter-spacing: 3px; color: #ffd60a; text-shadow: 0 0 12px rgba(255,214,10,0.6); }
+  .score span { color: #fff; }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 12px;
+    border: 1px solid rgba(157, 78, 221, 0.4);
+    background: #0a0618;
+  }
+  .foot {
+    width: 100%;
+    max-width: 660px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #a89ec9;
+  }
+  .foot b { color: #fff; }
+  .btns { display: flex; gap: 8px; }
+  button {
+    background: linear-gradient(90deg, #ff2a85, #9d4edd);
+    color: #fff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 0 16px rgba(255,42,133,0.5); }
+  .key {
+    display: inline-block;
+    background: #241a3f;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-bottom-width: 3px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    color: #fff;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a class="back-btn" href="../index.html">← Vibe Games</a>
+  <div class="badge">🐍 Игра сообщества</div>
+</div>
+
+<div class="wrap">
+  <div class="hud">
+    <div class="team a"><span class="dot"></span> ИЗУМРУД</div>
+    <div class="score"><span id="scoreA">0</span> : <span id="scoreB">0</span></div>
+    <div class="team b">МАЛИНА <span class="dot"></span></div>
+  </div>
+  <canvas id="game" width="660" height="484"></canvas>
+</div>
+
+<div class="foot">
+  <div>
+    🟢 <b>WASD</b> &nbsp;•&nbsp; 🔴 <b>Стрелки</b><br>
+    Ешь <b style="color:#ffd60a">яблоки</b>, расти и загони соперника в стену или в свой хвост!
+  </div>
+  <div class="btns">
+    <button id="restartBtn">↻ Новый матч</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+
+const COLS = 30;
+const ROWS = 22;
+const CELL = 22;
+const WIN_ROUNDS = 3;
+
+let scoreA = 0;
+let scoreB = 0;
+
+const state = { phase: 'idle', winText: '', timer: 0 };
+
+function makeSnake(x, y, dir) {
+  const cells = [];
+  for (let i = 0; i < 3; i++) {
+    cells.push({ x: x - dir.x * i, y: y - dir.y * i });
+  }
+  return {
+    cells,
+    dir: { ...dir },
+    nextDir: { ...dir },
+    dead: false
+  };
+}
+
+let snakeA, snakeB;
+let apples = [];
+let tick = 0;
+let tickInterval = 130;
+
+function resetRound() {
+  snakeA = makeSnake(6, Math.floor(ROWS / 2), { x: 1, y: 0 });
+  snakeB = makeSnake(COLS - 7, Math.floor(ROWS / 2), { x: -1, y: 0 });
+  apples = [];
+  tick = 0;
+  tickInterval = 130;
+  state.phase = 'playing';
+  state.winText = '';
+  spawnApples();
+}
+
+function newMatch() {
+  scoreA = 0;
+  scoreB = 0;
+  state.matchOver = false;
+  document.getElementById('scoreA').textContent = scoreA;
+  document.getElementById('scoreB').textContent = scoreB;
+  resetRound();
+}
+
+function freeCells() {
+  const occupied = new Set();
+  snakeA.cells.forEach(c => occupied.add(c.x + ',' + c.y));
+  snakeB.cells.forEach(c => occupied.add(c.x + ',' + c.y));
+  apples.forEach(a => occupied.add(a.x + ',' + a.y));
+  const free = [];
+  for (let x = 0; x < COLS; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      if (!occupied.has(x + ',' + y)) free.push({ x, y });
+    }
+  }
+  return free;
+}
+
+function spawnApples() {
+  while (apples.length < 3) {
+    const free = freeCells();
+    if (free.length === 0) break;
+    const spot = free[Math.floor(Math.random() * free.length)];
+    apples.push({ x: spot.x, y: spot.y, pulse: Math.random() * 10 });
+  }
+}
+
+function opposite(a, b) {
+  return a.x === -b.x && a.y === -b.y;
+}
+
+function applyDir(snake, codeSet) {
+  const next = { ...snake.nextDir };
+  const fromKey = codeSet();
+  if (fromKey && !opposite(fromKey, snake.dir)) {
+    snake.nextDir = fromKey;
+  }
+}
+
+const keyMapWASD = (code) => {
+  if (code === 'KeyW') return { x: 0, y: -1 };
+  if (code === 'KeyS') return { x: 0, y: 1 };
+  if (code === 'KeyA') return { x: -1, y: 0 };
+  if (code === 'KeyD') return { x: 1, y: 0 };
+  return null;
+};
+
+const keyMapArrows = (code) => {
+  if (code === 'ArrowUp') return { x: 0, y: -1 };
+  if (code === 'ArrowDown') return { x: 0, y: 1 };
+  if (code === 'ArrowLeft') return { x: -1, y: 0 };
+  if (code === 'ArrowRight') return { x: 1, y: 0 };
+  return null;
+};
+
+const pressed = new Set();
+
+window.addEventListener('keydown', (e) => {
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+
+  if (state.phase === 'idle') {
+    newMatch();
+    return;
+  }
+
+  applyDir(snakeA, () => keyMapWASD(e.code));
+  applyDir(snakeB, () => keyMapArrows(e.code));
+  if (state.phase === 'dead' && state.matchOver) {
+    newMatch();
+    return;
+  }
+});
+
+document.getElementById('restartBtn').addEventListener('click', newMatch);
+
+function stepRound() {
+  snakeA.dir = { ...snakeA.nextDir };
+  snakeB.dir = { ...snakeB.nextDir };
+
+  const headA = { x: snakeA.cells[0].x + snakeA.dir.x, y: snakeA.cells[0].y + snakeA.dir.y };
+  const headB = { x: snakeB.cells[0].x + snakeB.dir.x, y: snakeB.cells[0].y + snakeB.dir.y };
+
+  const posA = new Set(snakeA.cells.map(c => c.x + ',' + c.y));
+  const posB = new Set(snakeB.cells.map(c => c.x + ',' + c.y));
+
+  let growA = false;
+  let growB = false;
+  for (let i = apples.length - 1; i >= 0; i--) {
+    const a = apples[i];
+    if (a.x === headA.x && a.y === headA.y) { apples.splice(i, 1); growA = true; }
+    else if (a.x === headB.x && a.y === headB.y) { apples.splice(i, 1); growB = true; }
+  }
+
+  let deadA = false;
+  let deadB = false;
+
+  if (headA.x < 0 || headA.x >= COLS || headA.y < 0 || headA.y >= ROWS) deadA = true;
+  if (headB.x < 0 || headB.x >= COLS || headB.y < 0 || headB.y >= ROWS) deadB = true;
+
+  if (!deadA) {
+    if (headA.x === headB.x && headA.y === headB.y) {
+      deadA = true;
+      deadB = true;
+    } else {
+      if (posA.has(headA.x + ',' + headA.y)) deadA = true;
+      if (posB.has(headA.x + ',' + headA.y)) deadA = true;
+      if (posA.has(headB.x + ',' + headB.y)) deadB = true;
+      if (posB.has(headB.x + ',' + headB.y)) deadB = true;
+    }
+  } else {
+    if (posA.has(headB.x + ',' + headB.y)) deadB = true;
+    if (posB.has(headB.x + ',' + headB.y)) deadB = true;
+  }
+
+  if (!deadA) {
+    snakeA.cells.unshift({ ...headA });
+    if (!growA) snakeA.cells.pop();
+  }
+  if (!deadB) {
+    snakeB.cells.unshift({ ...headB });
+    if (!growB) snakeB.cells.pop();
+  }
+
+  if (growA || growB) {
+    tickInterval = Math.max(75, tickInterval - 3);
+  }
+
+  if (deadA && deadB) {
+    state.winText = 'ОБОЮДНАЯ ПОБЕДА!';
+    state.phase = 'dead';
+    state.timer = 0;
+    scoreA++;
+    scoreB++;
+  } else if (deadA) {
+    state.winText = 'МАЛИНА ВЫИГРЫВАЕТ РАУНД!';
+    state.phase = 'dead';
+    state.timer = 0;
+    scoreB++;
+  } else if (deadB) {
+    state.winText = 'ИЗУМРУД ВЫИГРЫВАЕТ РАУНД!';
+    state.phase = 'dead';
+    state.timer = 0;
+    scoreA++;
+  }
+
+  document.getElementById('scoreA').textContent = scoreA;
+  document.getElementById('scoreB').textContent = scoreB;
+
+  if (apples.length === 0) spawnApples();
+
+  if (state.phase === 'dead') {
+    if (scoreA >= WIN_ROUNDS || scoreB >= WIN_ROUNDS) {
+      state.winText = (scoreA > scoreB ? 'ИЗУМРУД' : 'МАЛИНА') + ' ПОБЕЖДАЕТ В МАТЧЕ!';
+      state.matchOver = true;
+    } else {
+      setTimeout(() => {
+        if (state.phase === 'dead') resetRound();
+      }, 1500);
+    }
+  }
+}
+
+function update() {
+  if (state.phase !== 'playing') return;
+  tick++;
+  if (tick >= tickInterval) {
+    tick = 0;
+    stepRound();
+  }
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawSnake(snake, color, glow) {
+  ctx.save();
+  for (let i = snake.cells.length - 1; i >= 0; i--) {
+    const c = snake.cells[i];
+    const pad = 1.5;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = i === 0 ? 16 : 4;
+    ctx.fillStyle = color;
+    ctx.globalAlpha = Math.max(0.45, 1 - i * 0.02);
+    roundRect(c.x * CELL + pad, c.y * CELL + pad, CELL - pad * 2, CELL - pad * 2, 7);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  const head = snake.cells[0];
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#08040f';
+  const cx = head.x * CELL + CELL / 2;
+  const cy = head.y * CELL + CELL / 2;
+  const dix = snake.dir.x * 6;
+  const diy = snake.dir.y * 6;
+  ctx.beginPath();
+  ctx.arc(cx + dix + 3.5, cy + diy, 3, 0, Math.PI * 2);
+  ctx.arc(cx + dix - 3.5, cy + diy, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawField() {
+  ctx.fillStyle = '#0a0618';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(157, 78, 221, 0.18)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= COLS; x++) {
+    ctx.beginPath();
+    ctx.moveTo(x * CELL, 0);
+    ctx.lineTo(x * CELL, H);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= ROWS; y++) {
+    ctx.beginPath();
+    ctx.moveTo(0, y * CELL);
+    ctx.lineTo(W, y * CELL);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+}
+
+function drawApples() {
+  const t = performance.now() / 500;
+  for (const a of apples) {
+    const cx = a.x * CELL + CELL / 2;
+    const cy = a.y * CELL + CELL / 2;
+    const r = 6.5 + Math.sin(t + a.pulse) * 1.2;
+    ctx.save();
+    ctx.shadowColor = '#ffd60a';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = '#ffd60a';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#0a0618';
+    ctx.fillRect(cx - 1.5, cy - 8, 3, 4);
+    ctx.restore();
+  }
+}
+
+function drawCenterOverlay() {
+  if (state.phase === 'idle' || state.phase === 'dead') {
+    ctx.fillStyle = 'rgba(8, 4, 15, 0.82)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (state.phase === 'idle') {
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 40px Segoe UI, sans-serif';
+      ctx.shadowColor = '#00f5d4';
+      ctx.shadowBlur = 18;
+      ctx.fillText('ЗМЕЙКА-ДУЭЛЬ', W / 2, H / 2 - 40);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#a89ec9';
+      ctx.font = '18px Segoe UI, sans-serif';
+      ctx.fillText('Нажми любую клавишу движения — начало!', W / 2, H / 2 + 10);
+      ctx.fillText('Изумруд: WASD   •   Малина: стрелки', W / 2, H / 2 + 42);
+    } else {
+      const color = state.winText.startsWith('ИЗУМРУД') ? '#00f5d4' : '#ff2a85';
+      ctx.fillStyle = color;
+      ctx.font = 'bold 34px Segoe UI, sans-serif';
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 20;
+      ctx.fillText(state.winText, W / 2, H / 2 - 20);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffd60a';
+      ctx.font = 'bold 46px Segoe UI, sans-serif';
+      ctx.fillText(`${scoreA} : ${scoreB}`, W / 2, H / 2 + 40);
+      ctx.fillStyle = '#a89ec9';
+      ctx.font = '17px Segoe UI, sans-serif';
+      if (state.matchOver) {
+        ctx.fillText('Нажми любую клавишу — новый матч', W / 2, H / 2 + 85);
+      } else {
+        ctx.fillText('Следующий раунд...', W / 2, H / 2 + 75);
+      }
+    }
+  }
+}
+
+function draw() {
+  drawField();
+  drawApples();
+  drawSnake(snakeA, '#00f5d4', '#00f5d4');
+  drawSnake(snakeB, '#ff2a85', '#ff2a85');
+  drawCenterOverlay();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+state.phase = 'idle';
+resetRound();
+state.phase = 'idle';
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

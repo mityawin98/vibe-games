@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мини-Гольф Неон — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 50% -10%, rgba(0, 255, 136, 0.16) 0%, transparent 55%),
+      radial-gradient(circle at 10% 110%, rgba(0, 240, 255, 0.18) 0%, transparent 50%),
+      #060a08;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    gap: 12px;
+  }
+  .top-bar {
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .back-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid #00ff88;
+    color: #00ff88;
+    padding: 8px 16px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    transition: 0.2s;
+  }
+  .back-btn:hover { background: #00ff88; color: #060a08; box-shadow: 0 0 16px rgba(0,255,136,0.6); }
+  .badge {
+    background: linear-gradient(90deg, #00ff88, #00f0ff);
+    color: #060a08;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 800px;
+    background: rgba(8, 20, 16, 0.85);
+    border: 2px solid #00ff88;
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 0 30px rgba(0, 255, 136, 0.25);
+  }
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .hud .item { color: #8ff0c8; }
+  .hud .item b { color: #fff; }
+  .hud .level { color: #00f0ff; font-size: 15px; }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 12px;
+    border: 1px solid rgba(0, 255, 136, 0.35);
+    background: #07100c;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .foot {
+    width: 100%;
+    max-width: 800px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #87a89b;
+  }
+  .foot b { color: #fff; }
+  .btns { display: flex; gap: 8px; }
+  button {
+    background: linear-gradient(90deg, #00ff88, #00f0ff);
+    color: #060a08;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 0 16px rgba(0,255,136,0.55); }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a class="back-btn" href="../index.html">← Vibe Games</a>
+  <div class="badge">⛳ Игра сообщества</div>
+</div>
+
+<div class="wrap">
+  <div class="hud">
+    <div class="level" id="levelName">Лунка 1: Прямая</div>
+    <div class="item">Удары: <b id="strokes">0</b> / пар <b id="par">1</b></div>
+    <div class="item">Всего: <b id="total">0</b></div>
+  </div>
+  <canvas id="game" width="800" height="560"></canvas>
+</div>
+
+<div class="foot">
+  <div>🖱️ Зажми и потяни от мяча, отпусти — удар. <b>R</b> — заново.</div>
+  <div class="btns">
+    <button id="soundBtn">🔊 Звук</button>
+    <button id="resetBtn">↻ Лунку</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+const BALL_R = 9;
+
+const LEVELS = [
+  {
+    name: 'Прямая',
+    tee: { x: 120, y: 280 },
+    hole: { x: 680, y: 280 },
+    par: 1,
+    walls: []
+  },
+  {
+    name: 'Ворота',
+    tee: { x: 120, y: 280 },
+    hole: { x: 680, y: 280 },
+    par: 2,
+    walls: [
+      { x: 390, y: 0, w: 30, h: 215 },
+      { x: 390, y: 345, w: 30, h: 215 }
+    ]
+  },
+  {
+    name: 'Крюк',
+    tee: { x: 120, y: 100 },
+    hole: { x: 690, y: 460 },
+    par: 2,
+    walls: [
+      { x: 230, y: 220, w: 430, h: 28 }
+    ]
+  },
+  {
+    name: 'Зигзаг',
+    tee: { x: 100, y: 470 },
+    hole: { x: 700, y: 90 },
+    par: 3,
+    walls: [
+      { x: 200, y: 120, w: 24, h: 330 },
+      { x: 420, y: 0, w: 24, h: 330 }
+    ]
+  },
+  {
+    name: 'Остров',
+    tee: { x: 90, y: 90 },
+    hole: { x: 710, y: 470 },
+    par: 3,
+    walls: [
+      { x: 300, y: 180, w: 200, h: 200 },
+      { x: 600, y: 250, w: 24, h: 200 }
+    ]
+  }
+];
+
+let levelIndex = 0;
+let strokes = 0;
+let total = 0;
+let state = 'aim';
+let sinkTimer = 0;
+let soundOn = true;
+let ball = { x: 0, y: 0, vx: 0, vy: 0, r: BALL_R };
+let aiming = false;
+let aimPoint = { x: 0, y: 0 };
+let trail = [];
+let particles = [];
+let flash = 0;
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function beep(freq, type, dur, vol) {
+  if (!soundOn) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(vol || 0.09, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + dur);
+}
+
+document.getElementById('soundBtn').addEventListener('click', (e) => {
+  soundOn = !soundOn;
+  e.target.textContent = soundOn ? '🔊 Звук' : '🔇 Звук';
+});
+document.getElementById('resetBtn').addEventListener('click', () => loadLevel(levelIndex, true));
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyR') loadLevel(levelIndex, true);
+});
+
+function currentLevel() {
+  return LEVELS[levelIndex];
+}
+
+function loadLevel(index, resetTotal) {
+  levelIndex = index;
+  const lv = currentLevel();
+  strokes = 0;
+  state = 'aim';
+  aiming = false;
+  sinkTimer = 0;
+  trail = [];
+  particles = [];
+  ball.x = lv.tee.x;
+  ball.y = lv.tee.y;
+  ball.vx = 0;
+  ball.vy = 0;
+  if (resetTotal) {
+    total = 0;
+  }
+  updateHud();
+}
+
+function updateHud() {
+  const lv = currentLevel();
+  document.getElementById('levelName').textContent = `Лунка ${levelIndex + 1}: ${lv.name}`;
+  document.getElementById('strokes').textContent = strokes;
+  document.getElementById('par').textContent = lv.par;
+  document.getElementById('total').textContent = total;
+}
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (W / rect.width),
+    y: (e.clientY - rect.top) * (H / rect.height)
+  };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (state === 'finished') {
+    loadLevel(0, true);
+    return;
+  }
+  if (state !== 'aim') return;
+  const p = getPos(e);
+  aiming = true;
+  aimPoint = p;
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!aiming) return;
+  aimPoint = getPos(e);
+});
+
+canvas.addEventListener('pointerup', () => {
+  if (!aiming || state !== 'aim') return;
+  aiming = false;
+  shoot();
+});
+
+canvas.addEventListener('pointercancel', () => { aiming = false; });
+
+function shoot() {
+  let dx = aimPoint.x - ball.x;
+  let dy = aimPoint.y - ball.y;
+  let dist = Math.hypot(dx, dy);
+  if (dist < 12) return;
+
+  const maxDist = 190;
+  const clamped = Math.min(dist, maxDist);
+  const power = clamped / maxDist;
+  const speed = 4 + power * 15;
+
+  const nx = dx / dist;
+  const ny = dy / dist;
+
+  ball.vx = nx * speed;
+  ball.vy = ny * speed;
+  strokes++;
+  state = 'moving';
+  updateHud();
+  beep(190 + power * 120, 'triangle', 0.09, 0.08);
+}
+
+function circleWallCollision(b, w) {
+  const closestX = Math.max(w.x, Math.min(b.x, w.x + w.w));
+  const closestY = Math.max(w.y, Math.min(b.y, w.y + w.h));
+
+  let dx = b.x - closestX;
+  let dy = b.y - closestY;
+  let d2 = dx * dx + dy * dy;
+
+  if (d2 > b.r * b.r) return false;
+
+  if (d2 === 0) {
+    const left = b.x - w.x;
+    const right = w.x + w.w - b.x;
+    const top = b.y - w.y;
+    const bottom = w.y + w.h - b.y;
+    const min = Math.min(left, right, top, bottom);
+
+    if (min === left) { b.x = w.x - b.r; b.vx = -Math.abs(b.vx) * 0.82; }
+    else if (min === right) { b.x = w.x + w.w + b.r; b.vx = Math.abs(b.vx) * 0.82; }
+    else if (min === top) { b.y = w.y - b.r; b.vy = -Math.abs(b.vy) * 0.82; }
+    else { b.y = w.y + w.h + b.r; b.vy = Math.abs(b.vy) * 0.82; }
+    return true;
+  }
+
+  const d = Math.sqrt(d2);
+  const nx = dx / d;
+  const ny = dy / d;
+  const overlap = b.r - d;
+  b.x += nx * overlap;
+  b.y += ny * overlap;
+
+  const dot = b.vx * nx + b.vy * ny;
+  if (dot < 0) {
+    b.vx -= 2 * dot * nx;
+    b.vy -= 2 * dot * ny;
+    b.vx *= 0.82;
+    b.vy *= 0.82;
+    beep(320, 'square', 0.05, 0.05);
+    spawnBurst(closestX, closestY, '#00f0ff', 4);
+  }
+  return true;
+}
+
+function spawnBurst(x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 0.6 + Math.random() * 2.4;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s,
+      life: 18 + Math.random() * 14,
+      max: 32,
+      color,
+      size: 1.5 + Math.random() * 2.5
+    });
+  }
+}
+
+function update() {
+  if (state === 'moving') {
+    const steps = 4;
+    for (let s = 0; s < steps; s++) {
+      ball.x += ball.vx / steps;
+      ball.y += ball.vy / steps;
+
+      if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * 0.82; }
+      if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx) * 0.82; }
+      if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy) * 0.82; }
+      if (ball.y + ball.r > H) { ball.y = H - ball.r; ball.vy = -Math.abs(ball.vy) * 0.82; }
+
+      for (const wall of currentLevel().walls) {
+        circleWallCollision(ball, wall);
+      }
+    }
+
+    ball.vx *= 0.982;
+    ball.vy *= 0.982;
+    trail.push({ x: ball.x, y: ball.y, life: 12 });
+    if (trail.length > 18) trail.shift();
+
+    const speed = Math.hypot(ball.vx, ball.vy);
+    const hole = currentLevel().hole;
+    const distToHole = Math.hypot(ball.x - hole.x, ball.y - hole.y);
+
+    if (distToHole < 13 && speed < 5.2) {
+      state = 'sunk';
+      sinkTimer = 0;
+      ball.vx = 0;
+      ball.vy = 0;
+      total += strokes;
+      updateHud();
+      beep(660, 'sine', 0.14, 0.11);
+      setTimeout(() => beep(990, 'sine', 0.22, 0.11), 130);
+      spawnBurst(hole.x, hole.y, '#ffd60a', 30);
+      flash = 1;
+    }
+
+    if (speed < 0.14) {
+      ball.vx = 0;
+      ball.vy = 0;
+      if (state === 'moving') state = 'aim';
+    }
+  }
+
+  if (state === 'sunk') {
+    sinkTimer++;
+    if (sinkTimer > 85) {
+      if (levelIndex < LEVELS.length - 1) {
+        loadLevel(levelIndex + 1, false);
+      } else {
+        state = 'finished';
+        const best = Number(localStorage.getItem('minigolf_best') || 0);
+        if (!best || total < best) {
+          localStorage.setItem('minigolf_best', total);
+        }
+      }
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vx *= 0.95;
+    p.vy *= 0.95;
+    p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = trail.length - 1; i >= 0; i--) {
+    trail[i].life--;
+    if (trail[i].life <= 0) trail.splice(i, 1);
+  }
+
+  flash = Math.max(0, flash - 0.02);
+}
+
+function drawField() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0a1a13');
+  g.addColorStop(1, '#07100c');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(0, 255, 136, 0.07)';
+  ctx.lineWidth = 1;
+  for (let x = 40; x < W; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (let y = 40; y < H; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = 'rgba(0, 255, 136, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.shadowColor = '#00ff88';
+  ctx.shadowBlur = 12;
+  ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+  ctx.shadowBlur = 0;
+
+  for (const w of currentLevel().walls) {
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.12)';
+    ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 10;
+    ctx.strokeRect(w.x, w.y, w.w, w.h);
+    ctx.shadowBlur = 0;
+  }
+}
+
+function drawHole() {
+  const hole = currentLevel().hole;
+  ctx.save();
+  ctx.fillStyle = '#020504';
+  ctx.beginPath();
+  ctx.arc(hole.x, hole.y, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 214, 10, 0.85)';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#ffd60a';
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(hole.x, hole.y, 13, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 214, 10, 0.7)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(hole.x + 10, hole.y - 12);
+  ctx.lineTo(hole.x + 10, hole.y - 52);
+  ctx.stroke();
+  ctx.fillStyle = '#ff2a85';
+  ctx.shadowColor = '#ff2a85';
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.moveTo(hole.x + 10, hole.y - 52);
+  ctx.lineTo(hole.x + 38, hole.y - 43);
+  ctx.lineTo(hole.x + 10, hole.y - 34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawBall() {
+  for (const t of trail) {
+    ctx.globalAlpha = Math.max(0, t.life / 12) * 0.35;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.save();
+  ctx.shadowColor = '#ffffff';
+  ctx.shadowBlur = 14;
+  const g = ctx.createRadialGradient(ball.x - 3, ball.y - 3, 2, ball.x, ball.y, ball.r);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(1, '#9fe8c8');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawAim() {
+  if (!aiming || state !== 'aim') return;
+
+  const dx = aimPoint.x - ball.x;
+  const dy = aimPoint.y - ball.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 5) return;
+
+  const maxDist = 190;
+  const clamped = Math.min(dist, maxDist);
+  const power = clamped / maxDist;
+  const nx = dx / dist;
+  const ny = dy / dist;
+
+  ctx.save();
+  ctx.setLineDash([10, 8]);
+  ctx.strokeStyle = `rgba(255, 214, 10, ${0.35 + power * 0.55})`;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(ball.x, ball.y);
+  ctx.lineTo(ball.x + nx * clamped, ball.y + ny * clamped);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = '#ffd60a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(ball.x + nx * clamped, ball.y + ny * clamped, 7, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, 26, -Math.PI / 2, Math.PI * 1.5);
+  ctx.stroke();
+
+  ctx.strokeStyle = power > 0.75 ? '#ff2a85' : '#00ff88';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * power);
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 13px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(Math.round(power * 100) + '%', ball.x, ball.y - 42);
+  ctx.restore();
+}
+
+function drawOverlay() {
+  if (state === 'sunk') {
+    ctx.fillStyle = 'rgba(6, 10, 8, 0.55)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd60a';
+    ctx.shadowColor = '#ffd60a';
+    ctx.shadowBlur = 24;
+    ctx.font = 'bold 58px Segoe UI, sans-serif';
+    ctx.fillText('В ЛУНКЕ!', W / 2, H / 2 - 20);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 24px Segoe UI, sans-serif';
+    ctx.fillText(`Ударов: ${strokes}  •  Пар: ${currentLevel().par}`, W / 2, H / 2 + 40);
+
+    const diff = strokes - currentLevel().par;
+    let verdict = 'Идеально!';
+    if (diff === 1) verdict = 'Неплохо!';
+    else if (diff >= 2) verdict = 'Можно лучше!';
+    else if (diff < 0) verdict = 'Лунка-орёл!';
+    ctx.fillStyle = '#00ff88';
+    ctx.font = 'bold 20px Segoe UI, sans-serif';
+    ctx.fillText(verdict, W / 2, H / 2 + 78);
+  }
+
+  if (state === 'finished') {
+    ctx.fillStyle = 'rgba(6, 10, 8, 0.88)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#00ff88';
+    ctx.shadowColor = '#00ff88';
+    ctx.shadowBlur = 26;
+    ctx.font = 'bold 54px Segoe UI, sans-serif';
+    ctx.fillText('ПОЛЕ ПРОЙДЕНО!', W / 2, H / 2 - 90);
+    ctx.shadowBlur = 0;
+
+    const parTotal = LEVELS.reduce((s, l) => s + l.par, 0);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 30px Segoe UI, sans-serif';
+    ctx.fillText(`Всего ударов: ${total}`, W / 2, H / 2 - 20);
+    ctx.fillStyle = '#a8e8c8';
+    ctx.font = '20px Segoe UI, sans-serif';
+    ctx.fillText(`Сумма паров: ${parTotal}`, W / 2, H / 2 + 22);
+
+    const best = localStorage.getItem('minigolf_best');
+    if (best) {
+      ctx.fillStyle = '#ffd60a';
+      ctx.font = 'bold 20px Segoe UI, sans-serif';
+      ctx.fillText(`Личный рекорд: ${best}`, W / 2, H / 2 + 60);
+    }
+
+    ctx.fillStyle = '#00f0ff';
+    ctx.font = 'bold 19px Segoe UI, sans-serif';
+    ctx.fillText('Кликни по полю, чтобы сыграть ещё раз', W / 2, H / 2 + 115);
+  }
+}
+
+function draw() {
+  drawField();
+  drawHole();
+  drawBall();
+  drawAim();
+
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+
+  if (flash > 0) {
+    ctx.fillStyle = `rgba(255, 214, 10, ${flash * 0.18})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  drawOverlay();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loadLevel(0, true);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
