@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Aero Collapse & City Rebuild Sim 3.0 — Vibe Games</title>
+<title>Aero Crash Sim 4.0 — VHS Flight — Vibe Games</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-  body { background: #0c1017; color: #f0f4f8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
-  
+  body { background: #04070a; color: #e6fff6; font-family: 'Consolas', 'Segoe UI', Tahoma, sans-serif; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+
   /* Верхняя панель */
   #topbar {
-    background: #141b26;
-    border-bottom: 1px solid #263244;
+    background: linear-gradient(180deg, #081014, #060b0e);
+    border-bottom: 1px solid rgba(95, 242, 208, 0.22);
     padding: 8px 12px;
     display: flex;
     flex-wrap: wrap;
@@ -21,38 +21,40 @@
     font-size: 13px;
   }
   .back-btn {
-    background: #2563eb;
-    color: #fff;
+    background: rgba(95, 242, 208, 0.12);
+    color: #5ff2d0;
+    border: 1px solid rgba(95, 242, 208, 0.5);
     text-decoration: none;
     padding: 6px 12px;
     border-radius: 6px;
-    font-weight: 600;
+    font-weight: 700;
     transition: background 0.2s;
   }
-  .back-btn:hover { background: #1d4ed8; }
-  
+  .back-btn:hover { background: #5ff2d0; color: #04070a; }
+
   .btn-group { display: flex; gap: 4px; flex-wrap: wrap; }
   button {
-    background: #1e293b;
-    color: #e2e8f0;
-    border: 1px solid #334155;
+    background: rgba(10, 24, 26, 0.9);
+    color: #b8e8d8;
+    border: 1px solid rgba(95, 242, 208, 0.25);
     padding: 5px 10px;
     border-radius: 6px;
     cursor: pointer;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
+    font-family: inherit;
     transition: all 0.15s;
   }
-  button:hover { background: #334155; }
-  button.active { background: #0ea5e9; color: #fff; border-color: #38bdf8; }
-  button.danger { background: #7f1d1d; border-color: #ef4444; }
-  button.danger:hover { background: #991b1b; }
-  button.success { background: #14532d; border-color: #22c55e; }
-  button.success:hover { background: #166534; }
+  button:hover { background: rgba(95, 242, 208, 0.16); color: #eafff7; }
+  button.active { background: rgba(95, 242, 208, 0.9); color: #04100c; border-color: #b6ffe6; }
+  button.danger { background: #3a1214; border-color: #ff5a5a; color: #ffb4b4; }
+  button.danger:hover { background: #571a1d; }
+  button.success { background: rgba(95, 242, 208, 0.14); border-color: #5ff2d0; color: #8ffbe0; }
+  button.success:hover { background: rgba(95, 242, 208, 0.28); }
 
   #subbar {
-    background: #101620;
-    border-bottom: 1px solid #1e293b;
+    background: #060b0e;
+    border-bottom: 1px solid rgba(95, 242, 208, 0.12);
     padding: 6px 12px;
     display: flex;
     flex-wrap: wrap;
@@ -157,6 +159,8 @@
   <div class="btn-group">
     <button class="success" onclick="generateCity()">🏙 Новый город</button>
     <button onclick="respawnAircraft()">🔄 Новый борт (R)</button>
+    <button id="btnView" onclick="toggleView()">🎥 Кабина (V)</button>
+    <button id="btnVhs" class="active" onclick="toggleVHS()">📼 VHS (T)</button>
     <button onclick="toggleMobileControls()">📱 Кнопки</button>
   </div>
 
@@ -164,7 +168,7 @@
     <div class="stat-item">⚡ Энергосеть: <span id="stat-power">100%</span></div>
     <div class="stat-item">💧 Водоснабжение: <span id="stat-water">100%</span></div>
     <div class="stat-item">🖥 Дата-центры: <span id="stat-data">100%</span></div>
-    <div class="stat-item" style="color:#38bdf8;">Высота: <span id="stat-alt">0</span> м | Скорость: <span id="stat-spd">0</span> км/ч</div>
+    <div class="stat-item" style="color:#5ff2d0;">Высота: <span id="stat-alt">0</span> м | Скорость: <span id="stat-spd">0</span> км/ч</div>
   </div>
 </div>
 
@@ -199,23 +203,91 @@
 </div>
 
 <div id="footer-hint">
-  <div><b>Пилот:</b> W/S — тяга | A/D (или ←/→) — угол носа | Пробел — сброс груза | F — пушка | H — управляемый зонд | B — тяжёлый блок</div>
-  <div>ВПП: 1450 м | Физика цепного обрушения 3.0</div>
+  <div><b>Пилот:</b> W/S — тяга | A/D (или ←/→) — угол носа | Пробел — сброс груза | F — пушка | H — зонд | B — тяжёлый блок | V — вид | T — VHS</div>
+  <div>Плёночный режим • SP • AERO-CAM 4.0</div>
 </div>
 
 <script>
 const canvas = document.getElementById('simCanvas');
 const ctx = canvas.getContext('2d');
 
+// Сцена рисуется в отдельный буфер, затем проходит через VHS-обработку
+const sceneCanvas = document.createElement('canvas');
+const sctx = sceneCanvas.getContext('2d');
+
+const fxCanvas = document.createElement('canvas');
+const fxCtx = fxCanvas.getContext('2d');
+
+const vignetteCanvas = document.createElement('canvas');
+const vigCtx = vignetteCanvas.getContext('2d');
+
+const noiseCanvas = document.createElement('canvas');
+const scanCanvas = document.createElement('canvas');
+let noisePattern = null;
+let scanPattern = null;
+
 let width = 1280;
 let height = 720;
+let viewMode = 'cockpit';
+let vhsOn = true;
+let bank = 0;
+
+function makeNoise() {
+  noiseCanvas.width = 180;
+  noiseCanvas.height = 180;
+  const nc = noiseCanvas.getContext('2d');
+  const img = nc.createImageData(180, 180);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = (Math.random() * 255) | 0;
+    img.data[i] = v;
+    img.data[i + 1] = v;
+    img.data[i + 2] = v;
+    img.data[i + 3] = Math.random() < 0.5 ? 0 : 34;
+  }
+  nc.putImageData(img, 0, 0);
+  noisePattern = ctx.createPattern(noiseCanvas, 'repeat');
+}
+
+function makeScan() {
+  scanCanvas.width = 1;
+  scanCanvas.height = 3;
+  const sc = scanCanvas.getContext('2d');
+  sc.fillStyle = 'rgba(0, 0, 0, 0.34)';
+  sc.fillRect(0, 0, 1, 1);
+  scanPattern = ctx.createPattern(scanCanvas, 'repeat');
+}
+
+function makeVignette() {
+  vignetteCanvas.width = width;
+  vignetteCanvas.height = height;
+  vigCtx.setTransform(1, 0, 0, 1, 0, 0);
+  vigCtx.clearRect(0, 0, width, height);
+  const rad = vigCtx.createRadialGradient(
+    width / 2, height * 0.48, Math.min(width, height) * 0.2,
+    width / 2, height * 0.5, Math.max(width, height) * 0.78
+  );
+  rad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  rad.addColorStop(0.62, 'rgba(0, 0, 0, 0.18)');
+  rad.addColorStop(1, 'rgba(0, 0, 0, 0.78)');
+  vigCtx.fillStyle = rad;
+  vigCtx.fillRect(0, 0, width, height);
+  vigCtx.fillStyle = 'rgba(60, 140, 110, 0.05)';
+  vigCtx.fillRect(0, 0, width, height);
+}
 
 function resize() {
   const rect = canvas.parentElement.getBoundingClientRect();
-  width = rect.width;
-  height = rect.height;
+  width = Math.max(320, Math.floor(rect.width));
+  height = Math.max(240, Math.floor(rect.height));
   canvas.width = width;
   canvas.height = height;
+  sceneCanvas.width = width;
+  sceneCanvas.height = height;
+  fxCanvas.width = Math.ceil(width / 2);
+  fxCanvas.height = Math.ceil(height / 2);
+  makeNoise();
+  makeScan();
+  makeVignette();
 }
 window.addEventListener('resize', resize);
 resize();
@@ -239,9 +311,25 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyR') respawnAircraft();
   if (e.code === 'KeyH') launchProbe('probe');
   if (e.code === 'KeyB') launchProbe('heavy');
+  if (e.code === 'KeyV') toggleView();
+  if (e.code === 'KeyT') toggleVHS();
   if (e.code === 'Space' && mode === 'pilot') dropBomb();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+function toggleView() {
+  viewMode = viewMode === 'cockpit' ? 'side' : 'cockpit';
+  const btn = document.getElementById('btnView');
+  btn.textContent = viewMode === 'cockpit' ? '🎥 Кабина (V)' : '🎞 Сбоку (V)';
+  btn.classList.toggle('active', viewMode === 'cockpit');
+}
+
+function toggleVHS() {
+  vhsOn = !vhsOn;
+  const btn = document.getElementById('btnVhs');
+  btn.classList.toggle('active', vhsOn);
+  btn.textContent = vhsOn ? '📼 VHS (T)' : '📼 VHS выкл (T)';
+}
 
 // Сенсорные кнопки
 document.querySelectorAll('.touch-btn').forEach(btn => {
@@ -332,6 +420,8 @@ let particles = [];
 let fires = [];
 let projectiles = [];
 let activeProbe = null;
+let skyline = [];
+let bankTarget = 0;
 
 // Эвакуация
 let evacState = {
@@ -351,6 +441,7 @@ function generateCity() {
   fires = [];
   particles = [];
   projectiles = [];
+  skyline = [];
 
   let curX = RUNWAY_START + RUNWAY_LENGTH + 260;
   const types = ['office', 'power', 'water', 'datacenter', 'residential'];
@@ -362,28 +453,30 @@ function generateCity() {
     const blockW = 34;
     const blockH = 28;
     const type = types[bId % types.length];
-    
+
     const bObj = {
       id: bId++,
       x: curX,
       w: cols * blockW,
       floors: floors,
       cols: cols,
-      type: type
+      type: type,
+      rows: []
     };
     buildings.push(bObj);
 
     for (let r = 0; r < floors; r++) {
+      bObj.rows[r] = [];
       for (let c = 0; c < cols; c++) {
         let hp = 100;
-        let color = '#475569';
-        let winColor = '#93c5fd';
-        if (type === 'power') { color = '#78350f'; winColor = '#fbbf24'; hp = 120; }
-        if (type === 'water') { color = '#1e3a8a'; winColor = '#38bdf8'; hp = 110; }
-        if (type === 'datacenter') { color = '#1e293b'; winColor = '#4ade80'; hp = 130; }
-        if (type === 'residential') { color = '#64748b'; winColor = '#fde047'; hp = 90; }
+        let color = '#3f5560';
+        let winColor = '#7fd8ff';
+        if (type === 'power') { color = '#5c3a12'; winColor = '#ffc857'; hp = 120; }
+        if (type === 'water') { color = '#173a52'; winColor = '#57d8ff'; hp = 110; }
+        if (type === 'datacenter') { color = '#1b2b2f'; winColor = '#6bff9e'; hp = 130; }
+        if (type === 'residential') { color = '#4b5a63'; winColor = '#ffe27a'; hp = 90; }
 
-        blocks.push({
+        const blk = {
           buildingId: bObj.id,
           type: type,
           row: r,
@@ -397,15 +490,49 @@ function generateCity() {
           vy: 0,
           burning: 0,
           color: color,
+          colorTop: shade(color, 0.22),
           winColor: winColor,
           intact: true
-        });
+        };
+        blocks.push(blk);
+        bObj.rows[r][c] = blk;
       }
     }
 
     curX += cols * blockW + 70 + Math.floor(Math.random() * 90);
   }
+
+  // Декоративные высотки по бокам трассы — только для глубины кадра
+  for (let sx = 300; sx < WORLD_WIDTH; sx += 110 + Math.random() * 170) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    skyline.push({
+      x: sx,
+      w: 60 + Math.random() * 150,
+      h: 120 + Math.random() * 460,
+      z: side * (280 + Math.random() * 340),
+      depth: 80 + Math.random() * 90,
+      color: Math.random() > 0.5 ? '#0a151c' : '#0c1a24'
+    });
+  }
+
   updateInfraStats();
+}
+
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255;
+  let g = (n >> 8) & 255;
+  let b = n & 255;
+  if (amt >= 0) {
+    r += (255 - r) * amt;
+    g += (255 - g) * amt;
+    b += (255 - b) * amt;
+  } else {
+    r *= 1 + amt;
+    g *= 1 + amt;
+    b *= 1 + amt;
+  }
+  return 'rgb(' + (r | 0) + ', ' + (g | 0) + ', ' + (b | 0) + ')';
 }
 
 function updateInfraStats() {
@@ -422,30 +549,32 @@ function updateInfraStats() {
 
 // Генерация многоугольных осколков разной формы
 function spawnShards(x, y, baseColor, force, count) {
+  const f = Math.max(0.35, Math.min(1.15, force));
   for (let i = 0; i < count; i++) {
+    if (debris.length > 260) break;
     const angle = -Math.PI * Math.random();
-    const speed = (2 + Math.random() * 7) * force;
-    const size = 6 + Math.random() * 14;
+    const speed = (0.5 + Math.random() * 2.1) * f;
+    const size = 3 + Math.random() * 7;
     const vertices = [];
-    const sides = 3 + Math.floor(Math.random() * 4); // треугольники, четырёхугольники, пятиугольники, шестиугольники
+    const sides = 3 + Math.floor(Math.random() * 4);
     for (let s = 0; s < sides; s++) {
       const a = (s / sides) * Math.PI * 2 + (Math.random() * 0.4 - 0.2);
       const rad = size * (0.55 + Math.random() * 0.65);
       vertices.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad });
     }
     debris.push({
-      x: x + (Math.random() - 0.5) * 20,
-      y: y + (Math.random() - 0.5) * 20,
-      vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 4,
-      vy: Math.sin(angle) * speed - 2,
+      x: x + (Math.random() - 0.5) * 10,
+      y: y + (Math.random() - 0.5) * 8,
+      vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 1.2,
+      vy: Math.sin(angle) * speed - 0.7,
       rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.25,
+      vrot: (Math.random() - 0.5) * 0.14,
       size: size,
       mass: size * 0.45,
       vertices: vertices,
-      color: Math.random() > 0.3 ? baseColor : '#94a3b8',
-      life: 320 + Math.random() * 180,
-      canDamage: true
+      color: Math.random() > 0.3 ? baseColor : '#8fa3ad',
+      life: 70 + Math.random() * 70,
+      canDamage: false
     });
   }
 }
@@ -489,24 +618,37 @@ function spawnExplosion(x, y, radius, power) {
     });
   }
 
-  // Повреждение блоков
+  // Взрыв повреждает только то здание, в которое он попал:
+  // соседние дома остаются целыми, цепной реакции нет
+  const targetId = buildingAt(x, y);
   let damagedAny = false;
-  for (const b of blocks) {
-    if (!b.intact) continue;
-    const cx = b.x + b.w / 2;
-    const cy = b.y + b.h / 2;
-    const dist = Math.hypot(cx - x, cy - y);
-    if (dist < radius) {
-      const dmg = (1 - dist / radius) * 180 * power;
-      b.hp -= dmg;
-      if (Math.random() < 0.45) b.burning = Math.max(b.burning, 240);
-      if (b.hp <= 0) {
-        destroyBlock(b, power);
-        damagedAny = true;
+  if (targetId >= 0) {
+    for (const b of blocks) {
+      if (!b.intact || b.buildingId !== targetId) continue;
+      const cx = b.x + b.w / 2;
+      const cy = b.y + b.h / 2;
+      const dist = Math.hypot(cx - x, cy - y);
+      if (dist < radius) {
+        const dmg = (1 - dist / radius) * 110 * power;
+        b.hp -= dmg;
+        if (Math.random() < 0.4) b.burning = Math.max(b.burning, 220);
+        if (b.hp <= 0) {
+          destroyBlock(b, Math.min(1.1, power));
+          damagedAny = true;
+        }
       }
     }
   }
   if (damagedAny) updateInfraStats();
+}
+
+function buildingAt(x, y) {
+  for (const b of blocks) {
+    if (b.intact && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+      return b.buildingId;
+    }
+  }
+  return -1;
 }
 
 function destroyBlock(b, force = 1) {
@@ -514,8 +656,8 @@ function destroyBlock(b, force = 1) {
   b.intact = false;
   const cx = b.x + b.w / 2;
   const cy = b.y + b.h / 2;
-  spawnShards(cx, cy, b.color, force, 5);
-  spawnDust(cx, cy, 4, 0.9);
+  spawnShards(cx, cy, b.color, force, 3);
+  spawnDust(cx, cy, 3, 0.9);
   if (Math.random() < 0.5) {
     fires.push({ x: cx, y: cy, life: 220 + Math.random() * 180, size: 12 + Math.random() * 10 });
   }
@@ -602,6 +744,11 @@ function update() {
   if (camera.shake > 0) camera.shake *= 0.88;
   if (camera.shake < 0.2) camera.shake = 0;
 
+  const wobble = Math.sin(performance.now() * 0.0011) * 0.02;
+  bank += ((bankTarget + wobble) - bank) * 0.08;
+
+  if (mode === 'evac') bankTarget = 0;
+
   // 1. Обновление самолёта
   if (!plane.crashed && mode !== 'evac') {
     const spec = AIRCRAFTS[selectedPlaneIdx];
@@ -621,6 +768,7 @@ function update() {
     let pitchInput = 0;
     if (keys['KeyA'] || keys['ArrowLeft']) pitchInput -= 1; // Нос вверх
     if (keys['KeyD'] || keys['ArrowRight']) pitchInput += 1; // Нос вниз
+    bankTarget = pitchInput * -0.16;
 
     if (plane.onGround) {
       // Движение по ВПП и грунту
@@ -834,10 +982,10 @@ function update() {
           type: 'fire'
         });
       }
-      // Перекидывание огня на соседние блоки
-      if (Math.random() < 0.015) {
+      // Огонь перекидывается только внутри этого же здания
+      if (Math.random() < 0.008) {
         for (const nb of blocks) {
-          if (nb.intact && nb !== b && nb.burning === 0 &&
+          if (nb.intact && nb !== b && nb.buildingId === b.buildingId && nb.burning === 0 &&
               Math.abs(nb.x - b.x) <= b.w + 4 && Math.abs(nb.y - b.y) <= b.h + 4) {
             nb.burning = 200;
             break;
@@ -901,45 +1049,25 @@ function update() {
   }
   if (statsChanged) updateInfraStats();
 
-  // 5. Разлетающиеся осколки зданий (ломают другие здания!)
+  // 5. Осколки: разлетаются недалеко и не повреждают соседние здания
   for (let i = debris.length - 1; i >= 0; i--) {
     const d = debris[i];
     d.vy += 0.28;
+    d.vx *= 0.985;
+    d.vy *= 0.995;
     d.x += d.vx;
     d.y += d.vy;
     d.rot += d.vrot;
     d.life--;
 
-    const spd = Math.hypot(d.vx, d.vy);
-
-    // Столкновение осколка с целыми блоками других зданий
-    if (d.canDamage && spd > 4.5) {
-      for (const b of blocks) {
-        if (!b.intact) continue;
-        if (d.x > b.x && d.x < b.x + b.w && d.y > b.y && d.y < b.y + b.h) {
-          const impactDmg = spd * d.mass * 2.4;
-          b.hp -= impactDmg;
-          spawnDust(d.x, d.y, 2, 0.5);
-          d.vx *= -0.35;
-          d.vy *= -0.35;
-          d.canDamage = false;
-          if (b.hp <= 0) {
-            destroyBlock(b, 0.85);
-            updateInfraStats();
-          }
-          break;
-        }
-      }
-    }
-
     // Отскок от земли
     if (d.y >= GROUND_Y - 3) {
       d.y = GROUND_Y - 3;
-      if (Math.abs(d.vy) > 2.5) {
-        spawnDust(d.x, GROUND_Y - 2, 1, 0.4);
+      if (Math.abs(d.vy) > 2) {
+        spawnDust(d.x, GROUND_Y - 2, 1, 0.35);
       }
-      d.vy *= -0.35;
-      d.vx *= 0.72;
+      d.vy *= -0.3;
+      d.vx *= 0.6;
       d.vrot *= 0.6;
     }
 
@@ -1033,24 +1161,25 @@ function update() {
   document.getElementById('stat-spd').textContent = spdKmh;
 }
 
-// Отрисовка
-function draw() {
+// Отрисовка бокового вида
+function drawSideScene() {
+  const ctx = sctx;
   ctx.save();
-  const shakeX = (Math.random() - 0.5) * camera.shake;
-  const shakeY = (Math.random() - 0.5) * camera.shake;
+  const shakeX = 0;
+  const shakeY = 0;
 
   // Небо (градиент)
   const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
-  skyGrad.addColorStop(0, '#09111e');
-  skyGrad.addColorStop(0.6, '#172a46');
-  skyGrad.addColorStop(1, '#2a4365');
+  skyGrad.addColorStop(0, '#040810');
+  skyGrad.addColorStop(0.6, '#0a2230');
+  skyGrad.addColorStop(1, '#1c4a44');
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, width, height);
 
   ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
 
   // Дальние силуэты гор
-  ctx.fillStyle = '#111c2d';
+  ctx.fillStyle = '#0a1e22';
   for (let mx = 0; mx < WORLD_WIDTH; mx += 420) {
     ctx.beginPath();
     ctx.moveTo(mx, GROUND_Y);
@@ -1060,13 +1189,13 @@ function draw() {
   }
 
   // Земля
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = '#071316';
   ctx.fillRect(0, GROUND_Y, WORLD_WIDTH, 300);
-  ctx.fillStyle = '#334155';
+  ctx.fillStyle = '#1c5a4e';
   ctx.fillRect(0, GROUND_Y, WORLD_WIDTH, 6);
 
   // Взлётно-посадочная полоса (увеличенная)
-  ctx.fillStyle = '#0f172a';
+  ctx.fillStyle = '#0a1014';
   ctx.fillRect(RUNWAY_START, GROUND_Y - 2, RUNWAY_LENGTH, 10);
   // Разметка ВПП
   ctx.fillStyle = '#f8fafc';
@@ -1252,9 +1381,629 @@ function draw() {
   }
 }
 
-function loop() {
+// ---------- Псевдо-3D вид из кабины ----------
+let camX = 0, camAlt = 0, camPitch = 0, focal = 900, screenCX = 0, screenCY = 0;
+
+function setupCamera() {
+  camX = plane.x + 26;
+  camAlt = (GROUND_Y - plane.y) + 14;
+  camPitch = -plane.angle - 0.06;
+  focal = height * 1.15;
+  screenCX = width * 0.5;
+  screenCY = height * 0.5;
+}
+
+function proj(x, z, h) {
+  const f = x - camX;
+  const u = h - camAlt;
+  const cp = Math.cos(camPitch);
+  const sp = Math.sin(camPitch);
+  const f2 = f * cp + u * sp;
+  if (f2 < 8) return null;
+  const u2 = -f * sp + u * cp;
+  const k = focal / f2;
+  return { x: screenCX + z * k, y: screenCY - u2 * k, k: k, f2: f2 };
+}
+
+function poly(g, pts, fill, stroke) {
+  if (!pts || pts.some(p => !p)) return;
+  g.beginPath();
+  g.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+  g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); }
+}
+
+function drawSky3D(g, horizonY) {
+  const sky = g.createLinearGradient(0, horizonY - height * 1.4, 0, horizonY);
+  sky.addColorStop(0, '#03060e');
+  sky.addColorStop(0.45, '#081824');
+  sky.addColorStop(0.8, '#123a3c');
+  sky.addColorStop(1, '#2a6b5e');
+  g.fillStyle = sky;
+  g.fillRect(-width * 2, -height * 3, width * 5, height * 4 + horizonY);
+
+  const glow = g.createRadialGradient(width * 0.72, horizonY - 30, 10, width * 0.72, horizonY - 30, height * 0.55);
+  glow.addColorStop(0, 'rgba(255, 196, 120, 0.55)');
+  glow.addColorStop(0.35, 'rgba(255, 140, 90, 0.18)');
+  glow.addColorStop(1, 'rgba(255, 140, 90, 0)');
+  g.fillStyle = glow;
+  g.fillRect(-width * 2, horizonY - height, width * 5, height * 2);
+
+  g.fillStyle = 'rgba(180, 230, 220, 0.05)';
+  for (let i = 0; i < 7; i++) {
+    const cy = horizonY - 60 - i * 46 - (i % 2) * 20;
+    g.fillRect(-width, cy, width * 3, 5 + i * 2);
+  }
+}
+
+function drawGround3D(g, horizonY) {
+  const gr = g.createLinearGradient(0, horizonY, 0, horizonY + height * 1.6);
+  gr.addColorStop(0, '#14403c');
+  gr.addColorStop(0.18, '#0b2425');
+  gr.addColorStop(0.6, '#061114');
+  gr.addColorStop(1, '#020507');
+  g.fillStyle = gr;
+  g.fillRect(-width * 2, horizonY, width * 5, height * 4);
+
+  const haze = g.createLinearGradient(0, horizonY - 26, 0, horizonY + 40);
+  haze.addColorStop(0, 'rgba(120, 255, 220, 0)');
+  haze.addColorStop(0.45, 'rgba(120, 255, 220, 0.12)');
+  haze.addColorStop(1, 'rgba(120, 255, 220, 0)');
+  g.fillStyle = haze;
+  g.fillRect(-width * 2, horizonY - 26, width * 5, 66);
+
+  g.strokeStyle = 'rgba(95, 242, 208, 0.18)';
+  g.lineWidth = 1;
+  for (let z = -900; z <= 900; z += 100) {
+    const a = proj(camX + 16, z, 0);
+    const b = proj(camX + 4200, z, 0);
+    if (a && b) { g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+  }
+  const startX = Math.ceil((camX + 16) / 100) * 100;
+  for (let x = startX; x < camX + 4200; x += 100) {
+    const a = proj(x, -900, 0);
+    const b = proj(x, 900, 0);
+    if (a && b) { g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+  }
+
+  // подсветка дальних линий, чтобы читалась глубина
+  g.strokeStyle = 'rgba(95, 242, 208, 0.28)';
+  g.lineWidth = 1.5;
+  for (let x = Math.ceil((camX + 16) / 500) * 500; x < camX + 4200; x += 500) {
+    const a = proj(x, -900, 0);
+    const b = proj(x, 900, 0);
+    if (a && b) { g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+  }
+}
+
+function drawRunway3D(g) {
+  const zHalf = 78;
+  const endX = RUNWAY_START + RUNWAY_LENGTH;
+  for (let x = Math.max(RUNWAY_START, camX + 14); x < endX; x += 120) {
+    const x2 = Math.min(x + 120, endX);
+    const a = proj(x, -zHalf, 0), b = proj(x, zHalf, 0);
+    const c = proj(x2, zHalf, 0), d = proj(x2, -zHalf, 0);
+    if (!a || !b || !c || !d) continue;
+    poly(g, [a, b, c, d], '#0a1014');
+    g.strokeStyle = 'rgba(95, 242, 208, 0.16)';
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(d.x, d.y); g.stroke();
+    g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(c.x, c.y); g.stroke();
+  }
+
+  // прерывистая осевая линия
+  for (let x = Math.max(RUNWAY_START, camX + 14); x < endX; x += 150) {
+    const x2 = Math.min(x + 80, endX);
+    const a = proj(x, -4, 0.5), b = proj(x, 4, 0.5);
+    const c = proj(x2, 4, 0.5), d = proj(x2, -4, 0.5);
+    poly(g, [a, b, c, d], 'rgba(200, 230, 220, 0.55)');
+  }
+
+  for (let x = RUNWAY_START; x <= endX; x += 120) {
+    if (x < camX + 10) continue;
+    for (let s = 0; s < 2; s++) {
+      const p = proj(x, s === 0 ? -zHalf : zHalf, 3);
+      if (!p) continue;
+      const rr = Math.max(0.8, p.k * 2.4);
+      g.fillStyle = x > endX - 380 ? '#ff5a5a' : '#5ff2d0';
+      g.shadowColor = g.fillStyle;
+      g.shadowBlur = rr * 4;
+      g.beginPath(); g.arc(p.x, p.y, rr, 0, Math.PI * 2); g.fill();
+      g.shadowBlur = 0;
+    }
+  }
+}
+
+function drawBox3D(g, x1, x2, z1, z2, h1, h2, front, side, top) {
+  const fx1 = Math.max(x1, camX + 14);
+  if (x2 <= fx1 + 1) return;
+  const a = proj(fx1, z1, h1), b = proj(fx1, z2, h1);
+  const c = proj(fx1, z2, h2), d = proj(fx1, z1, h2);
+  if (!a || !b || !c || !d) return;
+
+  if (z1 > 0) {
+    poly(g, [proj(fx1, z1, h1), proj(x2, z1, h1), proj(x2, z1, h2), proj(fx1, z1, h2)], side);
+  } else if (z2 < 0) {
+    poly(g, [proj(fx1, z2, h1), proj(x2, z2, h1), proj(x2, z2, h2), proj(fx1, z2, h2)], side);
+  }
+
+  poly(g, [a, b, c, d], front);
+
+  if (camAlt > h2 + 1) {
+    poly(g, [proj(fx1, z1, h2), proj(fx1, z2, h2), proj(x2, z2, h2), proj(x2, z1, h2)], top);
+  }
+}
+
+function drawSkyline3D(g) {
+  for (let i = skyline.length - 1; i >= 0; i--) {
+    const s = skyline[i];
+    if (s.x - camX > 5000) continue;
+    if (s.x + s.w < camX + 10) continue;
+    const zA = s.z;
+    const zB = s.z + (s.z > 0 ? s.depth : -s.depth);
+    drawBox3D(
+      g, s.x, s.x + s.w,
+      Math.min(zA, zB), Math.max(zA, zB),
+      0, s.h,
+      s.color, shade(s.color, -0.25), shade(s.color, 0.18)
+    );
+  }
+}
+
+function drawSpan3D(g, first, last, D) {
+  const x1 = Math.max(first.x, camX + 14);
+  const x2 = last.x + last.w;
+  if (x2 <= x1 + 0.5) return;
+  const hTop = GROUND_Y - first.y;
+  const hBot = hTop - first.h;
+  const z1 = -D / 2, z2 = D / 2;
+
+  const p0 = proj(x1, z1, hBot), p1 = proj(x1, z2, hBot);
+  const p2 = proj(x1, z2, hTop), p3 = proj(x1, z1, hTop);
+  if (!p0 || !p1 || !p2 || !p3) return;
+  const maxX = Math.max(p0.x, p1.x, p2.x, p3.x);
+  const minX = Math.min(p0.x, p1.x, p2.x, p3.x);
+  if (maxX < -60 || minX > width + 60) return;
+
+  const burning = first.burning > 0;
+  poly(g, [p0, p1, p2, p3], burning ? '#a84812' : first.color);
+
+  if (p0.f2 < 1700) {
+    const insetY = (hTop - hBot) * 0.28;
+    const insetZ = D * 0.24;
+    const w0 = proj(x1 - 0.4, z1 + insetZ, hBot + insetY * 0.7);
+    const w1 = proj(x1 - 0.4, z2 - insetZ, hBot + insetY * 0.7);
+    const w2 = proj(x1 - 0.4, z2 - insetZ, hTop - insetY);
+    const w3 = proj(x1 - 0.4, z1 + insetZ, hTop - insetY);
+    if (w0 && w1 && w2 && w3) {
+      g.globalAlpha = burning ? 0.95 : 0.38;
+      poly(g, [w0, w1, w2, w3], burning ? '#ffb347' : first.winColor);
+      g.globalAlpha = 1;
+    }
+  }
+
+  if (camAlt > hTop + 1) {
+    const t0 = proj(x1, z1, hTop), t1 = proj(x1, z2, hTop);
+    const t2 = proj(x2, z2, hTop), t3 = proj(x2, z1, hTop);
+    poly(g, [t0, t1, t2, t3], first.colorTop);
+  }
+}
+
+function drawCity3D(g) {
+  const D = 190;
+  for (let bi = buildings.length - 1; bi >= 0; bi--) {
+    const bld = buildings[bi];
+    if (bld.x - camX > 4200) continue;
+    if (bld.x + bld.w < camX + 10) continue;
+    for (let r = bld.rows.length - 1; r >= 0; r--) {
+      const row = bld.rows[r];
+      let c = 0;
+      while (c < row.length) {
+        const blk = row[c];
+        if (!blk || !blk.intact) { c++; continue; }
+        let c2 = c;
+        while (c2 + 1 < row.length && row[c2 + 1] && row[c2 + 1].intact) c2++;
+        drawSpan3D(g, row[c], row[c2], D);
+        c = c2 + 1;
+      }
+    }
+  }
+}
+
+function drawDebris3D(g) {
+  for (const d of debris) {
+    const p = proj(d.x, 0, GROUND_Y - d.y);
+    if (!p) continue;
+    const s = Math.min(5, Math.max(0.3, p.k * 0.4));
+    g.save();
+    g.translate(p.x, p.y);
+    g.rotate(d.rot);
+    g.scale(s, s);
+    g.fillStyle = d.color;
+    g.beginPath();
+    d.vertices.forEach((v, idx) => {
+      if (idx === 0) g.moveTo(v.x, v.y);
+      else g.lineTo(v.x, v.y);
+    });
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+}
+
+function drawParticles3D(g) {
+  for (const p of particles) {
+    const pr = proj(p.x, 0, GROUND_Y - p.y);
+    if (!pr) continue;
+    const r = Math.min(90, Math.max(0.6, p.size * pr.k * 0.55));
+    g.globalAlpha = Math.max(0, p.alpha);
+    g.globalCompositeOperation = p.type === 'fire' ? 'lighter' : 'source-over';
+    g.fillStyle = 'rgb(' + p.color + ')';
+    g.beginPath();
+    g.arc(pr.x, pr.y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+}
+
+function drawProjectiles3D(g) {
+  for (const pr of projectiles) {
+    const p = proj(pr.x, 0, GROUND_Y - pr.y);
+    if (!p) continue;
+    if (pr.type === 'bomb') {
+      const rx = Math.min(26, Math.max(1, p.k * 8));
+      const ry = Math.max(1, p.k * 4);
+      g.fillStyle = '#1a2630';
+      g.beginPath();
+      g.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      g.strokeStyle = '#ffe27a';
+      g.lineWidth = Math.max(1, p.k * 1.6);
+      g.beginPath();
+      g.moveTo(p.x, p.y);
+      g.lineTo(p.x + Math.min(40, p.k * 18), p.y);
+      g.stroke();
+    }
+  }
+}
+
+function drawProbe3D(g) {
+  if (!activeProbe) return;
+  const p = proj(activeProbe.x, 0, GROUND_Y - activeProbe.y);
+  if (!p) return;
+  const s = Math.min(30, Math.max(1, p.k * 10));
+  g.save();
+  g.translate(p.x, p.y);
+  g.rotate(activeProbe.angle);
+  g.fillStyle = activeProbe.kind === 'heavy' ? '#ff5a5a' : '#ffe27a';
+  g.fillRect(-s, -s * 0.35, s * 2, s * 0.7);
+  g.restore();
+}
+
+function drawCockpitScene(t) {
+  setupCamera();
+  const g = sctx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#03060a';
+  g.fillRect(0, 0, width, height);
+
+  const pitchClamped = Math.max(-1.25, Math.min(1.25, camPitch));
+  const horizonY = Math.max(-height * 3, Math.min(height * 4, screenCY + focal * Math.tan(pitchClamped)));
+
+  g.save();
+  g.translate(screenCX, screenCY);
+  g.rotate(bank);
+  g.translate(-screenCX, -screenCY);
+
+  drawSky3D(g, horizonY);
+  drawGround3D(g, horizonY);
+  drawRunway3D(g);
+  drawSkyline3D(g);
+  drawCity3D(g);
+
+  // атмосферная дымка у горизонта, чтобы город уходил в глубину
+  const fog = g.createLinearGradient(0, horizonY - 140, 0, horizonY + 170);
+  fog.addColorStop(0, 'rgba(24, 74, 70, 0)');
+  fog.addColorStop(0.55, 'rgba(24, 74, 70, 0.55)');
+  fog.addColorStop(1, 'rgba(8, 24, 26, 0)');
+  g.fillStyle = fog;
+  g.fillRect(-width * 2, horizonY - 140, width * 5, 310);
+
+  drawDebris3D(g);
+  drawParticles3D(g);
+  drawProjectiles3D(g);
+  drawProbe3D(g);
+
+  g.restore();
+
+  drawSpeedStreaks(g);
+  drawCockpitHUD(g, t);
+}
+
+function drawSpeedStreaks(g) {
+  const speed = Math.hypot(plane.vx, plane.vy);
+  if (speed < 5 || plane.crashed) return;
+  const n = Math.min(28, Math.floor(speed * 2));
+  const cx = width / 2, cy = height * 0.44;
+  const base = Math.max(width, height) * 0.45;
+  g.strokeStyle = 'rgba(170, 255, 230, 0.10)';
+  g.lineWidth = 1.4;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r1 = base * (0.55 + Math.random() * 0.5);
+    const len = 16 + speed * 2.2;
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    g.lineTo(cx + Math.cos(a) * (r1 + len), cy + Math.sin(a) * (r1 + len));
+    g.stroke();
+  }
+}
+
+function drawGauge(g, cx, cy, r, val, label, text, color) {
+  g.save();
+  g.translate(cx, cy);
+
+  g.fillStyle = 'rgba(4, 12, 14, 0.9)';
+  g.beginPath();
+  g.arc(0, 0, r, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = 'rgba(95, 242, 208, 0.3)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(0, 0, r, 0, Math.PI * 2);
+  g.stroke();
+
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI * 0.75 + (i / 10) * Math.PI * 1.5;
+    const r1 = r * 0.82;
+    const r2 = r * (i % 5 === 0 ? 0.68 : 0.74);
+    g.strokeStyle = 'rgba(150, 230, 210, 0.5)';
+    g.lineWidth = i % 5 === 0 ? 2 : 1;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+    g.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+    g.stroke();
+  }
+
+  const a = Math.PI * 0.75 + Math.max(0, Math.min(1, val)) * Math.PI * 1.5;
+  g.strokeStyle = color;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72);
+  g.stroke();
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(0, 0, 4, 0, Math.PI * 2);
+  g.fill();
+
+  g.textAlign = 'center';
+  g.fillStyle = 'rgba(160, 220, 205, 0.75)';
+  g.font = '9px Consolas, monospace';
+  g.fillText(label, 0, r * 0.45);
+  g.fillStyle = '#eafff7';
+  g.font = 'bold 14px Consolas, monospace';
+  g.fillText(text, 0, r * 0.78);
+  g.restore();
+}
+
+function drawCockpitHUD(g, t) {
+  const W = width, H = height;
+  const dashTop = H - H * 0.24;
+
+  const dg = g.createLinearGradient(0, dashTop - H * 0.08, 0, H);
+  dg.addColorStop(0, 'rgba(4, 10, 12, 0)');
+  dg.addColorStop(0.45, 'rgba(4, 10, 12, 0.92)');
+  dg.addColorStop(1, '#020506');
+  g.fillStyle = dg;
+  g.beginPath();
+  g.moveTo(0, dashTop + H * 0.02);
+  g.quadraticCurveTo(W * 0.5, dashTop - H * 0.12, W, dashTop + H * 0.02);
+  g.lineTo(W, H);
+  g.lineTo(0, H);
+  g.closePath();
+  g.fill();
+
+  g.strokeStyle = 'rgba(95, 242, 208, 0.18)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(0, dashTop + H * 0.02);
+  g.quadraticCurveTo(W * 0.5, dashTop - H * 0.12, W, dashTop + H * 0.02);
+  g.stroke();
+
+  g.fillStyle = 'rgba(3, 8, 10, 0.92)';
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.1, 0); g.lineTo(0, H * 0.34); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(W, 0); g.lineTo(W * 0.9, 0); g.lineTo(W, H * 0.34); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(3, 8, 10, 0.8)';
+  g.fillRect(0, 0, W, H * 0.028);
+
+  const cx = W / 2, cy = H * 0.42;
+  g.strokeStyle = 'rgba(150, 255, 220, 0.75)';
+  g.lineWidth = 1.5;
+  g.beginPath(); g.arc(cx, cy, 16, 0, Math.PI * 2); g.stroke();
+  g.beginPath();
+  g.moveTo(cx - 30, cy); g.lineTo(cx - 18, cy);
+  g.moveTo(cx + 18, cy); g.lineTo(cx + 30, cy);
+  g.moveTo(cx, cy - 30); g.lineTo(cx, cy - 20);
+  g.stroke();
+
+  for (let deg = -30; deg <= 30; deg += 10) {
+    if (deg === 0) continue;
+    const y = cy + deg * H * 0.006 + camPitch * H * 0.9;
+    if (y < H * 0.12 || y > dashTop - 20) continue;
+    const w = deg > 0 ? 34 : 26;
+    g.strokeStyle = 'rgba(150, 255, 220, 0.28)';
+    g.beginPath();
+    g.moveTo(cx - w, y);
+    g.lineTo(cx + w, y);
+    g.stroke();
+  }
+
+  const speed = Math.hypot(plane.vx, plane.vy) * 72;
+  const alt = Math.max(0, Math.round((GROUND_Y - 14 - plane.y) * 0.8));
+  const r = Math.max(30, Math.min(H * 0.075, W * 0.05));
+  drawGauge(g, W * 0.13, H * 0.9, r, Math.min(1, speed / 1100), 'СКОРОСТЬ', Math.round(speed), '#5ff2d0');
+  drawGauge(g, W * 0.87, H * 0.9, r, Math.min(1, alt / 1500), 'ВЫСОТА', alt, '#ffcf6b');
+
+  g.textAlign = 'center';
+  g.fillStyle = 'rgba(160, 220, 205, 0.55)';
+  g.font = '10px Consolas, monospace';
+  g.fillText('AERO-CAM • КАБИНА ПИЛОТА', W / 2, H - 10);
+  g.textAlign = 'left';
+}
+
+function renderScene(t) {
+  const g = sctx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, width, height);
+
+  if (viewMode === 'cockpit' && mode !== 'evac' && !plane.crashed) {
+    drawCockpitScene(t);
+  } else {
+    drawSideScene();
+  }
+}
+
+let nextGlitch = 2;
+let glitchEnd = 0;
+let startedAt = performance.now();
+
+function drawFringe() {
+  const fw = fxCanvas.width, fh = fxCanvas.height;
+  const passes = [
+    { color: '#ff2d3d', dx: -1.6, alpha: 0.30 },
+    { color: '#00e0ff', dx: 1.6, alpha: 0.26 }
+  ];
+  ctx.globalCompositeOperation = 'screen';
+  for (const p of passes) {
+    fxCtx.setTransform(1, 0, 0, 1, 0, 0);
+    fxCtx.globalCompositeOperation = 'source-over';
+    fxCtx.globalAlpha = 1;
+    fxCtx.clearRect(0, 0, fw, fh);
+    fxCtx.drawImage(sceneCanvas, 0, 0, fw, fh);
+    fxCtx.globalCompositeOperation = 'multiply';
+    fxCtx.fillStyle = p.color;
+    fxCtx.fillRect(0, 0, fw, fh);
+    ctx.globalAlpha = p.alpha;
+    ctx.drawImage(fxCanvas, p.dx, 0, width, height);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawVHS(t) {
+  if (!scanPattern) makeScan();
+  if (!noisePattern) makeNoise();
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = scanPattern;
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalAlpha = 1;
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.globalAlpha = 0.12;
+  ctx.translate(-Math.random() * 180, -Math.random() * 180);
+  ctx.fillStyle = noisePattern;
+  ctx.fillRect(0, 0, width + 180, height + 180);
+  ctx.restore();
+
+  // бегущая полоса трекинга
+  const bandY = ((t * 95) % (height + 320)) - 160;
+  const band = ctx.createLinearGradient(0, bandY - 26, 0, bandY + 26);
+  band.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  band.addColorStop(0.42, 'rgba(190, 255, 235, 0.05)');
+  band.addColorStop(0.5, 'rgba(255, 255, 255, 0.14)');
+  band.addColorStop(0.58, 'rgba(190, 255, 235, 0.05)');
+  band.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = band;
+  ctx.fillRect(0, bandY - 26, width, 52);
+
+  ctx.drawImage(vignetteCanvas, 0, 0);
+
+  // служебные надписи плёнки
+  const sec = Math.floor((performance.now() - startedAt) / 1000);
+  const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
+  const mm = String(Math.floor(sec / 60) % 60).padStart(2, '0');
+  const ss = String(sec % 60).padStart(2, '0');
+
+  ctx.textBaseline = 'top';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+  ctx.shadowBlur = 5;
+  if (Math.floor(performance.now() / 500) % 2 === 0) {
+    ctx.fillStyle = '#ff4d5e';
+    ctx.beginPath();
+    ctx.arc(24, 26, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(230, 255, 245, 0.92)';
+  ctx.font = 'bold 13px Consolas, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('REC', 36, 17);
+  ctx.font = '12px Consolas, monospace';
+  ctx.fillText(hh + ':' + mm + ':' + ss, 36, 36);
+
+  ctx.textAlign = 'right';
+  ctx.font = 'bold 13px Consolas, monospace';
+  ctx.fillText('SP', width - 24, 17);
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillText('AERO CAM 4.0', width - 24, 37);
+  ctx.shadowBlur = 0;
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+}
+
+function present(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+
+  const jx = (Math.random() - 0.5) * (vhsOn ? 1.4 : 0);
+  const shakeX = (Math.random() - 0.5) * camera.shake + jx;
+  const shakeY = (Math.random() - 0.5) * camera.shake;
+
+  ctx.fillStyle = '#020506';
+  ctx.fillRect(0, 0, width, height);
+
+  if (!vhsOn) {
+    ctx.drawImage(sceneCanvas, shakeX, shakeY);
+    return;
+  }
+
+  if (t > nextGlitch) {
+    glitchEnd = t + 0.1 + Math.random() * 0.16;
+    nextGlitch = t + 2.4 + Math.random() * 5;
+  }
+  const glitching = t < glitchEnd;
+
+  if (glitching) {
+    const slices = 9;
+    const sh = height / slices;
+    for (let i = 0; i < slices; i++) {
+      const off = (Math.random() - 0.5) * (i % 2 ? 16 : 6);
+      ctx.drawImage(sceneCanvas, 0, i * sh, width, sh, shakeX + off, i * sh + shakeY, width, sh);
+    }
+  } else {
+    ctx.drawImage(sceneCanvas, shakeX, shakeY);
+  }
+
+  drawFringe();
+  drawVHS(t);
+}
+
+function loop(now) {
   update();
-  draw();
+  const t = (now || performance.now()) / 1000;
+  renderScene(t);
+  present(t);
   requestAnimationFrame(loop);
 }
 
