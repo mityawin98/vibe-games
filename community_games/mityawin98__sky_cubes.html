@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Куболёты: Ночная эскадрилья — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #04070f; }
+  body { font-family: 'Consolas', 'Segoe UI', Tahoma, sans-serif; color: #e6f2ff; cursor: crosshair; }
+  #screen { display: block; width: 100vw; height: 100vh; }
+
+  .back {
+    position: fixed; top: 14px; left: 14px; z-index: 30;
+    background: rgba(6, 14, 24, 0.8);
+    border: 1px solid rgba(90, 200, 255, 0.45);
+    color: #7fd4ff;
+    text-decoration: none;
+    padding: 7px 13px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .back:hover { background: rgba(90, 200, 255, 0.2); }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background:
+      radial-gradient(circle at 50% 20%, rgba(20, 70, 120, 0.45), transparent 60%),
+      rgba(3, 7, 14, 0.9);
+    backdrop-filter: blur(6px);
+  }
+  .overlay.show { display: flex; }
+
+  .menu-wrap {
+    width: 100%;
+    max-width: 1080px;
+    max-height: 94vh;
+    overflow-y: auto;
+    background: linear-gradient(180deg, rgba(10, 24, 38, 0.97), rgba(5, 10, 18, 0.98));
+    border: 1px solid rgba(90, 200, 255, 0.35);
+    border-radius: 16px;
+    padding: 24px 26px;
+    box-shadow: 0 0 60px rgba(20, 80, 140, 0.35);
+  }
+
+  .menu-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 6px; }
+  h1 {
+    font-size: 38px;
+    letter-spacing: 4px;
+    color: #8fdcff;
+    text-shadow: 0 0 18px rgba(90, 200, 255, 0.55), 3px 3px 0 #0a2038;
+    line-height: 1;
+  }
+  .sub { color: #ffb347; font-size: 11px; letter-spacing: 3px; margin-top: 8px; }
+  .wallet {
+    background: rgba(255, 179, 71, 0.1);
+    border: 1px solid #ffb347;
+    color: #ffcf80;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  .hint { color: #7f9ab5; font-size: 12px; line-height: 1.5; margin-bottom: 16px; }
+
+  .shop {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .plane-card {
+    background: rgba(8, 18, 30, 0.9);
+    border: 1px solid rgba(90, 200, 255, 0.22);
+    border-radius: 12px;
+    padding: 12px 14px;
+    position: relative;
+    transition: 0.15s;
+  }
+  .plane-card.owned { border-color: rgba(120, 255, 190, 0.4); }
+  .plane-card.selected { border-color: #ffb347; box-shadow: 0 0 18px rgba(255, 179, 71, 0.25); }
+  .plane-card.locked { opacity: 0.82; }
+
+  .plane-name { font-size: 15px; font-weight: 800; color: #d8efff; margin-bottom: 2px; }
+  .plane-role { font-size: 10px; letter-spacing: 1.5px; color: #6f8aa3; margin-bottom: 8px; }
+  .plane-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-size: 10px; color: #8fb4cc; margin-bottom: 10px; }
+  .plane-stats b { color: #e8f7ff; font-weight: 700; }
+
+  .plane-action {
+    width: 100%;
+    border: 1px solid rgba(90, 200, 255, 0.4);
+    background: rgba(90, 200, 255, 0.12);
+    color: #9fe0ff;
+    padding: 7px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .plane-action:hover { background: rgba(90, 200, 255, 0.25); }
+  .plane-action.chosen { background: rgba(255, 179, 71, 0.18); border-color: #ffb347; color: #ffcf80; }
+  .plane-action.cant { opacity: 0.5; cursor: not-allowed; }
+
+  .price { position: absolute; top: 12px; right: 14px; font-size: 12px; font-weight: 800; color: #ffcf80; }
+
+  .menu-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .keys { font-size: 11px; color: #7893aa; line-height: 1.7; }
+  .keys b { color: #d7ecff; }
+  .keys span { display: inline-block; background: rgba(90, 200, 255, 0.1); border: 1px solid rgba(90, 200, 255, 0.25); border-radius: 4px; padding: 0 5px; margin-right: 4px; }
+
+  #playBtn {
+    background: linear-gradient(90deg, #ff8a2b, #ffb347);
+    color: #221000;
+    border: none;
+    padding: 14px 38px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  #playBtn:hover { transform: translateY(-2px); box-shadow: 0 0 26px rgba(255, 179, 71, 0.5); }
+
+  .card.small { max-width: 520px; text-align: center; background: linear-gradient(180deg, #0a1826, #050a12); border: 1px solid rgba(90,200,255,0.35); border-radius: 16px; padding: 28px; }
+  .card.small h2 { font-size: 30px; letter-spacing: 2px; margin-bottom: 10px; color: #8fdcff; }
+  .card.small p { color: #a8c4d8; font-size: 14px; line-height: 1.6; margin-bottom: 18px; }
+  .card.small button {
+    background: linear-gradient(90deg, #2b8aff, #5ac8ff);
+    color: #041018;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    margin: 4px;
+  }
+  .card.small button.ghost { background: transparent; border: 1px solid rgba(90,200,255,0.4); color: #8fdcff; }
+
+  @media (max-width: 680px) {
+    h1 { font-size: 24px; }
+    .menu-wrap { padding: 16px; }
+    .shop { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="screen"></canvas>
+<a class="back" href="../index.html">← Vibe Games</a>
+
+<div id="menu" class="overlay show">
+  <div class="menu-wrap">
+    <div class="menu-head">
+      <div>
+        <h1>КУБОЛЁТЫ</h1>
+        <div class="sub">НОЧНАЯ ЭСКАДРИЛЬЯ • 5 vs 5</div>
+      </div>
+      <div class="wallet">◈ <span id="credits">0</span></div>
+    </div>
+    <div class="hint">
+      Пародийный 3D-догфайт над ночным городом. В бою десять машин: ты и девять ИИ-пилотов.
+      Сбивай, зарабатывай кубики, покупай самолёты. Ловушки стоят 25 ◈ за сброс.
+    </div>
+    <div id="shop" class="shop"></div>
+    <div class="menu-foot">
+      <div class="keys">
+        <b>Мышь</b> — вираж &nbsp; <b>W/S</b> — тяга &nbsp; <b>A/D</b> — крен &nbsp; <b>Shift</b> — форсаж<br>
+        <b>ЛКМ</b> — ракета &nbsp; <b>ПКМ</b> — пушка &nbsp; <b>F</b> — ловушки (25 ◈) &nbsp; <b>Esc</b> — пауза
+      </div>
+      <button id="playBtn">В БОЙ</button>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="overlay">
+  <div class="card small">
+    <h2 id="resultTitle">БОЙ ОКОНЧЕН</h2>
+    <p id="resultText">—</p>
+    <button id="resultMenu">В АНГАР</button>
+    <button id="resultAgain" class="ghost">ЕЩЁ БОЙ</button>
+  </div>
+</div>
+
+<div id="pause" class="overlay">
+  <div class="card small">
+    <h2>ПАУЗА</h2>
+    <p>Бой приостановлен.</p>
+    <button id="resumeBtn">ПРОДОЛЖИТЬ</button>
+    <button id="pauseMenu" class="ghost">В АНГАР</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const canvas = document.getElementById('screen');
+const ctx = canvas.getContext('2d');
+let W = 1280, H = 720, focal = 700;
+
+function resize() {
+  W = Math.max(320, window.innerWidth);
+  H = Math.max(240, window.innerHeight);
+  canvas.width = W;
+  canvas.height = H;
+  focal = Math.max(520, H * 0.95);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function v(x, y, z) { return { x: x, y: y, z: z }; }
+function vadd(a, b) { return v(a.x + b.x, a.y + b.y, a.z + b.z); }
+function vsub(a, b) { return v(a.x - b.x, a.y - b.y, a.z - b.z); }
+function vmul(a, s) { return v(a.x * s, a.y * s, a.z * s); }
+function vdot(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+function vcross(a, b) {
+  return v(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+function vlen(a) { return Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
+function vnorm(a) {
+  const l = vlen(a) || 1;
+  return v(a.x / l, a.y / l, a.z / l);
+}
+function vlerp(a, b, t) {
+  return v(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t));
+}
+
+function rotAxis(vec, axis, ang) {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const d = vdot(vec, axis);
+  const cr = vcross(axis, vec);
+  return v(
+    vec.x * c + cr.x * s + axis.x * d * (1 - c),
+    vec.y * c + cr.y * s + axis.y * d * (1 - c),
+    vec.z * c + cr.z * s + axis.z * d * (1 - c)
+  );
+}
+
+function orthonormalize(b) {
+  b.fwd = vnorm(b.fwd);
+  b.right = vnorm(vcross(b.up, b.fwd));
+  b.up = vcross(b.fwd, b.right);
+}
+
+function makeBody(pos) {
+  return {
+    pos: v(pos.x, pos.y, pos.z),
+    fwd: v(0, 0, 1),
+    up: v(0, 1, 0),
+    right: v(1, 0, 0),
+    speed: 0
+  };
+}
+
+function rotateBody(b, pitchRate, yawRate, rollRate, dt) {
+  if (pitchRate) {
+    const a = pitchRate * dt;
+    b.fwd = rotAxis(b.fwd, b.right, a);
+    b.up = rotAxis(b.up, b.right, a);
+  }
+  if (yawRate) {
+    const a = yawRate * dt;
+    b.fwd = rotAxis(b.fwd, b.up, a);
+    b.right = rotAxis(b.right, b.up, a);
+  }
+  if (rollRate) {
+    const a = rollRate * dt;
+    b.up = rotAxis(b.up, b.fwd, a);
+    b.right = rotAxis(b.right, b.fwd, a);
+  }
+  orthonormalize(b);
+}
+
+function hexRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function shadeRgb(rgb, k) {
+  return {
+    r: clamp((rgb.r * k) | 0, 0, 255),
+    g: clamp((rgb.g * k) | 0, 0, 255),
+    b: clamp((rgb.b * k) | 0, 0, 255)
+  };
+}
+
+function mulberry32(a) {
+  return function () {
+    a |= 0;
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// ---------- Модели самолётов ----------
+function addBox(out, cx, cy, cz, sx, sy, sz, color, k) {
+  const x0 = cx - sx / 2, x1 = cx + sx / 2;
+  const y0 = cy - sy / 2, y1 = cy + sy / 2;
+  const z0 = cz - sz / 2, z1 = cz + sz / 2;
+  const rgb = hexRgb(color);
+  const push = (pts, shade) => out.push({ pts: pts, rgb: shadeRgb(rgb, shade * (k || 1)) });
+  push([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], 0.62);
+  push([[x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1]], 0.92);
+  push([[x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1]], 0.7);
+  push([[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], 0.8);
+  push([[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], 1.05);
+  push([[x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1]], 0.45);
+}
+
+function buildPlaneModel(spec) {
+  const f = [];
+  const body = spec.color;
+  const wing = spec.wingColor || '#37475c';
+  const glass = '#9fe8ff';
+  const engine = '#151b24';
+
+  if (spec.model === 'bomber') {
+    addBox(f, 0, 0, 0, 3.4, 2.8, 24, body);
+    addBox(f, 0, 0.3, 12.5, 2.2, 1.6, 5, body);
+    addBox(f, 0, 1.9, 4, 1.6, 0.9, 5, glass);
+    addBox(f, 0, -0.2, -2, 30, 0.5, 8, wing);
+    addBox(f, 0, 0.5, -10.5, 11, 0.4, 4, wing);
+    addBox(f, 0, 4.5, -9.5, 0.5, 5, 4.5, wing);
+    addBox(f, -4.5, -1.4, -4, 1.8, 1.8, 8, engine);
+    addBox(f, 4.5, -1.4, -4, 1.8, 1.8, 8, engine);
+    addBox(f, -2.2, -1.4, -4, 1.5, 1.5, 7, engine);
+    addBox(f, 2.2, -1.4, -4, 1.5, 1.5, 7, engine);
+  } else if (spec.model === 'stealth') {
+    addBox(f, 0, 0, 0, 3.2, 1.4, 15, body);
+    addBox(f, 0, 0.1, 8.2, 2.0, 0.9, 3.6, body);
+    addBox(f, 0, 1.0, 3.4, 1.4, 0.7, 3.4, glass);
+    addBox(f, 0, -0.1, -1.5, 17, 0.35, 6.5, wing);
+    addBox(f, 0, 0.2, -6.6, 8, 0.3, 3, wing);
+    addBox(f, 0, 1.8, -5.8, 0.4, 2.6, 3, wing);
+    addBox(f, -1.4, -0.6, -4, 1.6, 1.0, 6, engine);
+    addBox(f, 1.4, -0.6, -4, 1.6, 1.0, 6, engine);
+  } else if (spec.model === 'interceptor') {
+    addBox(f, 0, 0, 0, 1.9, 1.9, 18, body);
+    addBox(f, 0, 0.1, 10.5, 1.2, 1.2, 4.5, body);
+    addBox(f, 0, 1.2, 4.5, 1.1, 0.8, 3.2, glass);
+    addBox(f, 0, 0, -2, 12, 0.4, 5, wing);
+    addBox(f, 0, 0.4, -8.5, 6, 0.35, 2.6, wing);
+    addBox(f, 0, 2.0, -7.5, 0.4, 3.2, 2.8, wing);
+    addBox(f, -1.5, -0.9, -4, 1.6, 1.6, 8, engine);
+    addBox(f, 1.5, -0.9, -4, 1.6, 1.6, 8, engine);
+  } else if (spec.model === 'rocket') {
+    addBox(f, 0, 0, 0, 1.4, 1.4, 17, body);
+    addBox(f, 0, 0, 9.6, 0.9, 0.9, 4, body);
+    addBox(f, 0, 0.9, 3.6, 0.8, 0.6, 2.6, glass);
+    addBox(f, 0, 0, -2.5, 6, 0.3, 4, wing);
+    addBox(f, 0, 0.3, -8, 3.6, 0.3, 2, wing);
+    addBox(f, 0, 1.4, -7.2, 0.3, 2.2, 2.4, wing);
+    addBox(f, 0, -0.9, -7.2, 1.9, 1.5, 4, engine);
+  } else {
+    addBox(f, 0, 0, 0, 1.9, 1.9, 14, body);
+    addBox(f, 0, 0.2, 8.1, 1.3, 1.1, 3.4, body);
+    addBox(f, 0, 1.35, 3, 1.1, 0.8, 3.4, glass);
+    addBox(f, 0, -0.1, -1.5, 15, 0.35, 4.5, wing);
+    addBox(f, 0, 0.4, -6.8, 5.6, 0.3, 2.6, wing);
+    addBox(f, 0, 2.4, -5.8, 0.35, 3.5, 2.8, wing);
+    addBox(f, -1.4, -0.9, -3.4, 1.3, 1.3, 6.5, engine);
+    addBox(f, 1.4, -0.9, -3.4, 1.3, 1.3, 6.5, engine);
+  }
+
+  return f;
+}
+
+// ---------- Мир ----------
+const world = {
+  faces: [],
+  lights: [],
+  streetLights: [],
+  clouds: [],
+  stars: [],
+  mountains: []
+};
+
+function addWorldFace(pts, color, shade) {
+  const clean = pts.map(p => Array.isArray(p) ? v(p[0], p[1], p[2]) : p);
+  world.faces.push({ pts: clean, rgb: shadeRgb(hexRgb(color), shade) });
+}
+
+function buildWorld() {
+  world.faces.length = 0;
+  world.lights.length = 0;
+  world.streetLights.length = 0;
+  world.clouds.length = 0;
+  world.stars.length = 0;
+  world.mountains.length = 0;
+
+  const rng = mulberry32(20261211);
+
+  for (let i = 0; i < 120; i++) {
+    const ang = rng() * Math.PI * 2;
+    const rad = 260 + rng() * 1500;
+    const x = Math.cos(ang) * rad;
+    const z = Math.sin(ang) * rad;
+    const w = 28 + rng() * 62;
+    const d = 28 + rng() * 62;
+    const h = 35 + rng() * 210;
+    const base = rng() > 0.75 ? '#2a4058' : '#203447';
+
+    const x0 = x - w / 2, x1 = x + w / 2;
+    const z0 = z - d / 2, z1 = z + d / 2;
+
+    addWorldFace([[x0, 0, z0], [x1, 0, z0], [x1, h, z0], [x0, h, z0]], base, 0.72);
+    addWorldFace([[x1, 0, z1], [x0, 0, z1], [x0, h, z1], [x1, h, z1]], base, 1.0);
+    addWorldFace([[x0, 0, z1], [x0, 0, z0], [x0, h, z0], [x0, h, z1]], base, 0.8);
+    addWorldFace([[x1, 0, z0], [x1, 0, z1], [x1, h, z1], [x1, h, z0]], base, 0.9);
+    addWorldFace([[x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0]], '#3a546c', 0.9);
+
+    if (h > 60) {
+      const wy = 12 + rng() * (h - 30);
+      addWorldFace(
+        [[x0 + 3, wy, z0 - 0.3], [x1 - 3, wy, z0 - 0.3], [x1 - 3, wy + 6, z0 - 0.3], [x0 + 3, wy + 6, z0 - 0.3]],
+        '#ffcf80', 0.9
+      );
+      addWorldFace(
+        [[x1 + 0.3, wy + 4, z0 + 3], [x1 + 0.3, wy + 4, z1 - 3], [x1 + 0.3, wy + 10, z1 - 3], [x1 + 0.3, wy + 10, z0 + 3]],
+        '#ffd89a', 0.8
+      );
+    }
+
+    world.lights.push({ x: x, y: h + 3, z: z, phase: rng() * 10 });
+  }
+
+  for (let i = 0; i < 150; i++) {
+    const ang = rng() * Math.PI * 2;
+    const rad = 150 + rng() * 1600;
+    world.streetLights.push({
+      x: Math.cos(ang) * rad,
+      z: Math.sin(ang) * rad,
+      phase: rng() * 10
+    });
+  }
+
+  for (let i = 0; i < 26; i++) {
+    const ang = rng() * Math.PI * 2;
+    const rad = 900 + rng() * 3800;
+    world.clouds.push({
+      x: Math.cos(ang) * rad,
+      y: 1800 + rng() * 1400,
+      z: Math.sin(ang) * rad,
+      size: 140 + rng() * 300,
+      a: 0.03 + rng() * 0.04
+    });
+  }
+
+  for (let i = 0; i < 160; i++) {
+    let x, y, z, l;
+    do {
+      x = rng() * 2 - 1;
+      y = rng() * 0.9 + 0.05;
+      z = rng() * 2 - 1;
+      l = Math.hypot(x, y, z);
+    } while (l < 0.4);
+    world.stars.push(v(x / l, y / l, z / l));
+  }
+
+  for (let i = 0; i < 9; i++) {
+    const ang = (i / 9) * Math.PI * 2 + rng() * 0.4;
+    const rad = 5200 + rng() * 1800;
+    const x = Math.cos(ang) * rad;
+    const z = Math.sin(ang) * rad;
+    const h = 500 + rng() * 900;
+    const w = 900 + rng() * 1400;
+    world.mountains.push({
+      pts: [
+        v(x - w, 0, z - w),
+        v(x + w, 0, z - w),
+        v(x, h, z + w * 0.2)
+      ],
+      rgb: shadeRgb(hexRgb('#101b28'), 0.9)
+    });
+  }
+}
+buildWorld();
+
+// ---------- Самолёты и магазин ----------
+const PLANE_SPECS = [
+  {
+    id: 'su27', name: 'Су-27 «Кубик»', role: 'МНОГОЦЕЛЕВОЙ', price: 0,
+    model: 'fighter', speed: 1.0, turn: 1.0, hp: 100, missiles: 4, flares: 4,
+    color: '#3b7ea8', wingColor: '#22384d'
+  },
+  {
+    id: 'su57', name: 'Су-57 «Призрак»', role: 'МАЛОЗАМЕТНЫЙ', price: 1200,
+    model: 'stealth', speed: 1.12, turn: 1.05, hp: 110, missiles: 6, flares: 6,
+    color: '#5b6494', wingColor: '#2a2f4a'
+  },
+  {
+    id: 'mig31', name: 'МиГ-31 «Перехват»', role: 'ПЕРЕХВАТЧИК', price: 900,
+    model: 'interceptor', speed: 1.3, turn: 0.82, hp: 100, missiles: 4, flares: 3,
+    color: '#4b9e7c', wingColor: '#1f4a3a'
+  },
+  {
+    id: 'tu160', name: 'Ту-160 «Лайнер»', role: 'РАКЕТОНОСЕЦ', price: 2000,
+    model: 'bomber', speed: 1.05, turn: 0.58, hp: 190, missiles: 8, flares: 6,
+    color: '#c3ccd8', wingColor: '#6a7888'
+  },
+  {
+    id: 'x15', name: 'X-15 «Ракета»', role: 'ЭКСПЕРИМЕНТАЛЬНЫЙ', price: 1600,
+    model: 'rocket', speed: 1.65, turn: 0.9, hp: 70, missiles: 2, flares: 2,
+    color: '#c76a42', wingColor: '#5a2a1a'
+  }
+];
+
+const SAVE_KEY = 'skycubes_save_v1';
+let save = { credits: 900, owned: ['su27'], selected: 'su27' };
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (typeof s.credits === 'number') save.credits = s.credits;
+      if (Array.isArray(s.owned) && s.owned.length) save.owned = s.owned;
+      if (typeof s.selected === 'string') save.selected = s.selected;
+    }
+  } catch (e) {}
+  if (!PLANE_SPECS.some(p => p.id === save.selected)) save.selected = 'su27';
+  if (!save.owned.includes('su27')) save.owned.push('su27');
+}
+
+function persist() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+
+function updateCreditsUI() {
+  document.getElementById('credits').textContent = save.credits.toLocaleString('ru-RU');
+}
+
+function renderShop() {
+  const shop = document.getElementById('shop');
+  shop.innerHTML = PLANE_SPECS.map(spec => {
+    const owned = save.owned.includes(spec.id);
+    const selected = save.selected === spec.id;
+    const cls = 'plane-card' + (selected ? ' selected' : (owned ? ' owned' : ' locked'));
+    let action;
+    if (selected) {
+      action = '<button class="plane-action chosen" disabled>ВЫБРАН</button>';
+    } else if (owned) {
+      action = '<button class="plane-action" data-id="' + spec.id + '">ВЫБРАТЬ</button>';
+    } else if (save.credits >= spec.price) {
+      action = '<button class="plane-action" data-id="' + spec.id + '">КУПИТЬ</button>';
+    } else {
+      action = '<button class="plane-action cant" disabled>НЕ ХВАТАЕТ КУБИКОВ</button>';
+    }
+    return '' +
+      '<div class="' + cls + '">' +
+        '<div class="price">' + (spec.price ? '◈ ' + spec.price : 'БЕСПЛАТНО') + '</div>' +
+        '<div class="plane-name">' + spec.name + '</div>' +
+        '<div class="plane-role">' + spec.role + '</div>' +
+        '<div class="plane-stats">' +
+          '<div>СКОРОСТЬ <b>' + Math.round(spec.speed * 100) + '</b></div>' +
+          '<div>МАНЁВР <b>' + Math.round(spec.turn * 100) + '</b></div>' +
+          '<div>ПРОЧНОСТЬ <b>' + spec.hp + '</b></div>' +
+          '<div>РАКЕТЫ <b>' + spec.missiles + '</b></div>' +
+          '<div>ЛОВУШКИ <b>' + spec.flares + '</b></div>' +
+        '</div>' +
+        action +
+      '</div>';
+  }).join('');
+}
+
+loadSave();
+updateCreditsUI();
+renderShop();
+
+document.getElementById('shop').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-id]');
+  if (!btn) return;
+  const spec = PLANE_SPECS.find(p => p.id === btn.dataset.id);
+  if (!spec) return;
+
+  if (save.owned.includes(spec.id)) {
+    save.selected = spec.id;
+  } else if (save.credits >= spec.price) {
+    save.credits -= spec.price;
+    save.owned.push(spec.id);
+    save.selected = spec.id;
+  }
+  persist();
+  updateCreditsUI();
+  renderShop();
+});
+
+// ---------- Состояние ----------
+const state = {
+  running: false,
+  paused: false,
+  over: false,
+  time: 0,
+  planes: [],
+  missiles: [],
+  flares: [],
+  debris: [],
+  particles: [],
+  teamScore: [0, 0],
+  targetScore: 30,
+  killfeed: [],
+  player: null,
+  cam: { pos: v(0, 900, -2400), fwd: v(0, 0, 1), up: v(0, 1, 0), right: v(1, 0, 0) },
+  stick: { x: 0, y: 0 },
+  lock: null,
+  warning: 0,
+  warningDir: v(0, 0, 1),
+  shake: 0,
+  msg: '',
+  msgT: 0,
+  earned: 0,
+  mouseFireGun: false,
+  mouseFireMissile: false,
+  missileCd: 0,
+  flareCd: 0
+};
+
+const keys = {};
+
+function lockPointer() {
+  try {
+    const p = canvas.requestPointerLock();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch (e) {}
+}
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+canvas.addEventListener('mousedown', (e) => {
+  if (!state.running || state.paused || state.over) return;
+  if (document.pointerLockElement !== canvas) {
+    lockPointer();
+    return;
+  }
+  if (e.button === 0) state.mouseFireMissile = true;
+  if (e.button === 2) state.mouseFireGun = true;
+});
+
+document.addEventListener('mouseup', (e) => {
+  if (e.button === 0) state.mouseFireMissile = false;
+  if (e.button === 2) state.mouseFireGun = false;
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (document.pointerLockElement !== canvas || !state.running || state.paused) return;
+  state.stick.x = clamp(state.stick.x + e.movementX * 0.0035, -1, 1);
+  state.stick.y = clamp(state.stick.y + e.movementY * 0.0035, -1, 1);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (!state.running || state.paused) return;
+  if (e.code === 'KeyF') dropFlares(state.player);
+  if (e.code === 'Escape') pauseBattle();
+});
+document.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+let hadLock = false;
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas) {
+    hadLock = true;
+  } else if (hadLock && state.running && !state.paused && !state.over) {
+    pauseBattle();
+  }
+});
+
+function pauseBattle() {
+  if (!state.running || state.over) return;
+  state.paused = true;
+  state.mouseFireGun = false;
+  state.mouseFireMissile = false;
+  document.getElementById('pause').classList.add('show');
+}
+
+// ---------- Создание боя ----------
+const CALLSIGNS = ['Кубик', 'Штурман', 'Байкал', 'Компот', 'Гром', 'Сокол', 'Пельмень', 'Тайфун', 'Вихрь'];
+const BOT_SPECS = ['su27', 'su57', 'mig31', 'tu160', 'su27', 'mig31', 'x15', 'su57', 'su27'];
+
+function makePlane(specId, team, isPlayer, name, spawn) {
+  const spec = PLANE_SPECS.find(p => p.id === specId) || PLANE_SPECS[0];
+  const body = makeBody(spawn.pos);
+  body.fwd = vnorm(spawn.dir);
+  body.right = vnorm(vcross(v(0, 1, 0), body.fwd));
+  body.up = vcross(body.fwd, body.right);
+  body.speed = 260 * spec.speed;
+
+  return {
+    spec: spec,
+    team: team,
+    isPlayer: !!isPlayer,
+    name: name,
+    body: body,
+    hp: spec.hp,
+    maxHp: spec.hp,
+    alive: true,
+    respawnT: 0,
+    throttle: 0.75,
+    missiles: spec.missiles,
+    maxMissiles: spec.missiles,
+    flares: spec.flares,
+    missileCd: 0,
+    flareCd: 0,
+    gunCd: 0,
+    kills: 0,
+    deaths: 0,
+    ai: { target: null, think: 0, jink: 0, evade: 0 },
+    boost: false
+  };
+}
+
+function spawnPoint(team) {
+  const side = team === 0 ? -1 : 1;
+  return {
+    pos: v(rnd(-600, 600), rnd(450, 850), side * rnd(2000, 2500)),
+    dir: v(0, 0, -side)
+  };
+}
+
+function startBattle() {
+  state.running = true;
+  state.paused = false;
+  state.over = false;
+  state.time = 0;
+  state.planes = [];
+  state.missiles = [];
+  state.flares = [];
+  state.debris = [];
+  state.particles = [];
+  state.teamScore = [0, 0];
+  state.killfeed = [];
+  state.lock = null;
+  state.warning = 0;
+  state.shake = 0;
+  state.earned = 0;
+  state.msg = 'ВЗЛЁТ РАЗРЕШЁН';
+  state.msgT = 2.5;
+  state.stick = { x: 0, y: 0 };
+
+  const playerSpec = save.selected;
+  const player = makePlane(playerSpec, 0, true, 'ТЫ', spawnPoint(0));
+  state.player = player;
+  state.planes.push(player);
+
+  for (let i = 0; i < 4; i++) {
+    state.planes.push(makePlane(BOT_SPECS[i], 0, false, CALLSIGNS[i], spawnPoint(0)));
+  }
+  for (let i = 0; i < 5; i++) {
+    state.planes.push(makePlane(BOT_SPECS[i + 4], 1, false, CALLSIGNS[i + 4], spawnPoint(1)));
+  }
+
+  state.cam.pos = vadd(vadd(player.body.pos, vmul(player.body.fwd, -30)), vmul(player.body.up, 10));
+  state.cam.fwd = player.body.fwd;
+  state.cam.up = player.body.up;
+  orthonormalize(state.cam);
+
+  document.getElementById('menu').classList.remove('show');
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('pause').classList.remove('show');
+  lockPointer();
+}
+
+// ---------- Полёт ----------
+function updateFlight(p, dt) {
+  if (!p.alive) return;
+  const b = p.body;
+  const spec = p.spec;
+
+  let pitch = 0, yaw = 0, roll = 0;
+
+  if (p.isPlayer) {
+    pitch = state.stick.y * 1.2;
+    yaw = state.stick.x * 0.95;
+    roll = ((keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0)) * 2.4;
+    if (keys['ArrowDown']) pitch += 0.8;
+    if (keys['ArrowUp']) pitch -= 0.8;
+    if (keys['ArrowRight']) yaw += 0.7;
+    if (keys['ArrowLeft']) yaw -= 0.7;
+  } else {
+    pitch = p.ai.pitch || 0;
+    yaw = p.ai.yaw || 0;
+    roll = p.ai.roll || 0;
+  }
+
+  const speedFactor = clamp(b.speed / 420, 0.5, 1.2);
+  const turn = spec.turn * speedFactor;
+
+  rotateBody(b, pitch * 1.05 * turn, yaw * 0.6 * turn, roll * turn, dt);
+
+  if (p.isPlayer) {
+    if (keys['KeyW']) p.throttle = clamp(p.throttle + dt * 0.8, 0, 1);
+    if (keys['KeyS']) p.throttle = clamp(p.throttle - dt * 0.8, 0, 1);
+    p.boost = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+  } else {
+    p.throttle = p.ai.throttle == null ? 0.8 : p.ai.throttle;
+  }
+
+  const targetSpeed = (170 + p.throttle * 400) * spec.speed * (p.boost ? 1.28 : 1);
+  b.speed = lerp(b.speed, targetSpeed, clamp(dt * 0.9, 0, 1));
+
+  if (b.speed < 130) {
+    rotateBody(b, 0.35 * dt, 0, 0, dt);
+  }
+
+  b.pos = vadd(b.pos, vmul(b.fwd, b.speed * dt));
+
+  if (b.pos.y > 6500) {
+    b.pos.y = 6500;
+    if (b.fwd.y > 0) {
+      b.fwd.y = 0;
+      orthonormalize(b);
+    }
+  }
+
+  if (b.pos.y < 22) {
+    destroyPlane(p, null, true);
+    return;
+  }
+
+  p.missileCd = Math.max(0, p.missileCd - dt);
+  p.flareCd = Math.max(0, p.flareCd - dt);
+  p.gunCd = Math.max(0, p.gunCd - dt);
+}
+
+function updateCamera(dt) {
+  const p = state.player;
+  const cam = state.cam;
+  if (!p) return;
+
+  let targetPos, targetFwd, targetUp;
+  if (p.alive) {
+    targetPos = vadd(vadd(p.body.pos, vmul(p.body.fwd, -30)), vmul(p.body.up, 10));
+    targetFwd = p.body.fwd;
+    targetUp = p.body.up;
+  } else {
+    targetPos = cam.pos;
+    targetFwd = cam.fwd;
+    targetUp = cam.up;
+  }
+
+  cam.pos = vlerp(cam.pos, targetPos, clamp(dt * 8, 0, 1));
+  cam.fwd = vnorm(vlerp(cam.fwd, targetFwd, clamp(dt * 7, 0, 1)));
+  cam.up = vnorm(vlerp(cam.up, targetUp, clamp(dt * 7, 0, 1)));
+  orthonormalize(cam);
+  if (cam.pos.y < 12) cam.pos.y = 12;
+}
+
+// ---------- Оружие ----------
+function addKillfeed(killer, victim) {
+  state.killfeed.unshift({ k: killer, v: victim, t: 5 });
+  if (state.killfeed.length > 5) state.killfeed.pop();
+}
+
+function fireMissile(p) {
+  if (!p || !p.alive || p.missileCd > 0) return;
+  if (p.missiles <= 0) {
+    if (p.isPlayer) { state.msg = 'РАКЕТЫ КОНЧИЛИСЬ'; state.msgT = 1.5; }
+    return;
+  }
+
+  let target = null;
+  if (p.isPlayer) {
+    target = state.lock;
+  } else {
+    target = p.ai.target;
+  }
+
+  p.missiles--;
+  p.missileCd = p.isPlayer ? 1.1 : 9.5;
+
+  const side = p.missiles % 2 === 0 ? 1 : -1;
+  const start = vadd(
+    vadd(p.body.pos, vmul(p.body.right, side * 5)),
+    vmul(p.body.up, -1.6)
+  );
+
+  const dir = p.body.fwd;
+  const vel = vadd(vmul(dir, 320 + p.body.speed * 0.3), v(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)));
+
+  state.missiles.push({
+    pos: start,
+    vel: vel,
+    speed: vlen(vel),
+    owner: p,
+    team: p.team,
+    target: target,
+    life: 26,
+    turn: 1.25
+  });
+
+  if (p.isPlayer) state.shake = Math.max(state.shake, 3);
+  sfx(220, 0.12, 'square', 0.06);
+}
+
+function fireGun(p) {
+  if (!p || !p.alive || p.gunCd > 0) return;
+  p.gunCd = p.isPlayer ? 0.085 : 0.11;
+
+  const dir = p.body.fwd;
+  let hit = false;
+
+  for (const e of state.planes) {
+    if (!e.alive || e.team === p.team) continue;
+    const d = vsub(e.body.pos, p.body.pos);
+    const dist = vlen(d);
+    if (dist > 950) continue;
+    const dot = vdot(vnorm(d), dir);
+    if (dot < (p.isPlayer ? 0.9982 : 0.995)) continue;
+
+    damagePlane(e, p.isPlayer ? 3.2 : 2.2, p);
+    hit = true;
+
+    for (let i = 0; i < 2; i++) {
+      state.particles.push({
+        pos: vadd(e.body.pos, v(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2))),
+        vel: v(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8)),
+        life: 0.35, max: 0.35,
+        size: 1.6, color: '#ffd27a', glow: true
+      });
+    }
+    break;
+  }
+
+  // трассер
+  state.particles.push({
+    pos: vadd(p.body.pos, vmul(dir, 8)),
+    vel: vmul(dir, 900),
+    life: 0.18, max: 0.18,
+    size: 1.2, color: '#ffe9a8', glow: true, tracer: true
+  });
+
+  if (p.isPlayer && hit) save.credits += 2;
+}
+
+function dropFlares(p) {
+  if (!p || !p.alive || p.flareCd > 0) return;
+  if (p.flares <= 0) {
+    if (p.isPlayer) { state.msg = 'ЛОВУШКИ ЗАКОНЧИЛИСЬ'; state.msgT = 1.6; }
+    return;
+  }
+  if (p.isPlayer && save.credits < 25) {
+    state.msg = 'НУЖНО 25 ◈ НА ЛОВУШКИ';
+    state.msgT = 1.8;
+    return;
+  }
+
+  if (p.isPlayer) {
+    save.credits -= 25;
+    state.earned -= 25;
+    updateCreditsUI();
+    persist();
+  }
+
+  p.flares--;
+  p.flareCd = 2.2;
+
+  const made = [];
+  for (let i = 0; i < 6; i++) {
+    const flare = {
+      pos: vadd(p.body.pos, v(0, -3, 0)),
+      vel: vadd(
+        vmul(p.body.fwd, -55 + rnd(-20, 20)),
+        vadd(vmul(p.body.right, rnd(-45, 45)), vmul(p.body.up, rnd(-25, 12)))
+      ),
+      life: 3.6,
+      owner: p
+    };
+    state.flares.push(flare);
+    made.push(flare);
+  }
+
+  for (const m of state.missiles) {
+    if (m.target !== p) continue;
+    if (vlen(vsub(m.pos, p.body.pos)) > 900) continue;
+    if (Math.random() < 0.82 && made.length) {
+      m.target = made[(Math.random() * made.length) | 0];
+    }
+  }
+
+  if (p.isPlayer) {
+    state.msg = 'ЛОВУШКИ СБРОШЕНЫ (-25 ◈)';
+    state.msgT = 1.6;
+    sfx(760, 0.1, 'sawtooth', 0.05);
+  }
+}
+
+function damagePlane(p, dmg, attacker) {
+  if (!p.alive) return;
+  p.hp -= dmg;
+  if (p.isPlayer) {
+    state.shake = Math.max(state.shake, 2.5 + dmg * 0.15);
+  }
+  if (p.hp <= 0) destroyPlane(p, attacker, false);
+}
+
+function destroyPlane(p, killer, crashed) {
+  if (!p.alive) return;
+  p.alive = false;
+  p.respawnT = 5.5;
+  p.deaths++;
+
+  explodeAt(p.body.pos, p.spec.model === 'bomber' ? 1.6 : 1.15);
+
+  const cubes = p.spec.model === 'bomber' ? 38 : 28;
+  for (let i = 0; i < cubes; i++) {
+    state.debris.push({
+      pos: vadd(p.body.pos, v(rnd(-5, 5), rnd(-4, 4), rnd(-7, 7))),
+      vel: v(
+        p.body.fwd.x * rnd(-20, 60) + rnd(-45, 45),
+        rnd(-10, 55),
+        p.body.fwd.z * rnd(-20, 60) + rnd(-45, 45)
+      ),
+      rot: v(rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)),
+      rv: v(rnd(-5, 5), rnd(-5, 5), rnd(-5, 5)),
+      size: rnd(0.8, 3.2),
+      rgb: shadeRgb(hexRgb(i % 4 === 0 ? '#ffb347' : p.spec.color), rnd(0.55, 1.05)),
+      life: rnd(2.6, 4.6)
+    });
+  }
+
+  if (killer && killer !== p) {
+    killer.kills++;
+    if (killer.team === 0) state.teamScore[0]++; else state.teamScore[1]++;
+    if (killer.isPlayer) {
+      save.credits += 180;
+      state.earned += 180;
+      updateCreditsUI();
+      persist();
+      state.msg = 'ЦЕЛЬ УНИЧТОЖЕНА +180 ◈';
+      state.msgT = 2.4;
+    }
+    addKillfeed(killer.name, p.name);
+  } else {
+    if (p.team === 0) state.teamScore[1]++; else state.teamScore[0]++;
+    addKillfeed(crashed ? 'ЗЕМЛЯ' : 'ОБЛОМКИ', p.name);
+    if (p.isPlayer) {
+      state.msg = 'ВЫ РАЗБИЛИСЬ';
+      state.msgT = 3;
+      state.earned -= 30;
+    }
+  }
+
+  if (p.isPlayer) {
+    state.mouseFireGun = false;
+    state.mouseFireMissile = false;
+  }
+
+  checkBattleEnd();
+}
+
+function explodeAt(pos, scale) {
+  const n = Math.floor(18 * scale);
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2);
+    const b = rnd(-1, 1);
+    const sp = rnd(20, 110) * scale;
+    state.particles.push({
+      pos: vadd(pos, v(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4))),
+      vel: v(Math.cos(a) * sp, b * sp * 0.6, Math.sin(a) * sp),
+      life: rnd(0.5, 1.3),
+      max: 1.3,
+      size: rnd(4, 14) * scale,
+      color: i % 3 === 0 ? '#fff3c4' : (i % 3 === 1 ? '#ffb347' : '#ff6a3d'),
+      glow: true,
+      grow: 1.0
+    });
+  }
+
+  for (let i = 0; i < 10; i++) {
+    state.particles.push({
+      pos: vadd(pos, v(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8))),
+      vel: v(rnd(-12, 12), rnd(2, 18), rnd(-12, 12)),
+      life: rnd(1.2, 2.4),
+      max: 2.4,
+      size: rnd(10, 24) * scale,
+      color: '#5d6b78',
+      glow: false,
+      grow: 1.4
+    });
+  }
+
+  const toPlayer = state.player ? vlen(vsub(pos, state.player.body.pos)) : 99999;
+  if (toPlayer < 900) {
+    state.shake = Math.max(state.shake, 26 * scale * (1 - toPlayer / 900));
+    sfxBoom();
+  }
+}
+
+// ---------- Ракеты и ловушки ----------
+function updateMissiles(dt) {
+  state.warning = 0;
+
+  for (let i = state.missiles.length - 1; i >= 0; i--) {
+    const m = state.missiles[i];
+    m.life -= dt;
+
+    if (m.target && m.target.life !== undefined && m.target.life <= 0) m.target = null;
+
+    let tp = null;
+    let flareTarget = false;
+    if (m.target) {
+      if (m.target.body) {
+        const t = m.target;
+        const dist = vlen(vsub(t.body.pos, m.pos));
+        tp = vadd(t.body.pos, vmul(t.body.fwd, t.body.speed * (dist / 900)));
+      } else {
+        tp = m.target.pos;
+        flareTarget = true;
+      }
+    }
+
+    if (tp) {
+      const desired = vnorm(vsub(tp, m.pos));
+      const cur = vnorm(m.vel);
+      const ang = Math.acos(clamp(vdot(cur, desired), -1, 1));
+      if (ang > 0.001) {
+        let axis = vcross(cur, desired);
+        if (vlen(axis) < 0.0001) axis = v(0, 1, 0);
+        const turn = Math.min(ang, m.turn * dt);
+        m.vel = vmul(rotAxis(cur, vnorm(axis), turn), m.speed);
+      }
+    }
+
+    m.speed = Math.min(1050, m.speed + 420 * dt);
+    m.vel = vmul(vnorm(m.vel), m.speed);
+    m.pos = vadd(m.pos, vmul(m.vel, dt));
+
+    // дым
+    if (Math.random() < 0.4) {
+      state.particles.push({
+        pos: vadd(m.pos, v(rnd(-0.8, 0.8), rnd(-0.8, 0.8), rnd(-0.8, 0.8))),
+        vel: v(rnd(-2, 2), rnd(0, 4), rnd(-2, 2)),
+        life: 1.0, max: 1.0,
+        size: 1.1, color: '#7f8c99', glow: false, grow: 0.8
+      });
+    }
+
+    let boom = false;
+
+    if (m.life <= 0 || m.pos.y < 4) {
+      boom = true;
+    }
+
+    if (!boom && m.target) {
+      const hitR = m.target.body ? 22 : 30;
+      if (vlen(vsub(m.pos, m.target.body ? m.target.body.pos : m.target.pos)) < hitR) {
+        if (m.target.body) {
+          damagePlane(m.target, 105, m.owner);
+          explodeAt(m.pos, 0.9);
+        } else {
+          explodeAt(m.pos, 0.4);
+        }
+        boom = true;
+      }
+    }
+
+    if (!boom && !flareTarget) {
+      for (const p of state.planes) {
+        if (!p.alive || p.team === m.team) continue;
+        if (vlen(vsub(p.body.pos, m.pos)) < 16) {
+          damagePlane(p, 95, m.owner);
+          explodeAt(m.pos, 0.9);
+          boom = true;
+          break;
+        }
+      }
+    }
+
+    if (m.target === state.player && !boom) {
+      state.warning = 1;
+      state.warningDir = vnorm(vsub(m.pos, state.player.body.pos));
+    }
+
+    if (boom) state.missiles.splice(i, 1);
+  }
+
+  for (let i = state.flares.length - 1; i >= 0; i--) {
+    const f = state.flares[i];
+    f.life -= dt;
+    f.vel.y -= 14 * dt;
+    f.pos = vadd(f.pos, vmul(f.vel, dt));
+    if (Math.random() < 0.25) {
+      state.particles.push({
+        pos: f.pos,
+        vel: v(rnd(-3, 3), rnd(-2, 2), rnd(-3, 3)),
+        life: 0.6, max: 0.6,
+        size: 1.8, color: '#ffd27a', glow: true, grow: 0.5
+      });
+    }
+    if (f.life <= 0) state.flares.splice(i, 1);
+  }
+}
+
+// ---------- ИИ ----------
+function nearestEnemy(p) {
+  let best = null, bestD = 1e9;
+  for (const e of state.planes) {
+    if (!e.alive || e.team === p.team) continue;
+    const d = vlen(vsub(e.body.pos, p.body.pos));
+    if (d < bestD) { bestD = d; best = e; }
+  }
+  return best;
+}
+
+function updateBots(dt) {
+  for (const p of state.planes) {
+    if (p.isPlayer || !p.alive) continue;
+
+    // уклонение от ракет
+    for (const m of state.missiles) {
+      if (m.target === p && vlen(vsub(m.pos, p.body.pos)) < 950) {
+        p.ai.evade = Math.max(p.ai.evade, 0.8);
+        if (p.flareCd <= 0 && Math.random() < 0.06) dropFlares(p);
+      }
+    }
+
+    p.ai.think -= dt;
+    if (p.ai.think <= 0 || !p.ai.target || !p.ai.target.alive) {
+      p.ai.think = 0.35 + Math.random() * 0.4;
+      p.ai.target = nearestEnemy(p);
+    }
+
+    const t = p.ai.target;
+    if (!t) {
+      p.ai.pitch = 0;
+      p.ai.yaw = 0.3;
+      p.ai.roll = 0;
+      p.ai.throttle = 0.8;
+      continue;
+    }
+
+    const to = vsub(t.body.pos, p.body.pos);
+    const dist = vlen(to);
+    const dir = vnorm(to);
+
+    const localRight = vdot(dir, p.body.right);
+    const localUp = vdot(dir, p.body.up);
+    const localFwd = vdot(dir, p.body.fwd);
+
+    p.ai.yaw = clamp(localRight * 2.4, -1, 1);
+    p.ai.pitch = clamp(localUp * 2.4, -1, 1);
+
+    const upRight = vdot(v(0, 1, 0), p.body.right);
+    p.ai.roll = clamp(-upRight * 1.8, -1, 1);
+    p.ai.throttle = dist > 1200 ? 1 : 0.72;
+
+    if (p.ai.evade > 0) {
+      p.ai.evade -= dt;
+      p.ai.yaw = Math.sin(state.time * 7 + p.body.pos.x) * 0.9;
+      p.ai.pitch = Math.sin(state.time * 5 + p.body.pos.z) * 0.6;
+    }
+
+    if (p.body.pos.y < 180) {
+      p.ai.pitch = -1;
+      p.ai.roll = 0;
+    }
+
+    const ang = Math.acos(clamp(localFwd, -1, 1));
+
+    if (ang < 0.3 && dist < 2800 && p.missileCd <= 0 && Math.random() < 0.35) {
+      fireMissile(p);
+    }
+    if (ang < 0.045 && dist < 800) {
+      fireGun(p);
+    }
+  }
+}
+
+function updateLock() {
+  const p = state.player;
+  state.lock = null;
+  if (!p || !p.alive) return;
+
+  let best = null, bestScore = 1e9;
+  for (const e of state.planes) {
+    if (!e.alive || e.team === p.team) continue;
+    const d = vsub(e.body.pos, p.body.pos);
+    const dist = vlen(d);
+    if (dist > 3600) continue;
+    const dot = vdot(vnorm(d), p.body.fwd);
+    if (dot < 0.9) continue;
+    const score = dist * (1.3 - dot);
+    if (score < bestScore) { bestScore = score; best = e; }
+  }
+  state.lock = best;
+}
+
+// ---------- Кубики и частицы ----------
+function updateDebris(dt) {
+  for (let i = state.debris.length - 1; i >= 0; i--) {
+    const d = state.debris[i];
+    d.life -= dt;
+    d.vel.y -= 22 * dt;
+    d.pos = vadd(d.pos, vmul(d.vel, dt));
+    d.rot.x += d.rv.x * dt;
+    d.rot.y += d.rv.y * dt;
+    d.rot.z += d.rv.z * dt;
+    if (d.pos.y < 1) {
+      d.pos.y = 1;
+      d.vel.y = Math.abs(d.vel.y) * 0.28;
+      d.vel.x *= 0.55;
+      d.vel.z *= 0.55;
+      d.rv = vmul(d.rv, 0.5);
+    }
+    if (d.life <= 0) state.debris.splice(i, 1);
+  }
+  if (state.debris.length > 140) state.debris.splice(0, state.debris.length - 140);
+}
+
+function updateParticles(dt) {
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const p = state.particles[i];
+    p.life -= dt;
+    p.pos = vadd(p.pos, vmul(p.vel, dt));
+    p.vel = vmul(p.vel, 1 - dt * 1.2);
+    if (p.grow) p.size += p.grow * dt * 6;
+    if (p.life <= 0) state.particles.splice(i, 1);
+  }
+  if (state.particles.length > 360) state.particles.splice(0, state.particles.length - 360);
+}
+
+function respawnPlanes(dt) {
+  for (const p of state.planes) {
+    if (p.alive) continue;
+    p.respawnT -= dt;
+    if (p.respawnT > 0) continue;
+    const sp = spawnPoint(p.team);
+    p.body = makeBody(sp.pos);
+    p.body.fwd = vnorm(sp.dir);
+    p.body.right = vnorm(vcross(v(0, 1, 0), p.body.fwd));
+    p.body.up = vcross(p.body.fwd, p.body.right);
+    p.body.speed = 260 * p.spec.speed;
+    p.hp = p.maxHp;
+    p.alive = true;
+    p.missiles = p.maxMissiles;
+    p.flares = p.spec.flares;
+    p.throttle = 0.75;
+    p.missileCd = 0;
+    p.flareCd = 0;
+    p.gunCd = 0;
+    p.ai.target = null;
+    p.ai.think = 0;
+    p.ai.evade = 0;
+
+    if (p.isPlayer) {
+      state.msg = 'НОВЫЙ БОРТ';
+      state.msgT = 2;
+      state.cam.pos = vadd(vadd(p.body.pos, vmul(p.body.fwd, -30)), vmul(p.body.up, 10));
+      state.cam.fwd = p.body.fwd;
+      state.cam.up = p.body.up;
+      orthonormalize(state.cam);
+    }
+  }
+}
+
+function checkBattleEnd() {
+  if (state.teamScore[0] >= state.targetScore || state.teamScore[1] >= state.targetScore) {
+    endBattle();
+  }
+}
+
+function endBattle() {
+  if (state.over) return;
+  state.over = true;
+  state.running = false;
+  state.mouseFireGun = false;
+  state.mouseFireMissile = false;
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+
+  const win = state.teamScore[0] > state.teamScore[1];
+  const draw = state.teamScore[0] === state.teamScore[1];
+  document.getElementById('resultTitle').textContent = draw ? 'НИЧЬЯ' : (win ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ');
+  document.getElementById('resultText').innerHTML =
+    'Счёт: <b>' + state.teamScore[0] + ' : ' + state.teamScore[1] + '</b><br>' +
+    'Сбито тобой: <b>' + state.player.kills + '</b> &nbsp;•&nbsp; Потерь: <b>' + state.player.deaths + '</b><br>' +
+    'Заработано за бой: <b>' + (state.earned >= 0 ? '+' : '') + state.earned + ' ◈</b><br>' +
+    'В кошельке: <b>' + save.credits + ' ◈</b>';
+  document.getElementById('result').classList.add('show');
+  persist();
+  updateCreditsUI();
+  renderShop();
+}
+
+// ---------- Звук ----------
+let AC = null;
+function sfx(freq, dur, type, vol) {
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const t = AC.currentTime;
+    const o = AC.createOscillator();
+    const g = AC.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol || 0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g);
+    g.connect(AC.destination);
+    o.start(t);
+    o.stop(t + dur);
+  } catch (e) {}
+}
+
+function sfxBoom() {
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const t = AC.currentTime;
+    const o = AC.createOscillator();
+    const g = AC.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(30, t + 0.6);
+    g.gain.setValueAtTime(0.3, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    o.connect(g);
+    g.connect(AC.destination);
+    o.start(t);
+    o.stop(t + 0.72);
+  } catch (e) {}
+}
+
+// ---------- Рендер ----------
+const NEAR = 2;
+const drawList = [];
+const glowCache = {};
+
+function makeGlow(color) {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+  grd.addColorStop(0, color);
+  grd.addColorStop(0.45, color);
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd;
+  g.beginPath();
+  g.arc(32, 32, 31, 0, Math.PI * 2);
+  g.fill();
+  return c;
+}
+
+function glow(color) {
+  if (!glowCache[color]) glowCache[color] = makeGlow(color);
+  return glowCache[color];
+}
+
+function toCam(p) {
+  const cam = state.cam;
+  const dx = p.x - cam.pos.x;
+  const dy = p.y - cam.pos.y;
+  const dz = p.z - cam.pos.z;
+  return {
+    x: dx * cam.right.x + dy * cam.right.y + dz * cam.right.z,
+    y: dx * cam.up.x + dy * cam.up.y + dz * cam.up.z,
+    z: dx * cam.fwd.x + dy * cam.fwd.y + dz * cam.fwd.z
+  };
+}
+
+function clipNear(pts) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const ain = a.z >= NEAR;
+    const bin = b.z >= NEAR;
+    if (ain) out.push(a);
+    if (ain !== bin) {
+      const t = (NEAR - a.z) / (b.z - a.z);
+      out.push({
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t,
+        z: NEAR
+      });
+    }
+  }
+  return out;
+}
+
+function projectCam(c) {
+  return {
+    x: W / 2 + c.x / c.z * focal,
+    y: H / 2 - c.y / c.z * focal,
+    z: c.z
+  };
+}
+
+function polyScreen(worldPts) {
+  const camPts = [];
+  for (let i = 0; i < worldPts.length; i++) camPts.push(toCam(worldPts[i]));
+  const clipped = clipNear(camPts);
+  if (clipped.length < 3) return null;
+
+  let depth = 0;
+  const pts = [];
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+
+  for (const c of clipped) {
+    const s = projectCam(c);
+    pts.push(s);
+    depth += c.z;
+    if (s.x < minX) minX = s.x;
+    if (s.x > maxX) maxX = s.x;
+    if (s.y < minY) minY = s.y;
+    if (s.y > maxY) maxY = s.y;
+  }
+
+  depth /= clipped.length;
+  if (maxX < -80 || minX > W + 80 || maxY < -80 || minY > H + 80) return null;
+  if (depth > 7000) return null;
+
+  return { pts: pts, depth: depth };
+}
+
+function fogRgb(rgb, depth) {
+  const f = clamp(depth / 4600, 0, 0.9);
+  return {
+    r: Math.round(lerp(rgb.r, 8, f)),
+    g: Math.round(lerp(rgb.g, 16, f)),
+    b: Math.round(lerp(rgb.b, 28, f))
+  };
+}
+
+function queueFace(worldPts, rgb, alpha) {
+  const s = polyScreen(worldPts);
+  if (!s) return;
+  const c = fogRgb(rgb, s.depth);
+  drawList.push({ pts: s.pts, r: c.r, g: c.g, b: c.b, depth: s.depth, alpha: alpha == null ? 1 : alpha });
+}
+
+function queueBillboard(worldPos, size, color, alpha, glowMode) {
+  const c = toCam(worldPos);
+  if (c.z < NEAR) return;
+  const s = projectCam(c);
+  let px = size / c.z * focal;
+  if (px < 0.5) return;
+  if (px > 130) px = 130;
+  drawList.push({
+    bill: true,
+    x: s.x,
+    y: s.y,
+    size: px,
+    color: color,
+    alpha: alpha,
+    glow: !!glowMode,
+    depth: c.z
+  });
+}
+
+function drawFill(pts, r, g, b, alpha) {
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawSky() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#02040b');
+  g.addColorStop(0.5, '#061020');
+  g.addColorStop(0.8, '#0b1e33');
+  g.addColorStop(1, '#12304a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  const cam = state.cam;
+  ctx.fillStyle = '#ffffff';
+  for (const s of world.stars) {
+    const cz = vdot(s, cam.fwd);
+    if (cz < 0.15) continue;
+    const x = W / 2 + vdot(s, cam.right) / cz * focal;
+    const y = H / 2 - vdot(s, cam.up) / cz * focal;
+    if (x < 0 || x > W || y < 0 || y > H * 0.75) continue;
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(state.time * 1.7 + s.x * 30));
+    ctx.globalAlpha = tw * 0.7;
+    ctx.fillRect(x, y, 1.6, 1.6);
+  }
+  ctx.globalAlpha = 1;
+
+  const moonDir = vnorm(v(-0.35, 0.42, 0.84));
+  const mz = vdot(moonDir, cam.fwd);
+  if (mz > 0.1) {
+    const mx = W / 2 + vdot(moonDir, cam.right) / mz * focal;
+    const my = H / 2 - vdot(moonDir, cam.up) / mz * focal;
+    const r = Math.max(24, H * 0.06);
+    const mg = ctx.createRadialGradient(mx, my, 1, mx, my, r * 2.6);
+    mg.addColorStop(0, 'rgba(230, 240, 255, 0.95)');
+    mg.addColorStop(0.18, 'rgba(200, 220, 255, 0.55)');
+    mg.addColorStop(1, 'rgba(120, 160, 220, 0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.arc(mx, my, r * 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#eef4ff';
+    ctx.beginPath();
+    ctx.arc(mx, my, r * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawGround() {
+  const cam = state.cam;
+  const size = 500;
+  const cx = Math.round(cam.pos.x / size) * size;
+  const cz = Math.round(cam.pos.z / size) * size;
+  const tiles = [];
+
+  for (let i = -10; i <= 10; i++) {
+    for (let j = -10; j <= 10; j++) {
+      const x0 = cx + i * size;
+      const z0 = cz + j * size;
+      const d = Math.hypot(x0 + size / 2 - cam.pos.x, z0 + size / 2 - cam.pos.z);
+      if (d > 4800) continue;
+      tiles.push({ x0: x0, z0: z0, d: d });
+    }
+  }
+  tiles.sort((a, b) => b.d - a.d);
+
+  for (const t of tiles) {
+    const shade = ((t.x0 / size + t.z0 / size) | 0) % 2 === 0 ? 0.9 : 1.05;
+    const rgb = shadeRgb(hexRgb('#0c1a2a'), shade);
+    queueFace([
+      v(t.x0, 0, t.z0),
+      v(t.x0 + size, 0, t.z0),
+      v(t.x0 + size, 0, t.z0 + size),
+      v(t.x0, 0, t.z0 + size)
+    ], rgb, 1);
+  }
+}
+
+function drawWorldStatic() {
+  for (const f of world.faces) queueFace(f.pts, f.rgb, 1);
+  for (const m of world.mountains) queueFace(m.pts, m.rgb, 1);
+
+  const cam = state.cam.pos;
+
+  for (const l of world.lights) {
+    const d = Math.hypot(l.x - cam.x, l.z - cam.z);
+    if (d > 3200) continue;
+    const on = Math.sin(state.time * 2 + l.phase) > -0.3;
+    queueBillboard(v(l.x, l.y, l.z), 1.5, on ? '#ff5566' : '#4a1a22', 0.75, true);
+  }
+
+  for (const l of world.streetLights) {
+    const d = Math.hypot(l.x - cam.x, l.z - cam.z);
+    if (d > 2300) continue;
+    queueBillboard(v(l.x, 4, l.z), 1.6, '#ffcf80', 0.4, true);
+  }
+}
+
+const MODEL_CACHE = {};
+function getModel(spec) {
+  if (!MODEL_CACHE[spec.id]) MODEL_CACHE[spec.id] = buildPlaneModel(spec);
+  return MODEL_CACHE[spec.id];
+}
+
+function drawPlane(p) {
+  const b = p.body;
+  const model = getModel(p.spec);
+  const alpha = p.alive ? 1 : 0;
+
+  for (const f of model) {
+    const wp = [];
+    for (const lp of f.pts) {
+      wp.push(vadd(b.pos, vadd(vmul(b.right, lp[0]), vadd(vmul(b.up, lp[1]), vmul(b.fwd, lp[2])))));
+    }
+    queueFace(wp, f.rgb, alpha);
+  }
+
+  // огни команды
+  const col = p.team === 0 ? '#5ac8ff' : '#ff5566';
+  queueBillboard(vadd(b.pos, vmul(b.right, 2.8)), 0.9, col, 0.5, true);
+  queueBillboard(vadd(b.pos, vmul(b.right, -2.8)), 0.9, col, 0.5, true);
+  queueBillboard(vadd(b.pos, vmul(b.fwd, -8.5)), 0.85, '#ffb347', 0.35, true);
+}
+
+function drawDebris() {
+  for (const d of state.debris) {
+    const s = d.size;
+    const pts = [];
+    for (let i = 0; i < 8; i++) {
+      pts.push(v(
+        (i & 1 ? s : -s),
+        (i & 2 ? s : -s),
+        (i & 4 ? s : -s)
+      ));
+    }
+
+    let rr = d.rot.x, ry = d.rot.y, rz = d.rot.z;
+    for (const p of pts) {
+      let q = rotAxis(p, v(1, 0, 0), rr);
+      q = rotAxis(q, v(0, 1, 0), ry);
+      q = rotAxis(q, v(0, 0, 1), rz);
+      p.x = q.x + d.pos.x;
+      p.y = q.y + d.pos.y;
+      p.z = q.z + d.pos.z;
+    }
+
+    const faces = [
+      [0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1],
+      [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]
+    ];
+    const shades = [0.7, 0.95, 0.8, 0.65, 0.85, 0.75];
+    for (let fi = 0; fi < 6; fi++) {
+      const idx = faces[fi];
+      const wp = [pts[idx[0]], pts[idx[1]], pts[idx[2]], pts[idx[3]]];
+      queueFace(wp, shadeRgb(d.rgb, shades[fi]), 1);
+    }
+  }
+}
+
+function drawMissilesAndFlares() {
+  for (const m of state.missiles) {
+    queueBillboard(m.pos, 3.5, '#ffe9a8', 0.95, true);
+    queueBillboard(vadd(m.pos, vmul(vnorm(m.vel), -4)), 6, '#ffb347', 0.5, true);
+  }
+  for (const f of state.flares) {
+    queueBillboard(f.pos, 6, '#ffd27a', 0.95, true);
+  }
+}
+
+function drawClouds() {
+  for (const c of world.clouds) {
+    queueBillboard(v(c.x, c.y, c.z), c.size, '#9fb8d0', c.a, false);
+  }
+}
+
+function drawParticles() {
+  for (const p of state.particles) {
+    queueBillboard(p.pos, p.size, p.color, clamp(p.life / p.max, 0, 1), !!p.glow);
+  }
+}
+
+function flushDrawList() {
+  drawList.sort((a, b) => b.depth - a.depth);
+
+  for (const d of drawList) {
+    if (d.bill) {
+      if (d.size < 0.6) continue;
+      ctx.globalAlpha = d.alpha;
+      ctx.globalCompositeOperation = d.glow ? 'lighter' : 'source-over';
+      ctx.drawImage(glow(d.color), d.x - d.size / 2, d.y - d.size / 2, d.size, d.size);
+    } else {
+      drawFill(d.pts, d.r, d.g, d.b, d.alpha);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function renderWorld() {
+  drawList.length = 0;
+  drawSky();
+  drawGround();
+  drawWorldStatic();
+  drawClouds();
+
+  for (const p of state.planes) {
+    if (p.alive) drawPlane(p);
+  }
+
+  drawDebris();
+  drawMissilesAndFlares();
+  drawParticles();
+
+  flushDrawList();
+}
+
+// ---------- HUD ----------
+function panel(x, y, w, h) {
+  ctx.fillStyle = 'rgba(4, 12, 22, 0.72)';
+  ctx.strokeStyle = 'rgba(90, 200, 255, 0.28)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawHUD() {
+  const p = state.player;
+  if (!p) return;
+
+  // прицел по носу самолёта
+  const aim = vadd(p.body.pos, vmul(p.body.fwd, 1600));
+  let ax = W / 2, ay = H / 2;
+  const ac = toCam(aim);
+  if (ac.z > 0) {
+    const s = projectCam(ac);
+    ax = clamp(s.x, 30, W - 30);
+    ay = clamp(s.y, 30, H - 30);
+  }
+
+  ctx.strokeStyle = 'rgba(160, 230, 255, 0.85)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(ax, ay, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(ax - 18, ay); ctx.lineTo(ax - 12, ay);
+  ctx.moveTo(ax + 12, ay); ctx.lineTo(ax + 18, ay);
+  ctx.moveTo(ax, ay - 18); ctx.lineTo(ax, ay - 12);
+  ctx.moveTo(ax, ay + 12); ctx.lineTo(ax, ay + 18);
+  ctx.stroke();
+
+  // рамка цели
+  if (state.lock && state.lock.alive) {
+    const lc = toCam(state.lock.body.pos);
+    if (lc.z > 0) {
+      const ls = projectCam(lc);
+      const dist = vlen(vsub(state.lock.body.pos, p.body.pos));
+      const sz = clamp(7000 / Math.max(200, dist), 12, 46);
+      ctx.strokeStyle = 'rgba(255, 90, 100, 0.95)';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(ls.x - sz, ls.y - sz, sz * 2, sz * 2);
+      ctx.fillStyle = 'rgba(255, 140, 150, 0.95)';
+      ctx.font = '11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(Math.round(dist) + ' м', ls.x, ls.y - sz - 6);
+    }
+  }
+
+  // верхняя панель
+  const speed = Math.round(p.body.speed * 3.6);
+  const alt = Math.round(p.body.pos.y);
+  const pw = Math.min(640, W - 40);
+  const px = W / 2 - pw / 2;
+  panel(px, 10, pw, 54);
+
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 17px Consolas, monospace';
+  ctx.fillStyle = '#d8f0ff';
+  ctx.fillText(String(speed), W / 2 - pw * 0.3, 36);
+  ctx.fillText(String(alt), W / 2 - pw * 0.1, 36);
+  ctx.fillText(String(p.missiles), W / 2 + pw * 0.1, 36);
+  ctx.fillText(String(p.flares), W / 2 + pw * 0.3, 36);
+
+  ctx.font = '9px Consolas, monospace';
+  ctx.fillStyle = '#6f90aa';
+  ctx.fillText('КМ/Ч', W / 2 - pw * 0.3, 52);
+  ctx.fillText('ВЫСОТА', W / 2 - pw * 0.1, 52);
+  ctx.fillText('РАКЕТЫ', W / 2 + pw * 0.1, 52);
+  ctx.fillText('ЛОВУШКИ 25◈', W / 2 + pw * 0.3, 52);
+
+  // счёт
+  ctx.font = 'bold 14px Consolas, monospace';
+  ctx.fillStyle = '#5ac8ff';
+  ctx.textAlign = 'left';
+  ctx.fillText('СИНИЕ ' + state.teamScore[0], 20, 28);
+  ctx.fillStyle = '#ff7a86';
+  ctx.textAlign = 'right';
+  ctx.fillText(state.teamScore[1] + ' КРАСНЫЕ', W - 20, 28);
+
+  // кошелёк
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 13px Consolas, monospace';
+  ctx.fillStyle = '#ffcf80';
+  ctx.fillText('◈ ' + save.credits, 20, 50);
+
+  // здоровье
+  const hbw = 190;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(20, H - 32, hbw, 10);
+  ctx.fillStyle = p.hp > 55 ? '#45e08a' : (p.hp > 25 ? '#ffc857' : '#ff4757');
+  ctx.fillRect(20, H - 32, hbw * clamp(p.hp / p.maxHp, 0, 1), 10);
+  ctx.strokeStyle = 'rgba(160, 220, 255, 0.35)';
+  ctx.strokeRect(20, H - 32, hbw, 10);
+  ctx.fillStyle = '#9fb8cc';
+  ctx.font = '10px Consolas, monospace';
+  ctx.fillText('КОРПУС ' + Math.max(0, Math.ceil(p.hp)) + '%', 20, H - 38);
+
+  // тяга
+  const tbw = 120;
+  const tbx = W - 20 - tbw;
+  const tby = H - 32;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(tbx, tby, tbw, 10);
+  ctx.fillStyle = '#5ac8ff';
+  ctx.fillRect(tbx, tby, tbw * p.throttle, 10);
+  ctx.strokeStyle = 'rgba(160, 220, 255, 0.35)';
+  ctx.strokeRect(tbx, tby, tbw, 10);
+  ctx.fillStyle = '#9fb8cc';
+  ctx.font = '10px Consolas, monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText('ТЯГА', tbx + tbw, H - 38);
+  ctx.textAlign = 'left';
+
+  // радар
+  const rcx = 92, rcy = H - 110, rr = 62;
+  ctx.fillStyle = 'rgba(3, 10, 18, 0.66)';
+  ctx.beginPath();
+  ctx.arc(rcx, rcy, rr, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90, 200, 255, 0.3)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(rcx, rcy, rr, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(rcx, rcy, rr * 0.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(rcx - rr, rcy); ctx.lineTo(rcx + rr, rcy);
+  ctx.moveTo(rcx, rcy - rr); ctx.lineTo(rcx, rcy + rr);
+  ctx.stroke();
+
+  for (const e of state.planes) {
+    if (!e.alive) continue;
+    const rel = vsub(e.body.pos, p.body.pos);
+    if (vlen(rel) > 4000) continue;
+    const rx = vdot(rel, p.body.right) / 4000 * rr;
+    const rz = vdot(rel, p.body.fwd) / 4000 * rr;
+    ctx.fillStyle = e.team === 0 ? '#5ac8ff' : '#ff6a76';
+    ctx.beginPath();
+    ctx.arc(rcx + rx, rcy - rz, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(rcx, rcy - 5);
+  ctx.lineTo(rcx - 4, rcy + 4);
+  ctx.lineTo(rcx + 4, rcy + 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // предупреждение о ракете
+  if (state.warning > 0 && p.alive) {
+    const d = state.warningDir;
+    const lx = vdot(d, p.body.right);
+    const lz = vdot(d, p.body.fwd);
+    const ang = Math.atan2(lx, lz);
+    const blink = Math.floor(state.time * 6) % 2 === 0;
+
+    ctx.save();
+    ctx.translate(W / 2, H * 0.24);
+    ctx.rotate(ang);
+    ctx.fillStyle = blink ? '#ff4757' : '#ff9aa4';
+    ctx.beginPath();
+    ctx.moveTo(0, -26);
+    ctx.lineTo(-9, -8);
+    ctx.lineTo(9, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px Consolas, monospace';
+    ctx.fillStyle = blink ? '#ff4757' : '#ff9aa4';
+    ctx.fillText('ПУСК РАКЕТЫ', W / 2, H * 0.24 + 32);
+  }
+
+  // килл-фид
+  ctx.textAlign = 'right';
+  ctx.font = '11px Consolas, monospace';
+  for (let i = 0; i < state.killfeed.length; i++) {
+    const kf = state.killfeed[i];
+    ctx.globalAlpha = clamp(kf.t, 0, 1);
+    ctx.fillStyle = '#a8c4d8';
+    ctx.fillText(kf.k + '  ✕  ' + kf.v, W - 20, 74 + i * 17);
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'left';
+
+  // сообщение
+  if (state.msgT > 0) {
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = clamp(state.msgT, 0, 1);
+    ctx.font = 'bold 20px Consolas, monospace';
+    ctx.fillStyle = '#ffcf80';
+    ctx.fillText(state.msg, W / 2, H * 0.42);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+  }
+
+  // респавн
+  if (!p.alive) {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 22px Consolas, monospace';
+    ctx.fillStyle = '#ff7a86';
+    ctx.fillText('БОРТ СБИТ', W / 2, H * 0.5);
+    ctx.font = '14px Consolas, monospace';
+    ctx.fillStyle = '#d8e8f5';
+    ctx.fillText('Возрождение через ' + Math.max(0, p.respawnT).toFixed(1) + ' с', W / 2, H * 0.5 + 26);
+    ctx.textAlign = 'left';
+  }
+}
+
+function drawVignette() {
+  const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.72);
+  vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vg.addColorStop(1, 'rgba(0, 0, 0, 0.55)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ---------- Обновление ----------
+function update(dt) {
+  if (!state.running || state.paused || state.over) return;
+  state.time += dt;
+
+  state.stick.x *= Math.max(0, 1 - dt * 0.55);
+  state.stick.y *= Math.max(0, 1 - dt * 0.55);
+
+  for (const p of state.planes) updateFlight(p, dt);
+
+  updateCamera(dt);
+  updateBots(dt);
+  updateMissiles(dt);
+  updateLock();
+  respawnPlanes(dt);
+  updateDebris(dt);
+  updateParticles(dt);
+
+  const p = state.player;
+  if (p && p.alive) {
+    if (state.mouseFireMissile) fireMissile(p);
+    if (state.mouseFireGun) fireGun(p);
+  }
+
+  for (let i = state.killfeed.length - 1; i >= 0; i--) {
+    state.killfeed[i].t -= dt;
+    if (state.killfeed[i].t <= 0) state.killfeed.splice(i, 1);
+  }
+
+  state.msgT = Math.max(0, state.msgT - dt);
+  state.shake *= Math.pow(0.02, dt);
+
+  if (state.time > 300) endBattle();
+}
+
+let menuAngle = 0;
+function updateMenuCamera(dt) {
+  menuAngle += dt * 0.055;
+  const rad = 1700;
+  state.cam.pos = v(
+    Math.cos(menuAngle) * rad,
+    780 + Math.sin(menuAngle * 0.7) * 90,
+    Math.sin(menuAngle) * rad
+  );
+  state.cam.fwd = vnorm(vsub(v(0, 260, 0), state.cam.pos));
+  state.cam.up = v(0, 1, 0);
+  orthonormalize(state.cam);
+}
+
+function renderFrame() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#02040a';
+  ctx.fillRect(0, 0, W, H);
+
+  const sx = (Math.random() - 0.5) * state.shake;
+  const sy = (Math.random() - 0.5) * state.shake;
+
+  ctx.save();
+  ctx.translate(sx, sy);
+  renderWorld();
+  ctx.restore();
+
+  drawVignette();
+  if (state.running) drawHUD();
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+
+  if (state.running) update(dt);
+  else updateMenuCamera(dt);
+
+  renderFrame();
+  requestAnimationFrame(loop);
+}
+
+// ---------- Меню ----------
+function toMenu() {
+  state.running = false;
+  state.paused = false;
+  state.over = false;
+  state.planes = [];
+  state.missiles = [];
+  state.flares = [];
+  state.debris = [];
+  state.particles = [];
+  state.mouseFireGun = false;
+  state.mouseFireMissile = false;
+
+  document.getElementById('menu').classList.add('show');
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('pause').classList.remove('show');
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+
+  updateCreditsUI();
+  renderShop();
+}
+
+document.getElementById('playBtn').addEventListener('click', startBattle);
+
+document.getElementById('resumeBtn').addEventListener('click', () => {
+  state.paused = false;
+  document.getElementById('pause').classList.remove('show');
+  lockPointer();
+});
+
+document.getElementById('pauseMenu').addEventListener('click', toMenu);
+document.getElementById('resultMenu').addEventListener('click', toMenu);
+document.getElementById('resultAgain').addEventListener('click', startBattle);
+
+updateCreditsUI();
+renderShop();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
