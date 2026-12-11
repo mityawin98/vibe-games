@@ -341,6 +341,8 @@ function buildCar(kind) {
   return out;
 }
 
+const PLAYER_MODEL = buildCar('player');
+
 const ENEMY_MODELS = {
   police: buildCar('police'),
   suv: buildCar('suv'),
@@ -691,6 +693,12 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
   if (!G.running || G.paused || G.over) return;
   if (e.button !== 0) return;
+
+  if (G.blast) {
+    if (G.blast.phase === 'door') { kickDoor(); return; }
+    if (G.blast.phase === 'out') { finishAftermath(); return; }
+  }
+
   mouseDown = true;
   try { if (canvas.requestPointerLock) canvas.requestPointerLock(); } catch (err) {}
 });
@@ -742,6 +750,15 @@ function updateCamera() {
 
   const fwd = v(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
 
+  // после удара персонаж выбирается наружу — камера снаружи машины
+  if (G.blast && (G.blast.phase === 'out' || (G.blast.phase === 'door' && G.blast.doorKicked))) {
+    G.camera.pos = v(car.x + 2.3, 1.62, car.z + 2.0);
+    G.camera.fwd = fwd;
+    G.camera.right = vnorm(vcross(v(0, 1, 0), fwd));
+    G.camera.up = vcross(fwd, G.camera.right);
+    return;
+  }
+
   G.camera.pos = v(car.x + seat, 1.42 + rumble, car.z + 0.25);
   G.camera.fwd = fwd;
   G.camera.right = vnorm(vcross(v(0, 1, 0), fwd));
@@ -749,7 +766,7 @@ function updateCamera() {
 
   // ядерный отброс: камеру выкидывает вбок и вверх, горизонт заваливается
   const b = G.blast;
-  if (b) {
+  if (b && (b.phase === 'blast' || b.phase === 'cough')) {
     G.camera.pos = v(
       G.camera.pos.x + b.throwX * 0.08,
       G.camera.pos.y + b.throwY * 0.07,
@@ -1275,7 +1292,7 @@ function updatePhases(dt) {
   }
 }
 
-// ---------- Ядерный удар: отброс, сиреневый туман, кашель ----------
+// ---------- Ядерный удар: падение, «пронесло», красная точка, звон, гриб ----------
 function spawnBlastDot() {
   const b = G.blast;
   if (!b) return;
@@ -1291,62 +1308,295 @@ function spawnBlastDot() {
   });
 }
 
+function sfxThud() {
+  sfx(72, 0.7, 'sine', 0.4, 34);
+  sfx(190, 0.22, 'square', 0.1, 90);
+
+  const ac = audio();
+  if (!ac) return;
+
+  const t = ac.currentTime;
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(900, t);
+  o.frequency.exponentialRampToValueAtTime(300, t + 0.35);
+  g.gain.setValueAtTime(0.1, t);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + 0.42);
+  o.connect(g);
+  g.connect(ac.destination);
+  o.start(t);
+  o.stop(t + 0.45);
+}
+
+function sfxClick() {
+  sfx(1900, 0.03, 'square', 0.1);
+  setTimeout(() => sfx(1250, 0.04, 'square', 0.08), 90);
+}
+
+function sfxTick(fast) {
+  sfx(fast ? 1900 : 1500, 0.035, 'square', fast ? 0.09 : 0.06);
+}
+
+function sfxRing() {
+  const ac = audio();
+  if (!ac) return;
+
+  const t = ac.currentTime;
+
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(6200, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.24, t + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.03, t + 1.7);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
+  o.connect(g);
+  g.connect(ac.destination);
+  o.start(t);
+  o.stop(t + 3.5);
+
+  const o2 = ac.createOscillator();
+  const g2 = ac.createGain();
+  o2.type = 'sine';
+  o2.frequency.setValueAtTime(9300, t + 0.12);
+  g2.gain.setValueAtTime(0.0001, t + 0.12);
+  g2.gain.exponentialRampToValueAtTime(0.08, t + 0.16);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+  o2.connect(g2);
+  g2.connect(ac.destination);
+  o2.start(t + 0.12);
+  o2.stop(t + 2.7);
+}
+
+function sfxDoor() {
+  sfx(95, 0.4, 'sawtooth', 0.28, 40);
+  sfx(720, 0.12, 'square', 0.1, 220);
+}
+
 function startBlast() {
   G.dying = true;
   mouseDown = false;
   stopNukeSound();
 
+  const from = G.nukePos ? v(G.nukePos.x, G.nukePos.y, G.nukePos.z) : v(G.car.x, 240, G.car.z + 40);
+  const to = v(G.car.x + rnd(-3.5, 3.5), 0.45, G.car.z + 15);
+
   G.blast = {
+    phase: 'fall',
     t: 0,
-    dur: 7.5,
+    from: from,
+    to: to,
+    dots: [],
+    coughs: [0.8, 1.9, 2.8, 4.0, 5.2, 6.3],
+    nextCough: 0,
+    coughText: 0,
     throwX: 0,
     throwY: 0,
-    throwVX: rnd(-14, 14) || 8,
-    throwVY: rnd(6, 11),
+    throwVX: 0,
+    throwVY: 0,
     roll: 0,
-    rollV: rnd(-1.6, 1.6) || 1.1,
-    tumble: rnd(-0.5, 0.5),
-    dots: [],
-    coughText: 0,
-    coughs: [1.0, 2.1, 3.0, 4.2, 5.4, 6.4],
-    nextCough: 0
+    rollV: 0,
+    tumble: 0,
+    line: '',
+    lineT: 0,
+    redDot: 0,
+    tickT: 0,
+    mushroom: 0,
+    doorKicked: false,
+    outT: 0
   };
 
-  for (let i = 0; i < 30; i++) spawnBlastDot();
-
-  explodeAt(v(G.car.x, 26, G.car.z + 60), 6);
-  G.flash = 1.6;
-  G.shake = 70;
-  G.concuss = 1;
-  sfxBoom();
-  sfxConcuss();
+  G.nukePos = v(from.x, from.y, from.z);
+  G.car.speed = Math.max(4, G.car.speed * 0.3);
 }
 
-function updateBlast(dt) {
+function updateSequence(dt) {
   const b = G.blast;
   if (!b) return;
 
   b.t += dt;
 
-  // машину отбрасывает и крутит
-  G.car.speed = Math.max(0, G.car.speed - 26 * dt);
-  G.car.z += G.car.speed * dt;
-  G.car.x = clamp(G.car.x + rnd(-3, 3) * dt, -9, 9);
-
-  b.throwVY -= 17 * dt;
-  b.throwX += b.throwVX * dt;
-  b.throwY += b.throwVY * dt;
-  b.throwVX *= (1 - dt * 1.4);
-  b.tumble *= (1 - dt * 0.8);
-  b.roll = clamp(b.roll + b.rollV * dt, -0.75, 0.75);
-  b.rollV *= (1 - dt * 0.6);
+  if (G.mode === 'coop' && G.role === 'driver') netTick(dt);
 
   updateCamera();
   updateParticles(dt);
   updateDebris(dt);
   updateTracers(dt);
 
-  // белые точки перед глазами
+  G.flash = Math.max(0, G.flash - dt * 1.4);
+  G.damageFlash = Math.max(0, G.damageFlash - dt * 1.2);
+  G.shake *= Math.pow(0.05, dt);
+  b.lineT = Math.max(0, b.lineT - dt);
+  b.coughText = Math.max(0, b.coughText - dt);
+
+  if (b.phase === 'fall') {
+    const k = clamp(b.t / 1.3, 0, 1);
+
+    G.nukePos = v(
+      lerp(b.from.x, b.to.x, k),
+      lerp(Math.max(b.from.y, 30), b.to.y, k * k),
+      lerp(b.from.z, b.to.z, k)
+    );
+
+    if (k >= 1) {
+      b.phase = 'hush';
+      b.t = 0;
+      G.nukePos = v(b.to.x, b.to.y, b.to.z);
+
+      sfxThud();
+      G.shake = 16;
+      G.car.speed = 0;
+
+      for (let i = 0; i < 14; i++) {
+        G.particles.push({
+          pos: v(b.to.x + rnd(-1, 1), 0.4, b.to.z + rnd(-1, 1)),
+          vel: v(rnd(-6, 6), rnd(1, 5), rnd(-6, 6)),
+          life: rnd(0.6, 1.4), max: 1.4, size: rnd(1, 2.6), color: '#6a5a4a', glow: false, grow: 1.2
+        });
+      }
+    }
+    return;
+  }
+
+  if (b.phase === 'hush') {
+    if (b.t > 0.6 && b.line === '') {
+      b.line = 'Фух… как будто пронесло.';
+      b.lineT = 3.4;
+    }
+
+    if (b.t > 3.2) {
+      b.phase = 'dot';
+      b.t = 0;
+      b.tickT = 0;
+      sfxClick();
+      b.line = '';
+    }
+    return;
+  }
+
+  if (b.phase === 'dot') {
+    const fast = b.t > 5;
+
+    b.redDot = Math.sin(b.t * (fast ? 22 : 8)) > 0 ? 1 : 0.2;
+
+    b.tickT -= dt;
+    if (b.tickT <= 0) {
+      b.tickT = fast ? 0.24 : 0.75;
+      sfxTick(fast);
+    }
+
+    G.shake = Math.max(G.shake, 1.5 + (fast ? b.t - 5 : 0) * 2.2);
+
+    if (b.t > 8) {
+      b.phase = 'ring';
+      b.t = 0;
+      sfxRing();
+      sfxBoom();
+      G.flash = 1;
+      G.shake = 46;
+      G.concuss = 1;
+    }
+    return;
+  }
+
+  if (b.phase === 'ring') {
+    G.shake = Math.max(G.shake, 34);
+    G.flash = Math.max(G.flash, 0.25);
+
+    if (b.t > 1.3) {
+      b.phase = 'blast';
+      b.t = 0;
+      b.mushroom = 0.01;
+      b.throwVX = rnd(-18, 18) || 12;
+      b.throwVY = rnd(8, 14);
+      b.rollV = rnd(-1.8, 1.8) || 1.2;
+      explodeAt(v(b.to.x, 2, b.to.z), 3);
+      for (let i = 0; i < 26; i++) spawnBlastDot();
+    }
+    return;
+  }
+
+  if (b.phase === 'blast') {
+    b.mushroom = clamp(b.mushroom + dt * 0.85, 0, 1);
+
+    b.throwVY -= 17 * dt;
+    b.throwX += b.throwVX * dt;
+    b.throwY += b.throwVY * dt;
+    b.throwVX *= (1 - dt * 1.4);
+    b.roll = clamp(b.roll + b.rollV * dt, -0.75, 0.75);
+    b.rollV *= (1 - dt * 0.6);
+
+    G.shake = Math.max(G.shake, 24 + b.mushroom * 10);
+
+    if (b.t > 1.6) {
+      b.phase = 'cough';
+      b.t = 0;
+      b.nextCough = 0;
+    }
+    return;
+  }
+
+  if (b.phase === 'cough') {
+    b.mushroom = 1;
+
+    for (let i = b.dots.length - 1; i >= 0; i--) {
+      const d = b.dots[i];
+      d.life -= dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.phase += dt * 7;
+      if (d.life <= 0) b.dots.splice(i, 1);
+    }
+    if (b.dots.length < 46 && Math.random() < dt * 24) spawnBlastDot();
+
+    if (b.nextCough < b.coughs.length && b.t >= b.coughs[b.nextCough]) {
+      b.nextCough++;
+      b.coughText = 0.9;
+      sfxCough();
+      G.shake = Math.max(G.shake, 9);
+      G.concuss = Math.min(1, G.concuss + 0.15);
+    }
+
+    G.shake = Math.max(G.shake, 7);
+    G.concuss = Math.max(G.concuss, 0.55);
+
+    if (b.t > 7.5) {
+      b.phase = 'door';
+      b.t = 0;
+      b.concuss = 0.35;
+    }
+    return;
+  }
+
+  if (b.phase === 'door') {
+    G.concuss = Math.max(0, G.concuss - dt * 0.3);
+    if (b.doorKicked) {
+      b.phase = 'out';
+      b.t = 0;
+      b.outT = 0;
+    }
+    return;
+  }
+
+  if (b.phase === 'out') {
+    b.outT += dt;
+    G.concuss = Math.max(0, G.concuss - dt * 0.5);
+
+    if (b.outT > 14) finishAftermath();
+  }
+}
+
+// Пассажир в онлайне: смотрит ту же сцену, но без своей логики
+function updateGuestBlast(dt) {
+  const b = G.blast;
+  if (!b) return;
+
+  updateCamera();
+  updateParticles(dt);
+  updateTracers(dt);
+
   for (let i = b.dots.length - 1; i >= 0; i--) {
     const d = b.dots[i];
     d.life -= dt;
@@ -1355,30 +1605,43 @@ function updateBlast(dt) {
     d.phase += dt * 7;
     if (d.life <= 0) b.dots.splice(i, 1);
   }
-  if (b.dots.length < 46 && Math.random() < dt * 26) spawnBlastDot();
+  if (b.dots.length < 40 && Math.random() < dt * 20) spawnBlastDot();
 
-  // кашель
-  b.coughText = Math.max(0, b.coughText - dt);
-  if (b.nextCough < b.coughs.length && b.t >= b.coughs[b.nextCough]) {
-    b.nextCough++;
-    b.coughText = 0.9;
-    sfxCough();
-    // каждый кашель чуть встряхивает камеру
-    G.shake = Math.max(G.shake, 9);
-    G.concuss = Math.min(1, G.concuss + 0.15);
-  }
-
-  G.shake = Math.max(G.shake, 8 + (1 - b.t / b.dur) * 10);
-  G.concuss = Math.max(G.concuss, 0.5);
+  G.shake *= Math.pow(0.06, dt);
   G.flash = Math.max(0, G.flash - dt * 1.4);
   G.damageFlash = Math.max(0, G.damageFlash - dt * 1.2);
+}
 
-  if (b.t >= b.dur) {
-    G.dying = false;
-    loseGame('ЯДЕРНЫЙ УДАР', 'Машину отбросило ударной волной, в глазах сиреневый туман и белые точки, вы кашляете пылью.');
+function kickDoor() {
+  const b = G.blast;
+  if (!b || b.phase !== 'door') return;
+
+  b.doorKicked = true;
+  sfxDoor();
+  G.shake = 12;
+  G.flash = 0.15;
+
+  for (let i = 0; i < 10; i++) {
+    G.debris.push({
+      pos: v(G.car.x + 1.4, 1 + rnd(0, 0.6), G.car.z + 0.6),
+      vel: v(rnd(2, 8), rnd(1, 6), rnd(-3, 3)),
+      rot: v(rnd(0, 6), rnd(0, 6), rnd(0, 6)),
+      rv: v(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8)),
+      size: rnd(0.2, 0.6),
+      color: '#7a2a1a',
+      life: 2
+    });
   }
 }
 
+function finishAftermath() {
+  if (!G.blast) return;
+  if (G.over) return;
+  if (G.blast.phase !== 'out' && G.blast.phase !== 'door') return;
+
+  G.dying = false;
+  loseGame('ЯДЕРНЫЙ УДАР', 'Машину отбросило ударной волной, в глазах сиреневый туман и белые точки, вы кашляете пылью и выбираетесь наружу.');
+}
 // ---------- Финал ----------
 function winGame() {
   if (G.over) return;
@@ -1433,7 +1696,11 @@ function update(dt) {
 
   // ядерный удар: машину отбрасывает, камера заваливается, персонаж кашляет
   if (G.dying) {
-    updateBlast(dt);
+    if (G.mode === 'coop' && G.role === 'gunner') {
+      updateGuestBlast(dt);
+      return;
+    }
+    updateSequence(dt);
     return;
   }
 
@@ -1522,7 +1789,8 @@ function netTick(dt) {
       alive: e.alive, disabled: e.disabled, officer: e.officer.alive
     })),
     grenades: G.grenades.map((g) => ({ x: g.pos.x, y: g.pos.y, z: g.pos.z })),
-    rockets: G.rockets.map((r) => ({ x: r.pos.x, y: r.pos.y, z: r.pos.z }))
+    rockets: G.rockets.map((r) => ({ x: r.pos.x, y: r.pos.y, z: r.pos.z })),
+    blast: G.blast ? { p: G.blast.phase, t: G.blast.t, m: G.blast.mushroom || 0 } : null
   });
 }
 
@@ -1571,6 +1839,37 @@ function applyState(st) {
 
   G.grenades = st.grenades.map((g) => ({ pos: v(g.x, g.y, g.z), vel: v(0, -1, 0), fuse: 1, spin: 0 }));
   G.rockets = st.rockets.map((r) => ({ pos: v(r.x, r.y, r.z), vel: v(0, 0, 0), life: 1, smoke: 0 }));
+
+  // сцена удара у друга: показываем ту же фазу, без собственной логики
+  if (st.blast) {
+    if (!G.blast) {
+      G.blast = {
+        phase: st.blast.p,
+        t: st.blast.t,
+        dots: [],
+        coughText: 0,
+        coughs: [],
+        nextCough: 0,
+        line: '',
+        lineT: 0,
+        redDot: 0,
+        mushroom: st.blast.m || 0,
+        throwX: 0, throwY: 0, throwVX: 0, throwVY: 0,
+        roll: 0, rollV: 0,
+        doorKicked: false,
+        outT: 0
+      };
+      G.dying = true;
+      for (let i = 0; i < 20; i++) spawnBlastDot();
+    } else {
+      if (G.blast.phase !== st.blast.p) {
+        G.blast.phase = st.blast.p;
+        G.blast.t = 0;
+      }
+      G.blast.t = st.blast.t;
+      G.blast.mushroom = st.blast.m || 0;
+    }
+  }
 }
 
 function onNetData(data) {
@@ -1927,6 +2226,11 @@ function drawWorld(g) {
 }
 
 function drawActors() {
+  // снаружи видно свою машину
+  if (G.blast && (G.blast.phase === 'out' || (G.blast.phase === 'door' && G.blast.doorKicked))) {
+    drawModel(PLAYER_MODEL, G.car.x, 0, G.car.z, 0.25);
+  }
+
   for (const e of G.enemies) {
     if (!e.alive) continue;
 
@@ -2075,6 +2379,13 @@ function drawParticlesAndTracers(g) {
 
 function drawNuke(g) {
   if (!G.nukePos) return;
+
+  const b = G.blast;
+  if (b && b.phase !== 'fall') {
+    drawLandedBomb(g);
+    return;
+  }
+
   const sp = project(G.nukePos);
   if (!sp) return;
 
@@ -2105,6 +2416,150 @@ function drawNuke(g) {
   g.arc(sp.x, sp.y, r * 4, 0, 6.2832);
   g.fill();
 
+  g.restore();
+}
+
+// Бомба легла на дорогу: корпус и красная точка
+function drawLandedBomb(g) {
+  const p = G.nukePos;
+  if (!p) return;
+
+  const sp = project(p);
+  if (!sp) return;
+
+  const s = clamp(190 / sp.z, 2, 70);
+  const bob = G.blast && G.blast.phase === 'dot' ? G.blast.redDot : 0.35;
+
+  g.save();
+
+  g.fillStyle = '#33322f';
+  g.fillRect(sp.x - s * 0.32, sp.y - s * 1.7, s * 0.64, s * 1.7);
+  g.fillStyle = '#413f3b';
+  g.beginPath();
+  g.ellipse(sp.x, sp.y - s * 1.7, s * 0.32, s * 0.22, 0, Math.PI, 0);
+  g.fill();
+
+  g.fillStyle = '#26251f';
+  g.fillRect(sp.x - s * 0.62, sp.y - s * 0.5, s * 1.24, s * 0.14);
+  g.fillRect(sp.x - s * 0.5, sp.y - s * 0.16, s, s * 0.12);
+
+  g.globalCompositeOperation = 'lighter';
+  const cy = sp.y - s * 0.9;
+  const rr = s * (0.18 + bob * 0.16);
+  const grd = g.createRadialGradient(sp.x, cy, 0, sp.x, cy, rr * 5);
+  grd.addColorStop(0, 'rgba(255, 80, 50, ' + (0.35 + bob * 0.65) + ')');
+  grd.addColorStop(0.35, 'rgba(255, 30, 20, ' + (0.2 + bob * 0.4) + ')');
+  grd.addColorStop(1, 'rgba(255, 0, 0, 0)');
+  g.fillStyle = grd;
+  g.beginPath();
+  g.arc(sp.x, cy, rr * 5, 0, 6.2832);
+  g.fill();
+
+  g.fillStyle = 'rgba(255, 220, 200, ' + (0.5 + bob * 0.5) + ')';
+  g.beginPath();
+  g.arc(sp.x, cy, Math.max(1, rr), 0, 6.2832);
+  g.fill();
+
+  g.restore();
+}
+
+// Гриб: билборд из процедурного спрайта
+let MUSHROOM_SPRITE = null;
+
+function buildMushroomSprite() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 448;
+  const g = c.getContext('2d');
+
+  const stem = g.createLinearGradient(0, 60, 0, 448);
+  stem.addColorStop(0, 'rgba(255, 190, 110, 0.95)');
+  stem.addColorStop(0.35, 'rgba(240, 130, 50, 0.9)');
+  stem.addColorStop(0.75, 'rgba(150, 80, 40, 0.75)');
+  stem.addColorStop(1, 'rgba(80, 60, 50, 0.25)');
+
+  g.fillStyle = stem;
+  g.beginPath();
+  g.moveTo(196, 448);
+  g.lineTo(232, 120);
+  g.lineTo(280, 120);
+  g.lineTo(316, 448);
+  g.closePath();
+  g.fill();
+
+  for (let i = 0; i < 26; i++) {
+    const t = i / 26;
+    const y = 120 + t * 320;
+    const w = 60 + t * 90;
+    const x = 256 + Math.sin(i * 1.7) * (20 + t * 40);
+    const rr = 30 + Math.sin(i) * 14;
+    const bl = g.createRadialGradient(x, y, 0, x, y, rr * 2);
+    bl.addColorStop(0, 'rgba(255, ' + (140 + (i % 3) * 30) + ', 60, 0.35)');
+    bl.addColorStop(1, 'rgba(255, 90, 30, 0)');
+    g.fillStyle = bl;
+    g.beginPath();
+    g.arc(x, y, rr * 2, 0, 6.2832);
+    g.fill();
+  }
+
+  const cap = g.createRadialGradient(256, 150, 12, 256, 150, 250);
+  cap.addColorStop(0, 'rgba(255, 240, 210, 0.98)');
+  cap.addColorStop(0.3, 'rgba(255, 170, 70, 0.95)');
+  cap.addColorStop(0.65, 'rgba(210, 90, 35, 0.85)');
+  cap.addColorStop(1, 'rgba(120, 50, 25, 0)');
+
+  g.fillStyle = cap;
+  g.beginPath();
+  g.ellipse(256, 140, 240, 116, 0, 0, 6.2832);
+  g.fill();
+
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const bx = 256 + Math.cos(a) * (120 + Math.random() * 90);
+    const by = 140 + Math.sin(a) * (50 + Math.random() * 40);
+    const rr = 18 + Math.random() * 30;
+    const bl = g.createRadialGradient(bx, by, 0, bx, by, rr * 2);
+    bl.addColorStop(0, 'rgba(255, 220, 160, 0.5)');
+    bl.addColorStop(1, 'rgba(255, 120, 40, 0)');
+    g.fillStyle = bl;
+    g.beginPath();
+    g.arc(bx, by, rr * 2, 0, 6.2832);
+    g.fill();
+  }
+
+  MUSHROOM_SPRITE = c;
+}
+
+function drawMushroom(g) {
+  const b = G.blast;
+  if (!b) return;
+  if (b.phase !== 'blast' && b.phase !== 'cough' && b.phase !== 'door' && b.phase !== 'out') return;
+
+  if (!MUSHROOM_SPRITE) buildMushroomSprite();
+
+  const base = G.nukePos;
+  if (!base) return;
+
+  const grow = b.phase === 'blast' ? Math.max(0.05, b.mushroom) : 1;
+  const h = 1 + grow * 5.4;
+  const w = 1.2 + grow * 5.2;
+
+  const right = G.camera.right;
+
+  const bottom = v(base.x, 0.05, base.z);
+  const top = v(base.x, h, base.z);
+
+  const bl = project(vadd(bottom, vmul(right, -w / 2)));
+  const br = project(vadd(bottom, vmul(right, w / 2)));
+  const tl = project(vadd(top, vmul(right, -w / 2)));
+  const tr = project(vadd(top, vmul(right, w / 2)));
+
+  if (!bl || !br || !tl || !tr) return;
+
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = 0.92;
+  drawImageQuad(g, MUSHROOM_SPRITE, [tl, tr, br, bl]);
   g.restore();
 }
 
@@ -2706,26 +3161,83 @@ function render() {
   g.restore();
 
   flushDrawList(g);
+  drawMushroom(g);
   drawParticlesAndTracers(g);
 
-  drawCockpit(g);
-  drawWeapon(g);
+  if (!(G.blast && (G.blast.phase === 'out' || (G.blast.phase === 'door' && G.blast.doorKicked)))) {
+    drawCockpit(g);
+    drawWeapon(g);
+  }
 
   drawVHS();
   drawHUD();
   drawBlastOverlay();
 }
 
-// ---------- Ядерный туман, точки и кашель ----------
+// ---------- Ядерный туман, точки, кашель, реплики ----------
+function drawSubtitle(text, y, alpha) {
+  if (!text) return;
+
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha, 0, 1);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold ' + Math.round(Math.min(22, W * 0.022)) + 'px Consolas, monospace';
+  ctx.fillStyle = 'rgba(255, 240, 220, 0.95)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+  ctx.shadowBlur = 10;
+  ctx.fillText(text, W / 2, y);
+  ctx.restore();
+}
+
 function drawBlastOverlay() {
   const b = G.blast;
   if (!b || !G.dying) return;
 
-  const k = clamp(b.t / 1.4, 0, 1);
-
   ctx.save();
 
-  // сиреневая пелена
+  if (b.phase === 'hush' || b.phase === 'dot') {
+    // лёгкая тревога и реплика
+    if (b.phase === 'dot') {
+      const pulse = (Math.sin(b.t * 9) + 1) / 2;
+      ctx.fillStyle = 'rgba(120, 10, 10, ' + (0.05 + pulse * 0.06) + ')';
+      ctx.fillRect(0, 0, W, H);
+
+      const cy = H * 0.28;
+      const r = 6 + pulse * 5;
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(W / 2, cy, 0, W / 2, cy, r * 6);
+      gr.addColorStop(0, 'rgba(255, 70, 50, ' + (0.5 + pulse * 0.5) + ')');
+      gr.addColorStop(1, 'rgba(255, 0, 0, 0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(W / 2, cy, r * 6, 0, 6.2832);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+
+      ctx.fillStyle = 'rgba(255, 90, 70, ' + (0.55 + pulse * 0.45) + ')';
+      ctx.beginPath();
+      ctx.arc(W / 2, cy, r * 0.5, 0, 6.2832);
+      ctx.fill();
+    }
+
+    if (b.lineT > 0) drawSubtitle(b.line, H * 0.72, clamp(b.lineT / 0.6, 0, 1));
+
+    ctx.restore();
+    return;
+  }
+
+  if (b.phase === 'fall' || b.phase === 'ring' || b.phase === 'blast') {
+    if (b.phase === 'ring') {
+      ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.35 - b.t * 0.2) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+    return;
+  }
+
+  // кашель, дверь, выход: сиреневый туман
+  const k = clamp(b.t / 1.4, 0, 1);
+
   ctx.fillStyle = 'rgba(170, 126, 222, ' + (0.2 * k + Math.sin(b.t * 3) * 0.02) + ')';
   ctx.fillRect(0, 0, W, H);
 
@@ -2736,7 +3248,6 @@ function drawBlastOverlay() {
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
-  // белые точки перед глазами
   ctx.globalCompositeOperation = 'lighter';
   for (const d of b.dots) {
     const a = (0.55 + Math.sin(d.phase) * 0.45) * clamp(d.life, 0, 1) * k;
@@ -2748,14 +3259,12 @@ function drawBlastOverlay() {
   }
   ctx.globalCompositeOperation = 'source-over';
 
-  // тряска «в глазах»
   ctx.fillStyle = 'rgba(210, 180, 255, ' + (0.05 * k) + ')';
   for (let i = 0; i < 6; i++) {
     if (Math.random() < 0.5) continue;
     ctx.fillRect(0, Math.random() * H, W, 1 + Math.random() * 3);
   }
 
-  // кашель
   if (b.coughText > 0) {
     const a = clamp(b.coughText / 0.9, 0, 1);
     const jx = (Math.random() - 0.5) * 6;
@@ -2765,11 +3274,30 @@ function drawBlastOverlay() {
     ctx.fillStyle = 'rgba(255, 245, 255, 0.92)';
     ctx.shadowColor = 'rgba(180, 130, 255, 0.9)';
     ctx.shadowBlur = 18;
-    ctx.fillText('КХЕ-КХЕ!', W / 2 + jx, H * 0.66);
+    ctx.fillText('КХЕ-КХЕ!', W / 2 + jx, H * 0.62);
     ctx.font = 'bold 12px Consolas, monospace';
     ctx.fillStyle = 'rgba(230, 210, 255, 0.75)';
-    ctx.fillText('радиоактивная пыль', W / 2 + jx, H * 0.7);
+    ctx.fillText('радиоактивная пыль', W / 2 + jx, H * 0.66);
     ctx.globalAlpha = 1;
+  }
+
+  // подсказки
+  if (b.phase === 'door') {
+    const pulse = 0.6 + Math.sin(b.t * 4) * 0.4;
+    ctx.textAlign = 'center';
+    ctx.font = 'bold ' + Math.round(Math.min(30, W * 0.03)) + 'px Consolas, monospace';
+    ctx.fillStyle = 'rgba(255, 235, 210, ' + pulse + ')';
+    ctx.shadowColor = 'rgba(255, 120, 40, 0.9)';
+    ctx.shadowBlur = 18;
+    ctx.fillText('ЛКМ — ВЫБИТЬ ДВЕРЬ', W / 2, H * 0.5);
+    ctx.font = 'bold 12px Consolas, monospace';
+    ctx.fillStyle = 'rgba(230, 210, 255, 0.7)';
+    ctx.fillText('и посмотреть, что осталось', W / 2, H * 0.54);
+  }
+
+  if (b.phase === 'out') {
+    drawSubtitle('ВЫ ВЫШЛИ ИЗ МАШИНЫ', H * 0.2, 0.9);
+    drawSubtitle('клик — подвести итог', H * 0.86, 0.55 + Math.sin(b.t * 3) * 0.2);
   }
 
   ctx.restore();
