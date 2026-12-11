@@ -6,8 +6,8 @@
 <title>Побег из Саратова — Vibe Games</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0709; }
-  body { font-family: 'Consolas', 'Segoe UI', Tahoma, sans-serif; color: #fff1dc; cursor: crosshair; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #050406; }
+  body { font-family: 'Consolas', 'Segoe UI', Tahoma, sans-serif; color: #ffe6c6; cursor: crosshair; }
   #screen { display: block; width: 100vw; height: 100vh; }
 
   .back {
@@ -30,24 +30,24 @@
     justify-content: center;
     padding: 18px;
     background:
-      radial-gradient(circle at 50% 30%, rgba(255, 90, 30, 0.22), transparent 55%),
-      rgba(6, 4, 5, 0.9);
-    backdrop-filter: blur(6px);
+      radial-gradient(circle at 50% 30%, rgba(255, 90, 30, 0.2), transparent 55%),
+      rgba(5, 3, 4, 0.92);
+    backdrop-filter: blur(5px);
   }
   .overlay.show { display: flex; }
 
   .card {
     width: 100%;
-    max-width: 640px;
-    max-height: 92vh;
+    max-width: 720px;
+    max-height: 94vh;
     overflow-y: auto;
-    background: linear-gradient(180deg, #1c100c, #0a0607);
+    background: linear-gradient(180deg, #1c100c, #080506);
     border: 2px solid #b84a1f;
     border-radius: 16px;
-    padding: 26px 28px;
+    padding: 24px 26px;
     box-shadow: 0 0 60px rgba(200, 70, 20, 0.35);
   }
-  .card.small { max-width: 470px; text-align: center; }
+  .card.small { max-width: 460px; text-align: center; }
 
   .tag {
     display: inline-block;
@@ -62,25 +62,22 @@
   }
 
   h1 {
-    font-size: 38px;
+    font-size: 36px;
     letter-spacing: 3px;
     line-height: 1;
     color: #ffb35c;
     text-shadow: 0 0 20px rgba(255, 120, 40, 0.55), 2px 2px 0 #3a1206;
     margin-bottom: 8px;
   }
-  h2 { font-size: 26px; letter-spacing: 2px; color: #ffb35c; margin-bottom: 10px; }
+  h2 { font-size: 24px; letter-spacing: 2px; color: #ffb35c; margin-bottom: 10px; }
+  h3 { font-size: 14px; letter-spacing: 1px; color: #ffcf8a; margin: 14px 0 8px; }
 
   .sub { color: #ff8a5c; font-size: 11px; letter-spacing: 2px; margin-bottom: 14px; }
-
-  .story { color: #e8cdb8; font-size: 13px; line-height: 1.6; margin-bottom: 16px; }
+  .story { color: #e8cdb8; font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
   .story b { color: #fff; }
 
-  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-bottom: 16px; font-size: 12px; color: #c9a88e; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; margin-bottom: 14px; font-size: 12px; color: #c9a88e; }
   .controls b { color: #fff; }
-
-  .check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #d8b89a; margin-bottom: 16px; }
-  .check input { accent-color: #ff8a2b; width: 16px; height: 16px; }
 
   button {
     width: 100%;
@@ -98,12 +95,41 @@
   }
   button:hover { transform: translateY(-2px); box-shadow: 0 0 26px rgba(255, 140, 50, 0.55); }
   button.ghost { background: transparent; border: 1px solid rgba(255, 160, 80, 0.4); color: #ffcf8a; margin-top: 10px; font-size: 13px; }
+  button:disabled { opacity: 0.45; cursor: default; transform: none; box-shadow: none; }
+
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+  .modes button { font-size: 14px; padding: 16px 12px; line-height: 1.35; }
+  .modes button span { display: block; font-size: 10px; font-weight: 400; opacity: 0.75; letter-spacing: 0.5px; margin-top: 4px; }
+
+  .room { display: none; margin-top: 10px; border-top: 1px solid rgba(255,150,70,0.25); padding-top: 12px; }
+  .room.show { display: block; }
+
+  .linkbox {
+    display: flex; gap: 8px; margin: 8px 0;
+  }
+  .linkbox input {
+    flex: 1;
+    background: #0d0708;
+    border: 1px solid rgba(255, 150, 70, 0.4);
+    color: #ffcf8a;
+    font-family: inherit;
+    font-size: 12px;
+    padding: 10px;
+    border-radius: 8px;
+    min-width: 0;
+  }
+  .linkbox button { width: auto; padding: 10px 16px; font-size: 12px; }
+
+  .status { font-size: 11px; color: #c9a88e; margin-top: 6px; line-height: 1.5; }
+  .status b { color: #ffcf8a; }
+  .warn { color: #ff8a6a; }
 
   .hint { margin-top: 12px; font-size: 10px; color: #8a6a58; line-height: 1.5; }
 
   @media (max-width: 600px) {
-    h1 { font-size: 26px; }
-    .card { padding: 18px; }
+    h1 { font-size: 24px; }
+    .card { padding: 16px; }
+    .modes { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -114,29 +140,49 @@
 
 <div id="menu" class="overlay show">
   <div class="card">
-    <div class="tag">САРАТОВ → САРАТОВ • 5000 М</div>
+    <div class="tag">САРАТОВ • 5000 М • VHS</div>
     <h1>ПОБЕГ ИЗ САРАТОВА</h1>
     <p class="sub">СБЕЖАТЬ НЕВОЗМОЖНО. НО ВЫ ПОПРОБУЕТЕ.</p>
     <p class="story">
-      Вы сели в машину и решили уехать. Сначала всё спокойно: город, трасса, солнце.
-      Но у границы области вас ждут <b>три полицейские машины</b>, потом
-      <b>спецназ с вертолётом</b>, а за километр до конца — <b>вся военная часть</b>.
-      На последних метрах по вам запустят <b>ядерную боеголовку</b>. Давите тапку в пол.
+      Вы за рулём, в руке АК. Сзади висят <b>три полицейские машины</b> — стреляйте по самим полицейским,
+      они выключатся из погони. Дальше <b>спецназ с вертолётом</b>, у границы — <b>военная часть</b> с гранатами
+      и базуками. На последних метрах по вам пускают <b>ядерную боеголовку</b>. Давите газ.
     </p>
+
     <div class="controls">
       <div><b>W / S</b> — газ / тормоз</div>
       <div><b>A / D</b> — руль</div>
+      <div><b>Мышь</b> — обзор и прицел</div>
       <div><b>ЛКМ</b> — огонь из АК</div>
       <div><b>R</b> — перезарядка</div>
       <div><b>Shift</b> — форсаж</div>
-      <div><b>Esc</b> — пауза</div>
     </div>
-    <label class="check">
-      <input type="checkbox" id="botChk" checked>
-      пассажир-бот (стреляет с заднего сиденья)
-    </label>
-    <button id="startBtn">ПОЕХАЛИ</button>
-    <p class="hint">Онлайн-кооператив требует сервера, поэтому второй стрелок — бот. Всё остальное как в жизни: Саратов, трасса и АК-47.</p>
+
+    <h3>КАК ИГРАТЬ</h3>
+    <div class="modes">
+      <button id="soloBtn">ОДИН<span>в машине только вы</span></button>
+      <button id="coopBtn">С ДРУГОМ<span>второй на пассажирском</span></button>
+    </div>
+
+    <div id="room" class="room">
+      <h3>ОНЛАЙН-КОМНАТА</h3>
+      <button id="hostBtn">СОЗДАТЬ КОМНАТУ</button>
+      <div class="linkbox" id="hostBox" style="display:none">
+        <input id="hostLink" readonly value="">
+        <button id="copyBtn">КОПИРОВАТЬ</button>
+      </div>
+      <div class="status" id="hostStatus">Друг открывает ссылку — и садится рядом на пассажирское.</div>
+
+      <div class="linkbox" style="margin-top:14px">
+        <input id="joinCode" placeholder="код комнаты от друга">
+        <button id="joinBtn">ВОЙТИ</button>
+      </div>
+      <div class="status" id="joinStatus">Или вставьте код, который прислал друг.</div>
+      <div class="status warn" id="netWarn"></div>
+    </div>
+
+    <p class="hint">Онлайн настоящий: два браузера соединяются напрямую через WebRTC, состояние игры идёт от водителя к стрелку. Для знакомства нужен только обмен кодом комнаты через публичный брокер — своего сервера не требуется. Играть можно и одному, бота больше нет.</p>
+    <button id="startBtn" style="margin-top:12px; display:none">ПОЕХАЛИ</button>
   </div>
 </div>
 
@@ -161,8 +207,13 @@
 <script>
 'use strict';
 
+// ---------- Канвас ----------
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
+
+const scene = document.createElement('canvas');
+const sctx = scene.getContext('2d');
+
 let W = 1280, H = 720, focal = 800;
 
 function resize() {
@@ -170,10 +221,12 @@ function resize() {
   H = Math.max(240, window.innerHeight);
   canvas.width = W;
   canvas.height = H;
-  focal = Math.max(520, H * 1.05);
+  scene.width = W;
+  scene.height = H;
+  focal = Math.max(520, H * 0.95);
+  buildGrain();
 }
 window.addEventListener('resize', resize);
-resize();
 
 const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -187,7 +240,6 @@ function vdot(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 function vcross(a, b) { return v(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 function vlen(a) { return Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
 function vnorm(a) { const l = vlen(a) || 1; return v(a.x / l, a.y / l, a.z / l); }
-function vlerp(a, b, t) { return v(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t)); }
 
 function hexRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -200,7 +252,6 @@ function shadeRgb(rgb, k) {
     b: clamp((rgb.b * k) | 0, 0, 255)
   };
 }
-
 function mulberry32(a) {
   return function () {
     a |= 0;
@@ -290,12 +341,33 @@ function buildCar(kind) {
   return out;
 }
 
-const PLAYER_MODEL = buildCar('player');
 const ENEMY_MODELS = {
   police: buildCar('police'),
   suv: buildCar('suv'),
   apc: buildCar('apc'),
   truck: buildCar('truck')
+};
+
+// Полицейский/солдат, торчащий из окна
+function buildOfficer(kind) {
+  const out = [];
+  const coat = kind === 'apc' ? '#3c4a2e' : '#1b2333';
+  const skin = '#c98f63';
+
+  addBox(out, 0, 0.35, 0, 0.62, 0.7, 0.4, coat, 1);
+  addBox(out, 0, 0.92, 0, 0.34, 0.34, 0.32, skin, 1);
+  addBox(out, 0, 1.12, 0.02, 0.38, 0.14, 0.36, '#151a24', 1);
+  addBox(out, 0.3, 0.55, 0.28, 0.5, 0.1, 0.1, '#20242a', 1);
+  addBox(out, 0.55, 0.55, 0.42, 0.16, 0.12, 0.55, '#141618', 1);
+  return out;
+}
+
+const OFFICER_MODELS = {
+  police: buildOfficer('police'),
+  suv: buildOfficer('police'),
+  apc: buildOfficer('apc'),
+  truck: buildOfficer('apc'),
+  heli: buildOfficer('apc')
 };
 
 function makeHeliModel() {
@@ -329,7 +401,9 @@ function addWorldBox(x, z, w, d, h, color) {
   push([v(x0, h, z0), v(x0, h, z1), v(x1, h, z1), v(x1, h, z0)], 1.02);
 }
 
-function makeTextSprite(lines, w, h, bg, border, color, sub) {
+const SPRITES = {};
+
+function makeTextSprite(key, lines, w, h, bg, border, color, sub) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -359,11 +433,8 @@ function makeTextSprite(lines, w, h, bg, border, color, sub) {
     g.fillText(sub, w / 2, h * 0.85);
   }
 
+  SPRITES[key] = c;
   return c;
-}
-
-function addSign(pos, width, sprite) {
-  world.signs.push({ pos, width, sprite });
 }
 
 function buildWorld() {
@@ -373,7 +444,6 @@ function buildWorld() {
 
   const rng = mulberry32(987654);
 
-  // город
   for (let z = 30; z < 3500; z += 55 + rng() * 50) {
     for (const side of [-1, 1]) {
       if (rng() < 0.18) continue;
@@ -394,7 +464,6 @@ function buildWorld() {
     }
   }
 
-  // поля за городом
   for (let z = 3500; z < 4950; z += 90 + rng() * 90) {
     for (const side of [-1, 1]) {
       if (rng() < 0.55) continue;
@@ -403,7 +472,6 @@ function buildWorld() {
     }
   }
 
-  // фонари
   for (let z = 100; z < 3500; z += 110) {
     for (const side of [-1, 1]) {
       addWorldBox(side * 10.5, z, 0.3, 0.3, 7, '#3a3f46');
@@ -412,7 +480,6 @@ function buildWorld() {
     }
   }
 
-  // ворота на границе
   addWorldBox(-11, 4995, 1.4, 1.4, 9, '#5a5f66');
   addWorldBox(11, 4995, 1.4, 1.4, 9, '#5a5f66');
   world.faces.push({
@@ -420,131 +487,156 @@ function buildWorld() {
     rgb: shadeRgb(hexRgb('#8a8f96'), 1)
   });
 
-  const borderSprite = makeTextSprite(['КОНЕЦ', 'САРАТОВСКОЙ ОБЛАСТИ'], 640, 200, '#1a0d08', '#ffa43c', '#ffd9a8', 'ДАЛЬШЕ — СВОБОДА?');
-  addSign(v(0, 8.2, 4994.6), 22, borderSprite);
-
-  const citySprite = makeTextSprite(['САРАТОВ'], 512, 160, '#101820', '#5ac8ff', '#e8f7ff', 'ВЫЕЗД');
-  addSign(v(11, 6.5, 60), 12, citySprite);
-
-  const memeSprite = makeTextSprite(['ПОЕЗД', 'САРАТОВ → САРАТОВ'], 640, 220, '#1c0f08', '#ff8a3c', '#ffe0b0', 'БИЛЕТ В ОДИН КОНЕЦ');
-  addSign(v(-24, 10, 380), 18, memeSprite);
+  world.signs.push({
+    pos: v(0, 8.2, 4994.6), width: 22,
+    sprite: makeTextSprite('border', ['КОНЕЦ', 'САРАТОВСКОЙ ОБЛАСТИ'], 640, 200, '#1a0d08', '#ffa43c', '#ffd9a8', 'ДАЛЬШЕ — СВОБОДА?')
+  });
+  world.signs.push({
+    pos: v(11, 6.5, 60), width: 12,
+    sprite: makeTextSprite('city', ['САРАТОВ'], 512, 160, '#101820', '#5ac8ff', '#e8f7ff', 'ВЫЕЗД')
+  });
+  world.signs.push({
+    pos: v(-24, 10, 380), width: 18,
+    sprite: makeTextSprite('meme', ['ПОЕЗД', 'САРАТОВ → САРАТОВ'], 640, 220, '#1c0f08', '#ff8a3c', '#ffe0b0', 'БИЛЕТ В ОДИН КОНЕЦ')
+  });
 }
 buildWorld();
 
+// ---------- Звук ----------
+let AC = null;
+
+function audio() {
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  } catch (e) { return null; }
+}
+
+function sfx(freq, dur, type, vol, slide) {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t + dur);
+  g.gain.setValueAtTime(vol || 0.05, t);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g);
+  g.connect(ac.destination);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+function sfxShot() { sfx(rnd(150, 220), 0.06, 'square', 0.05, 70); }
+function sfxBoom() { sfx(rnd(60, 90), 0.65, 'sawtooth', 0.28, 30); }
+
+let nukeNodes = null;
+let nukeTimers = [];
+
+function sfxConcuss() {
+  sfx(3200, 1.6, 'sine', 0.05, 1800);
+  sfxBoom();
+}
+
+function startNukeSound(duration) {
+  const ac = audio();
+  if (!ac || nukeNodes) return;
+
+  const rumble = ac.createOscillator();
+  const rumbleGain = ac.createGain();
+  const filter = ac.createBiquadFilter();
+
+  rumble.type = 'sawtooth';
+  rumble.frequency.setValueAtTime(32, ac.currentTime);
+  rumble.frequency.linearRampToValueAtTime(150, ac.currentTime + duration);
+
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(180, ac.currentTime);
+  filter.frequency.linearRampToValueAtTime(900, ac.currentTime + duration);
+
+  rumbleGain.gain.setValueAtTime(0.02, ac.currentTime);
+  rumbleGain.gain.linearRampToValueAtTime(0.32, ac.currentTime + duration);
+
+  rumble.connect(filter);
+  filter.connect(rumbleGain);
+  rumbleGain.connect(ac.destination);
+  rumble.start();
+
+  nukeNodes = { rumble, rumbleGain };
+
+  let delay = 900;
+  const tick = () => {
+    if (!G.flags.nuke || G.over) return;
+    sfx(1400, 0.09, 'square', 0.07, 900);
+    delay = Math.max(70, delay * 0.72);
+    nukeTimers.push(setTimeout(tick, delay));
+  };
+  nukeTimers.push(setTimeout(tick, delay));
+}
+
+function stopNukeSound() {
+  nukeTimers.forEach(clearTimeout);
+  nukeTimers = [];
+  if (nukeNodes) {
+    try {
+      nukeNodes.rumbleGain.gain.cancelScheduledValues(AC.currentTime);
+      nukeNodes.rumbleGain.gain.setValueAtTime(0.0001, AC.currentTime);
+      nukeNodes.rumble.stop(AC.currentTime + 0.1);
+    } catch (e) {}
+    nukeNodes = null;
+  }
+}
+
 // ---------- Состояние ----------
 const G = {
+  mode: 'solo',
+  role: 'driver',
   running: false,
   paused: false,
   over: false,
+  win: false,
   time: 0,
-  car: {
-    x: 0, z: 0, speed: 0, yaw: 0,
-    hp: 140, maxHp: 140,
-    ammo: 30, reserve: 150,
-    reload: 0, fireCd: 0, boost: 0
-  },
+  car: { x: 0, z: 0, speed: 0, yaw: 0, hp: 150, maxHp: 150, ammo: 30, reserve: 210, reload: 0, fireCd: 0, boost: 0 },
+  look: { yaw: 0, pitch: -0.02 },
   enemies: [],
+  grenades: [],
+  rockets: [],
   particles: [],
   debris: [],
   tracers: [],
-  camera: { pos: v(0, 6, -14), fwd: v(0, 0, 1), up: v(0, 1, 0), right: v(1, 0, 0) },
+  camera: { pos: v(0, 1.5, 0), fwd: v(0, 0, 1), right: v(1, 0, 0), up: v(0, 1, 0) },
   shake: 0,
+  concuss: 0,
   damageFlash: 0,
   flash: 0,
-  phase: 0,
+  muzzle: 0,
+  recoil: 0,
+  bob: 0,
   flags: { police: false, special: false, military: false, nuke: false },
   nukeT: 0,
   nukePos: null,
-  target: null,
-  bot: true,
-  botCd: 0,
   msg: '',
   msgT: 0,
   kills: 0,
-  win: false,
+  killsOfficers: 0,
   distance: WORLD_END
 };
 
 const ENEMY_STATS = {
-  police: { hp: 110, dmg: 2.5, fire: 1.9, name: 'ПОЛИЦИЯ' },
-  suv: { hp: 200, dmg: 4.0, fire: 1.7, name: 'СПЕЦНАЗ' },
-  apc: { hp: 430, dmg: 6.0, fire: 2.3, name: 'ВОЕННЫЕ' },
-  truck: { hp: 260, dmg: 5.0, fire: 2.1, name: 'ВОЕННЫЕ' },
-  heli: { hp: 280, dmg: 3.5, fire: 1.4, name: 'ВЕРТОЛЁТ' }
+  police: { carHp: 100, officerHp: 55, dmg: 3.0, fire: 1.7, kind: 'ПОЛИЦИЯ' },
+  suv: { carHp: 160, officerHp: 70, dmg: 4.0, fire: 1.5, kind: 'СПЕЦНАЗ' },
+  apc: { carHp: 380, officerHp: 110, dmg: 5.0, fire: 2.2, kind: 'ВОЕННЫЕ' },
+  truck: { carHp: 240, officerHp: 95, dmg: 4.5, fire: 2.0, kind: 'ВОЕННЫЕ' },
+  heli: { carHp: 260, officerHp: 80, dmg: 3.5, fire: 1.2, kind: 'ВЕРТОЛЁТ' }
 };
 
-// ---------- Звук ----------
-let AC = null;
-function sfx(freq, dur, type, vol) {
-  try {
-    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state === 'suspended') AC.resume();
-    const t = AC.currentTime;
-    const o = AC.createOscillator();
-    const g = AC.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(vol || 0.05, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g);
-    g.connect(AC.destination);
-    o.start(t);
-    o.stop(t + dur);
-  } catch (e) {}
-}
-
-function sfxBoom() {
-  sfx(70, 0.7, 'sawtooth', 0.3);
-}
-
-function sfxShot() {
-  sfx(180, 0.07, 'square', 0.06);
-}
-
-// ---------- Запуск ----------
-function resetGame() {
-  G.running = true;
-  G.paused = false;
-  G.over = false;
-  G.time = 0;
-  G.car = {
-    x: 0, z: 0, speed: 0, yaw: 0,
-    hp: 140, maxHp: 140,
-    ammo: 30, reserve: 150,
-    reload: 0, fireCd: 0, boost: 0
-  };
-  G.enemies = [];
-  G.particles = [];
-  G.debris = [];
-  G.tracers = [];
-  G.shake = 0;
-  G.damageFlash = 0;
-  G.flash = 0;
-  G.phase = 0;
-  G.flags = { police: false, special: false, military: false, nuke: false };
-  G.nukeT = 0;
-  G.nukePos = null;
-  G.target = null;
-  G.bot = !!document.getElementById('botChk').checked;
-  G.botCd = 0;
-  G.msg = 'САРАТОВ ПОЗАДИ. ПОЕХАЛИ';
-  G.msgT = 3;
-  G.kills = 0;
-  G.win = false;
-  G.distance = WORLD_END;
-
-  document.getElementById('menu').classList.remove('show');
-  document.getElementById('result').classList.remove('show');
-  document.getElementById('pause').classList.remove('show');
-
-  G.camera.init = false;
-  updateCamera(1);
-  lastT = performance.now();
-}
-
 const keys = {};
-let mouseFire = false;
+let mouseDown = false;
 
+// ---------- Управление ----------
 document.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
   keys[e.code] = true;
@@ -555,80 +647,108 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
 canvas.addEventListener('mousedown', (e) => {
   if (!G.running || G.paused || G.over) return;
-  if (e.button === 0) mouseFire = true;
+  if (e.button !== 0) return;
+  mouseDown = true;
+  try { if (canvas.requestPointerLock) canvas.requestPointerLock(); } catch (err) {}
 });
+
 document.addEventListener('mouseup', (e) => {
-  if (e.button === 0) mouseFire = false;
+  if (e.button === 0) mouseDown = false;
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (!G.running || G.paused || G.over) return;
+  const locked = document.pointerLockElement === canvas;
+  if (!locked && !mouseDown) return;
+  G.look.yaw += e.movementX * 0.0024;
+  G.look.pitch = clamp(G.look.pitch - e.movementY * 0.0022, -0.75, 0.75);
+});
+
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement !== canvas && G.running && !G.over && !G.paused) {
+    pauseGame();
+  }
 });
 
 function pauseGame() {
   if (!G.running || G.over) return;
   G.paused = true;
-  mouseFire = false;
+  mouseDown = false;
+  if (document.exitPointerLock) document.exitPointerLock();
   document.getElementById('pause').classList.add('show');
 }
 
 function startReload() {
   const car = G.car;
   if (car.reload > 0 || car.ammo >= 30 || car.reserve <= 0) return;
-  car.reload = 1.5;
-  sfx(420, 0.06, 'square', 0.04);
+  car.reload = 1.6;
+  sfx(430, 0.06, 'square', 0.04);
 }
 
-// ---------- Камера ----------
-function updateCamera(dt) {
+// ---------- Камера из кабины ----------
+function updateCamera() {
   const car = G.car;
-  const targetPos = v(car.x * 0.8, 10.2, car.z - 50);
-  const targetFwd = vnorm(vsub(v(car.x * 0.94, 1.2, car.z + 34), targetPos));
+  const seat = (G.mode === 'coop' && G.role === 'gunner') ? 0.44 : -0.44;
 
-  if (!G.camera.init) {
-    G.camera.pos = targetPos;
-    G.camera.fwd = targetFwd;
-    G.camera.up = v(0, 1, 0);
-    G.camera.init = true;
-  } else {
-    G.camera.pos = vlerp(G.camera.pos, targetPos, clamp(dt * 8, 0, 1));
-    G.camera.fwd = vnorm(vlerp(G.camera.fwd, targetFwd, clamp(dt * 6, 0, 1)));
-  }
+  const rumble = Math.sin(G.bob) * (0.01 + car.speed * 0.0004);
+  const wobble = G.concuss * Math.sin(G.time * 26) * 0.045;
 
-  G.camera.up = v(0, 1, 0);
-  G.camera.right = vnorm(vcross(G.camera.up, G.camera.fwd));
-  G.camera.up = vcross(G.camera.fwd, G.camera.right);
+  const yaw = G.look.yaw + wobble;
+  const pitch = clamp(G.look.pitch, -0.8, 0.8);
+  const cp = Math.cos(pitch);
+
+  const fwd = v(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
+
+  G.camera.pos = v(car.x + seat, 1.42 + rumble, car.z + 0.25);
+  G.camera.fwd = fwd;
+  G.camera.right = vnorm(vcross(v(0, 1, 0), fwd));
+  G.camera.up = vcross(fwd, G.camera.right);
 }
 
 // ---------- Машина ----------
 function updateCar(dt) {
   const car = G.car;
+  const driving = !(G.mode === 'coop' && G.role === 'gunner');
 
   let throttle = 0;
-  if (keys['KeyW']) throttle += 1;
-  if (keys['KeyS']) throttle -= 0.9;
-
-  const maxSpeed = (keys['ShiftLeft'] || keys['ShiftRight']) ? 92 : 76;
-
-  if (throttle > 0) {
-    car.speed += 16 * throttle * dt;
-  } else if (throttle < 0) {
-    car.speed -= 38 * dt;
+  if (driving) {
+    if (keys['KeyW']) throttle += 1;
+    if (keys['KeyS']) throttle -= 0.9;
   } else {
-    car.speed -= 5 * dt;
+    throttle = 0.78;
   }
 
+  const maxSpeed = (driving && (keys['ShiftLeft'] || keys['ShiftRight'])) ? 92 : 78;
+
+  if (throttle > 0) car.speed += 17 * throttle * dt;
+  else if (throttle < 0) car.speed -= 40 * dt;
+  else car.speed -= 6 * dt;
+
   car.speed = clamp(car.speed, 0, maxSpeed);
-  car.boost = (keys['ShiftLeft'] || keys['ShiftRight']) ? Math.min(1, car.boost + dt * 2) : 0;
+  car.boost = (driving && (keys['ShiftLeft'] || keys['ShiftRight']))
+    ? Math.min(1, car.boost + dt * 2)
+    : Math.max(0, car.boost - dt * 2);
 
   let steer = 0;
-  if (keys['KeyA'] || keys['ArrowLeft']) steer -= 1;
-  if (keys['KeyD'] || keys['ArrowRight']) steer += 1;
+  if (driving) {
+    if (keys['KeyA'] || keys['ArrowLeft']) steer -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) steer += 1;
+  }
 
-  car.yaw = lerp(car.yaw, steer * 0.12, clamp(dt * 6, 0, 1));
+  steer *= (1 - G.concuss * 0.55);
+
+  car.yaw = lerp(car.yaw, steer * 0.1, clamp(dt * 6, 0, 1));
   car.x = clamp(car.x + steer * (9 + car.speed * 0.1) * dt, -6.2, 6.2);
   car.z += car.speed * dt;
 
+  G.bob += (6 + car.speed * 0.16) * dt;
+
   car.fireCd = Math.max(0, car.fireCd - dt);
-  G.botCd = Math.max(0, G.botCd - dt);
+  G.recoil = Math.max(0, G.recoil - dt * 6);
+  G.muzzle = Math.max(0, G.muzzle - dt * 9);
 
   if (car.reload > 0) {
     car.reload -= dt;
@@ -637,7 +757,7 @@ function updateCar(dt) {
       const take = Math.min(need, car.reserve);
       car.ammo += take;
       car.reserve -= take;
-      sfx(620, 0.05, 'square', 0.04);
+      sfx(640, 0.05, 'square', 0.04);
     }
   }
 
@@ -645,64 +765,93 @@ function updateCar(dt) {
 
   G.distance = Math.max(0, WORLD_END - car.z);
 
-  if (car.z >= WORLD_END) {
-    winGame();
-  }
+  if (car.z >= WORLD_END) winGame();
 }
 
-// ---------- Враг ----------
+// ---------- Враги ----------
 function spawnEnemy(type, slot, side) {
   const stats = ENEMY_STATS[type];
-  const y = type === 'heli' ? 9 : 0;
-
   G.enemies.push({
+    id: type + '-' + slot + '-' + Math.round(G.time * 100),
     type: type,
-    x: G.car.x + side * rnd(3, 7),
-    z: G.car.z - 12 - slot * 8,
-    y: y,
-    hp: stats.hp,
-    maxHp: stats.hp,
-    fireCd: rnd(0.6, stats.fire),
+    x: G.car.x + side * rnd(3.2, 5.5),
+    z: G.car.z - 16 - slot * 7,
+    y: type === 'heli' ? 7.5 : 0,
+    carHp: stats.carHp,
+    alive: true,
+    disabled: false,
+    officer: { hp: stats.officerHp, alive: true },
+    fireCd: rnd(0.8, stats.fire),
+    nadeCd: rnd(4, 7),
+    rocketCd: rnd(3, 6),
     slot: slot,
     side: side,
-    alive: true,
     yaw: 0,
-    rotor: Math.random() * 6
+    rotor: Math.random() * 6,
+    hitFlash: 0
   });
 }
 
-function updateEnemies(dt) {
-  const shooters = G.enemies
-    .filter((e) => e.alive)
-    .sort((a, b) => Math.abs(a.z - G.car.z) - Math.abs(b.z - G.car.z));
+function officerPos(e) {
+  if (e.type === 'heli') return v(e.x + e.side * 0.9, e.y - 1.25, e.z + 0.6);
+  return v(e.x + e.side * 0.35, e.y + 1.9, e.z + 0.35);
+}
 
-  let firing = 0;
+function updateEnemies(dt) {
+  const alive = G.enemies.filter((e) => e.alive && !e.disabled);
+  alive.sort((a, b) => Math.abs(a.z - G.car.z) - Math.abs(b.z - G.car.z));
+
+  let shooters = 0;
 
   for (const e of G.enemies) {
     if (!e.alive) continue;
     const stats = ENEMY_STATS[e.type];
 
+    e.hitFlash = Math.max(0, e.hitFlash - dt * 3);
+
+    if (e.disabled) {
+      e.z -= (20 + G.car.speed * 0.6) * dt;
+      e.x += e.side * 4 * dt;
+      if (e.z < G.car.z - 120) e.z = G.car.z - 120;
+      continue;
+    }
+
     if (e.type === 'heli') {
-      e.x = G.car.x + e.side * (10 + Math.sin(G.time * 0.8 + e.slot) * 4);
-      e.z = G.car.z - 14 - e.slot * 5 + Math.sin(G.time * 0.6 + e.slot) * 4;
-      e.y = 8.5 + Math.sin(G.time * 1.1 + e.slot) * 1.2;
+      e.x = G.car.x + e.side * (9 + Math.sin(G.time * 0.8 + e.slot) * 3.4);
+      e.z = G.car.z - 20 - e.slot * 6 + Math.sin(G.time * 0.6 + e.slot) * 3;
+      e.y = 7.5 + Math.sin(G.time * 1.1 + e.slot) * 1.1;
       e.rotor += dt * 30;
     } else {
-      const desiredZ = G.car.z - 10 - e.slot * 7;
-      e.z += (desiredZ - e.z) * clamp(dt * 9, 0, 1);
-      if (e.z < G.car.z - 30) e.z = G.car.z - 30;
-      const desiredX = G.car.x + e.side * (3.6 + e.slot * 1.3);
-      e.x += (desiredX - e.x) * clamp(dt * 3.2, 0, 1);
+      const desiredZ = G.car.z - 15 - e.slot * 7;
+      e.z += (desiredZ - e.z) * clamp(dt * 10, 0, 1);
+      if (e.z < G.car.z - 34) e.z = G.car.z - 34;
+      const desiredX = G.car.x + e.side * (3.4 + e.slot * 0.9);
+      e.x += (desiredX - e.x) * clamp(dt * 3.4, 0, 1);
       e.yaw = lerp(e.yaw, (desiredX - e.x) * 0.05, 0.1);
     }
 
-    e.fireCd -= dt;
-    if (e.fireCd <= 0 && e.z > G.car.z - 60) {
-      e.fireCd = stats.fire * rnd(0.8, 1.3);
+    if (!e.officer.alive) continue;
 
-      if (firing < 3 && shooters.indexOf(e) < 4) {
-        firing++;
-        enemyShoot(e);
+    e.fireCd -= dt;
+    if (e.fireCd <= 0 && shooters < 2 && alive.indexOf(e) < 3) {
+      e.fireCd = stats.fire * rnd(0.75, 1.3);
+      shooters++;
+      enemyShoot(e);
+    }
+
+    if (e.type === 'suv' || e.type === 'truck') {
+      e.nadeCd -= dt;
+      if (e.nadeCd <= 0 && G.distance > 400) {
+        e.nadeCd = rnd(5.5, 9);
+        throwGrenade(e);
+      }
+    }
+
+    if (e.type === 'apc') {
+      e.rocketCd -= dt;
+      if (e.rocketCd <= 0 && G.distance > 200) {
+        e.rocketCd = rnd(6, 9);
+        launchRocket(e);
       }
     }
   }
@@ -710,45 +859,162 @@ function updateEnemies(dt) {
 
 function enemyShoot(e) {
   const stats = ENEMY_STATS[e.type];
-  const from = v(e.x, e.y + (e.type === 'heli' ? 0 : 1.1), e.z);
-  const to = v(G.car.x + rnd(-0.6, 0.6), 1.1, G.car.z);
+  const from = officerPos(e);
+  const to = v(G.car.x + rnd(-0.7, 0.7), 1.3, G.car.z);
 
-  G.tracers.push({ a: from, b: to, t: 0.1, enemy: true });
-
-  G.damageFlash = Math.min(1, G.damageFlash + 0.35);
-  G.shake = Math.max(G.shake, 3);
-  G.car.hp -= stats.dmg * rnd(0.7, 1.3);
+  G.tracers.push({ a: from, b: to, t: 0.09, enemy: true });
+  sfx(150, 0.05, 'square', 0.028);
 
   G.particles.push({
-    pos: v(G.car.x + rnd(-1, 1), rnd(0.6, 1.6), G.car.z + rnd(-1, 1)),
-    vel: v(rnd(-6, 6), rnd(2, 9), rnd(-6, 6)),
-    life: 0.4, max: 0.4, size: 1.2, color: '#ffcf80', glow: true, grow: 0.6
+    pos: from, vel: v(rnd(-3, 3), rnd(1, 5), rnd(-3, 3)),
+    life: 0.1, max: 0.1, size: 1.4, color: '#ffd27a', glow: true
   });
 
-  sfx(120, 0.05, 'square', 0.03);
-
-  if (G.car.hp <= 0) loseGame('ВАС ОСТАНОВИЛИ');
+  damagePlayer(stats.dmg * rnd(0.7, 1.2), 0.18);
 }
 
-function damageEnemy(e, dmg) {
-  if (!e.alive) return;
-  e.hp -= dmg;
+function damagePlayer(amount, concussAdd) {
+  if (G.car.hp <= 0) return;
+  G.car.hp -= amount;
+  G.damageFlash = Math.min(1, G.damageFlash + 0.3);
+  G.shake = Math.max(G.shake, 2.2);
+  if (concussAdd) G.concuss = clamp(G.concuss + concussAdd, 0, 1);
 
-  for (let i = 0; i < 2; i++) {
-    G.particles.push({
-      pos: v(e.x + rnd(-1, 1), e.y + rnd(0.4, 1.6), e.z + rnd(-1, 1)),
-      vel: v(rnd(-8, 8), rnd(2, 10), rnd(-8, 8)),
-      life: 0.35, max: 0.35, size: 0.9, color: '#ffe9a8', glow: true
-    });
+  if (G.car.hp <= 0) {
+    G.car.hp = 0;
+    loseGame('ВАС ОСТАНОВИЛИ');
+  }
+}
+
+function throwGrenade(e) {
+  const from = officerPos(e);
+  const target = v(G.car.x + rnd(-2.5, 2.5), 0.3, G.car.z + rnd(2, 8));
+  const dist = Math.abs(target.z - from.z) + 1;
+
+  G.grenades.push({
+    pos: from,
+    vel: v((target.x - from.x) * 0.9, 6 + dist * 0.16, (target.z - from.z) * 0.9 + 6),
+    fuse: 2.2,
+    spin: 0
+  });
+
+  sfx(520, 0.07, 'triangle', 0.03);
+}
+
+function launchRocket(e) {
+  const from = officerPos(e);
+  const dir = vnorm(vsub(v(G.car.x, 1.1, G.car.z), from));
+
+  G.rockets.push({ pos: from, vel: vmul(dir, 56), life: 3.4, smoke: 0 });
+  sfx(260, 0.5, 'sawtooth', 0.09, 90);
+}
+
+function updateProjectiles(dt) {
+  for (let i = G.grenades.length - 1; i >= 0; i--) {
+    const g = G.grenades[i];
+    g.fuse -= dt;
+    g.spin += dt * 9;
+    g.vel.y -= 22 * dt;
+    g.pos = vadd(g.pos, vmul(g.vel, dt));
+
+    if (g.pos.y < 0.2) {
+      g.pos.y = 0.2;
+      g.vel.y = Math.abs(g.vel.y) * 0.34;
+      g.vel.x *= 0.55;
+      g.vel.z *= 0.55;
+    }
+
+    const near = vlen(vsub(g.pos, v(G.car.x, 1, G.car.z))) < 4.2;
+    if (g.fuse <= 0 || near) {
+      blowUp(g.pos, 1.1, 16);
+      G.grenades.splice(i, 1);
+    }
   }
 
-  if (e.hp <= 0) {
+  for (let i = G.rockets.length - 1; i >= 0; i--) {
+    const r = G.rockets[i];
+    r.life -= dt;
+    r.pos = vadd(r.pos, vmul(r.vel, dt));
+    r.smoke += dt;
+
+    if (r.smoke > 0.03) {
+      r.smoke = 0;
+      G.particles.push({
+        pos: r.pos, vel: v(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)),
+        life: 0.7, max: 0.7, size: 0.7, color: '#8a8a8a', glow: false, grow: 0.4
+      });
+    }
+
+    const near = vlen(vsub(r.pos, v(G.car.x, 1, G.car.z))) < 4;
+    if (near || r.life <= 0 || r.pos.y < 0.1) {
+      blowUp(r.pos, 1.9, 32);
+      G.rockets.splice(i, 1);
+    }
+  }
+}
+
+function blowUp(pos, scale, damage) {
+  explodeAt(pos, scale);
+  sfxBoom();
+
+  const d = vlen(vsub(pos, v(G.car.x, 1.2, G.car.z)));
+
+  if (d < 16) {
+    const k = 1 - d / 16;
+    G.shake = Math.max(G.shake, 26 * k * scale);
+    G.flash = Math.max(G.flash, 0.55 * k * scale);
+    G.concuss = clamp(G.concuss + 0.85 * k, 0, 1);
+    sfxConcuss();
+    damagePlayer(damage * k, 0);
+  } else if (d < 42) {
+    G.shake = Math.max(G.shake, 10 * scale * (1 - d / 42));
+    G.concuss = clamp(G.concuss + 0.22, 0, 1);
+  }
+}
+
+// ---------- Урон врагам ----------
+function damageEnemy(e, carDmg, officerDmg, part) {
+  if (!e.alive) return;
+
+  if (part === 'officer' && e.officer.alive) {
+    e.officer.hp -= officerDmg;
+    e.hitFlash = 1;
+    sparks(officerPos(e), '#ff6a4a');
+
+    if (e.officer.hp <= 0) {
+      e.officer.alive = false;
+      e.disabled = true;
+      G.killsOfficers++;
+      G.msg = 'ПОЛИЦЕЙСКИЙ ВЫКЛЮЧЕН';
+      G.msgT = 1.6;
+      G.car.hp = Math.min(G.car.maxHp, G.car.hp + 10);
+      sfx(180, 0.35, 'sawtooth', 0.14, 70);
+      sparks(officerPos(e), '#ffd27a');
+    }
+    return;
+  }
+
+  e.carHp -= carDmg;
+  e.hitFlash = 1;
+  sparks(v(e.x, e.y + 1, e.z), '#ffe9a8');
+
+  if (e.carHp <= 0) {
     e.alive = false;
     G.kills++;
-    G.car.hp = Math.min(G.car.maxHp, G.car.hp + 6);
-    explodeAt(v(e.x, e.y + 1, e.z), e.type === 'apc' ? 1.5 : 1.0);
+    G.car.hp = Math.min(G.car.maxHp, G.car.hp + 8);
+    explodeAt(v(e.x, e.y + 1, e.z), e.type === 'apc' ? 1.5 : 1);
     spawnWreck(e);
     sfxBoom();
+  }
+}
+
+function sparks(pos, color) {
+  for (let i = 0; i < 4; i++) {
+    G.particles.push({
+      pos: pos,
+      vel: v(rnd(-7, 7), rnd(2, 9), rnd(-7, 7)),
+      life: 0.3, max: 0.3, size: 0.7, color: color, glow: true
+    });
   }
 }
 
@@ -765,19 +1031,13 @@ function explodeAt(pos, scale) {
       glow: true, grow: 1.2
     });
   }
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 8; i++) {
     G.particles.push({
       pos: vadd(pos, v(rnd(-2, 2), rnd(0, 2), rnd(-2, 2))),
       vel: v(rnd(-3, 3), rnd(2, 8), rnd(-3, 3)),
-      life: rnd(1.2, 2.4), max: 2.4,
-      size: rnd(2, 5), color: '#5a5a5a', glow: false, grow: 1.6
+      life: rnd(1.2, 2.2), max: 2.2,
+      size: rnd(2, 4), color: '#4a4438', glow: false, grow: 1.4
     });
-  }
-
-  const d = vlen(vsub(pos, v(G.car.x, 1, G.car.z)));
-  if (d < 60) {
-    G.shake = Math.max(G.shake, 20 * scale * (1 - d / 60));
-    G.flash = Math.max(G.flash, 0.5 * scale * (1 - d / 60));
   }
 }
 
@@ -786,12 +1046,12 @@ function spawnWreck(e) {
   for (let i = 0; i < n; i++) {
     G.debris.push({
       pos: v(e.x + rnd(-1.5, 1.5), e.y + rnd(0.4, 2), e.z + rnd(-2, 2)),
-      vel: v(rnd(-14, 14), rnd(4, 20), rnd(-14, 14)),
+      vel: v(rnd(-14, 14), rnd(4, 18), rnd(-14, 14)),
       rot: v(rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)),
       rv: v(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)),
       size: rnd(0.3, 0.9),
       color: e.type === 'police' ? '#d8dde6' : '#3a4034',
-      life: rnd(2, 3.5)
+      life: rnd(1.6, 2.6)
     });
   }
 }
@@ -816,56 +1076,67 @@ function updateDebris(dt) {
 }
 
 // ---------- Стрельба игрока ----------
-function pickTarget() {
+function findAimTarget() {
+  const fwd = G.camera.fwd;
+  const eye = G.camera.pos;
+
   let best = null;
-  let bestD = 1e9;
+  let bestAngle = 0.3;
 
   for (const e of G.enemies) {
-    if (!e.alive) continue;
-    const d = Math.hypot(e.x - G.car.x, e.y + 1 - 1, e.z - G.car.z);
-    if (d < bestD) { bestD = d; best = e; }
+    if (!e.alive || e.disabled) continue;
+
+    const checks = [
+      { pos: officerPos(e), part: e.officer.alive ? 'officer' : 'car' },
+      { pos: v(e.x, e.y + 1, e.z), part: 'car' }
+    ];
+
+    for (const c of checks) {
+      const dir = vsub(c.pos, eye);
+      const dist = vlen(dir);
+      if (dist < 1) continue;
+      const cos = vdot(vnorm(dir), fwd);
+      const ang = Math.acos(clamp(cos, -1, 1));
+
+      if (ang < bestAngle) {
+        bestAngle = ang;
+        best = { enemy: e, part: c.part };
+      }
+    }
   }
+
   return best;
 }
 
-function firePlayer() {
+function fireWeapon() {
   const car = G.car;
   if (car.fireCd > 0 || car.reload > 0 || car.ammo <= 0) return;
 
-  const target = G.target;
-  if (!target || !target.alive) return;
-
   car.ammo--;
-  car.fireCd = 0.1;
-  G.shake = Math.max(G.shake, 0.9);
+  car.fireCd = 0.095;
+  G.muzzle = 1;
+  G.recoil = 1;
+  G.shake = Math.max(G.shake, 1);
+  G.look.pitch = clamp(G.look.pitch + 0.005, -0.8, 0.8);
 
-  const from = v(car.x - 0.6, 1.7, car.z - 1.6);
-  const to = v(target.x, target.y + 0.9, target.z);
+  const fwd = G.camera.fwd;
+  const from = v(G.camera.pos.x + 0.2, G.camera.pos.y - 0.18, G.camera.pos.z + 0.5);
+  const aim = findAimTarget();
 
-  G.tracers.push({ a: from, b: to, t: 0.06, enemy: false });
-  damageEnemy(target, 9);
+  const end = aim
+    ? (aim.part === 'officer' ? officerPos(aim.enemy) : v(aim.enemy.x, aim.enemy.y + 1, aim.enemy.z))
+    : vadd(from, vmul(fwd, 90));
 
-  G.particles.push({
-    pos: from, vel: v(0, 1, -4),
-    life: 0.12, max: 0.12, size: 1.4, color: '#ffdf9a', glow: true
-  });
-
+  G.tracers.push({ a: from, b: end, t: 0.05, enemy: false });
   sfxShot();
-}
 
-function botFire() {
-  if (!G.bot || G.botCd > 0) return;
-  const target = G.target;
-  if (!target || !target.alive) return;
-
-  G.botCd = 0.34;
-
-  const from = v(G.car.x + 0.6, 1.5, G.car.z - 1.4);
-  const to = v(target.x, target.y + 0.8, target.z);
-
-  G.tracers.push({ a: from, b: to, t: 0.06, enemy: false });
-  damageEnemy(target, 7);
-  sfxShot();
+  if (aim) {
+    if (G.mode === 'coop' && G.role === 'gunner') {
+      netSend({ t: 'fire', id: aim.enemy.id, part: aim.part });
+    } else {
+      damageEnemy(aim.enemy, 9, 16, aim.part);
+    }
+  }
 }
 
 function updateTracers(dt) {
@@ -881,7 +1152,7 @@ function updateParticles(dt) {
     p.life -= dt;
     p.pos = vadd(p.pos, vmul(p.vel, dt));
     p.vel = vmul(p.vel, 1 - dt * 1.4);
-    if (p.grow) p.size += p.grow * dt * 4;
+    if (p.grow) p.size += p.grow * dt * 3;
     if (p.life <= 0) G.particles.splice(i, 1);
   }
 }
@@ -890,28 +1161,28 @@ function updateParticles(dt) {
 function updatePhases(dt) {
   const car = G.car;
 
-  if (!G.flags.police && G.distance < 3500) {
+  if (!G.flags.police && G.distance < 3600) {
     G.flags.police = true;
-    G.msg = 'ПОЛИЦИЯ НА ХВОСТЕ';
-    G.msgT = 3;
+    G.msg = 'ПОЛИЦИЯ НА ХВОСТЕ — СТРЕЛЯЙ ПО НИМ';
+    G.msgT = 3.5;
     spawnEnemy('police', 0, -1);
     spawnEnemy('police', 1, 1);
     spawnEnemy('police', 2, -1);
   }
 
-  if (!G.flags.special && G.distance < 2000) {
+  if (!G.flags.special && G.distance < 2100) {
     G.flags.special = true;
-    G.msg = 'СПЕЦНАЗ И ВЕРТОЛЁТ';
-    G.msgT = 3;
+    G.msg = 'СПЕЦНАЗ, ГРАНАТЫ И ВЕРТОЛЁТ';
+    G.msgT = 3.5;
     spawnEnemy('suv', 0, -1);
     spawnEnemy('suv', 1, 1);
     spawnEnemy('heli', 0, 1);
   }
 
-  if (!G.flags.military && G.distance < 800) {
+  if (!G.flags.military && G.distance < 900) {
     G.flags.military = true;
-    G.msg = 'ВОЕННАЯ ЧАСТЬ! ВСЁ СЕРЬЁЗНО';
-    G.msgT = 3;
+    G.msg = 'ВОЕННАЯ ЧАСТЬ: БАЗУКА И БТР';
+    G.msgT = 3.5;
     spawnEnemy('apc', 0, -1);
     spawnEnemy('truck', 1, 1);
     spawnEnemy('heli', 1, -1);
@@ -923,11 +1194,12 @@ function updatePhases(dt) {
     G.nukePos = v(car.x + rnd(-40, 40), 260, car.z + 720);
     G.msg = 'ЯДЕРНАЯ БОЕГОЛОВКА! ЖМИ В ПОЛ!';
     G.msgT = 4;
-    sfx(60, 1.2, 'sawtooth', 0.2);
+    startNukeSound(10);
   }
 
   if (G.flags.nuke) {
     G.nukeT -= dt;
+
     if (G.nukePos) {
       const k = clamp(1 - G.nukeT / 10, 0, 1);
       G.nukePos = v(
@@ -936,9 +1208,16 @@ function updatePhases(dt) {
         lerp(car.z + 720, car.z, k * k)
       );
     }
+
+    const fear = clamp(1 - G.nukeT / 10, 0, 1);
+    G.shake = Math.max(G.shake, 1.2 + fear * 15);
+
     if (G.nukeT <= 0 && G.distance > 0) {
-      explodeAt(v(car.x, 30, car.z + 120), 4);
-      G.flash = 1.4;
+      explodeAt(v(car.x, 26, car.z + 90), 5);
+      G.flash = 1.6;
+      G.shake = 40;
+      G.concuss = 1;
+      sfxBoom();
       loseGame('ЯДЕРНЫЙ УДАР');
     }
   }
@@ -950,17 +1229,22 @@ function winGame() {
   G.over = true;
   G.running = false;
   G.win = true;
-  mouseFire = false;
+  mouseDown = false;
+  stopNukeSound();
+  if (document.exitPointerLock) document.exitPointerLock();
 
-  explodeAt(v(G.car.x, 4, G.car.z - 60), 3.5);
+  explodeAt(v(G.car.x, 4, G.car.z + 40), 3);
   G.flash = 1.2;
   sfxBoom();
 
   document.getElementById('resultTitle').textContent = 'ВЫ СБЕЖАЛИ!';
   document.getElementById('resultText').innerHTML =
     'Граница Саратовской области позади.<br>' +
-    'Сбито машин и вертолётов: <b>' + G.kills + '</b><br>' +
+    'Выключено полицейских: <b>' + G.killsOfficers + '</b> • сбито машин: <b>' + G.kills + '</b><br>' +
     'Но поезд «Саратов → Саратов» всё равно ходит по расписанию.';
+
+  if (netHost) netSend({ t: 'over', win: true, text: document.getElementById('resultText').innerHTML });
+
   document.getElementById('result').classList.add('show');
 }
 
@@ -968,13 +1252,18 @@ function loseGame(reason) {
   if (G.over) return;
   G.over = true;
   G.running = false;
-  mouseFire = false;
+  mouseDown = false;
+  stopNukeSound();
+  if (document.exitPointerLock) document.exitPointerLock();
 
   document.getElementById('resultTitle').textContent = 'ПОБЕГ НЕ УДАЛСЯ';
   document.getElementById('resultText').innerHTML =
     '<b>' + reason + '</b><br>' +
     'Вы не доехали ' + Math.ceil(G.distance) + ' м.<br>' +
     'Саратов не отпускает.';
+
+  if (netHost) netSend({ t: 'over', win: false, text: document.getElementById('resultText').innerHTML });
+
   document.getElementById('result').classList.add('show');
   sfxBoom();
 }
@@ -984,70 +1273,380 @@ function update(dt) {
   if (!G.running || G.paused || G.over) return;
   G.time += dt;
 
+  // пассажир в онлайне: только обзор и стрельба, мир приходит от водителя
+  if (G.mode === 'coop' && G.role === 'gunner') {
+    G.car.z += G.car.speed * dt;
+    G.car.x = clamp(G.car.x, -6.2, 6.2);
+    G.distance = Math.max(0, WORLD_END - G.car.z);
+    G.bob += (6 + G.car.speed * 0.16) * dt;
+
+    updateCamera();
+
+    if (mouseDown) fireWeapon();
+
+    updateTracers(dt);
+    updateParticles(dt);
+
+    G.shake *= Math.pow(0.02, dt);
+    G.concuss = Math.max(0, G.concuss - dt * 0.42);
+    G.damageFlash = Math.max(0, G.damageFlash - dt * 1.8);
+    G.flash = Math.max(0, G.flash - dt * 1.4);
+    G.msgT = Math.max(0, G.msgT - dt);
+    return;
+  }
+
   updateCar(dt);
-  updateCamera(dt);
+  updateCamera();
   updateEnemies(dt);
+  updateProjectiles(dt);
   updatePhases(dt);
 
-  G.target = pickTarget();
-
-  if (mouseFire) firePlayer();
-  botFire();
+  if (mouseDown) fireWeapon();
 
   updateTracers(dt);
   updateParticles(dt);
   updateDebris(dt);
 
   G.shake *= Math.pow(0.02, dt);
+  G.concuss = Math.max(0, G.concuss - dt * 0.42);
   G.damageFlash = Math.max(0, G.damageFlash - dt * 1.8);
   G.flash = Math.max(0, G.flash - dt * 1.4);
   G.msgT = Math.max(0, G.msgT - dt);
+
+  if (G.mode === 'coop' && G.role === 'driver') netTick(dt);
 }
 
+// ---------- Онлайн (WebRTC, сигнализация через публичный MQTT) ----------
+const SIGNAL_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:global.stun.twilio.com:3478' }
+];
+
+let mqttClient = null;
+let pc = null;
+let dc = null;
+let conn = null;
+let netAcc = 0;
+let netHost = false;
+let netRoomCode = '';
+
+function netSend(data) {
+  if (!conn || !conn.open) return;
+  try { conn.send(JSON.stringify(data)); } catch (e) {}
+}
+
+function netTick(dt) {
+  netAcc += dt;
+  if (netAcc < 0.06) return;
+  netAcc = 0;
+
+  netSend({
+    t: 'st',
+    car: { x: G.car.x, z: G.car.z, speed: G.car.speed, hp: G.car.hp, ammo: G.car.ammo, reserve: G.car.reserve, reload: G.car.reload },
+    dist: G.distance,
+    kills: G.kills,
+    ko: G.killsOfficers,
+    nuke: G.flags.nuke,
+    nukeT: G.nukeT,
+    msg: G.msg,
+    msgT: G.msgT,
+    time: G.time,
+    enemies: G.enemies.map((e) => ({
+      id: e.id, type: e.type, x: e.x, y: e.y, z: e.z,
+      alive: e.alive, disabled: e.disabled, officer: e.officer.alive
+    })),
+    grenades: G.grenades.map((g) => ({ x: g.pos.x, y: g.pos.y, z: g.pos.z })),
+    rockets: G.rockets.map((r) => ({ x: r.pos.x, y: r.pos.y, z: r.pos.z }))
+  });
+}
+
+function applyState(st) {
+  G.car.x = st.car.x;
+  G.car.z = st.car.z;
+  G.car.speed = st.car.speed;
+  G.car.hp = st.car.hp;
+  G.car.ammo = st.car.ammo;
+  G.car.reserve = st.car.reserve;
+  G.car.reload = st.car.reload;
+  G.distance = st.dist;
+  G.kills = st.kills;
+  G.killsOfficers = st.ko;
+  G.flags.nuke = st.nuke;
+  G.nukeT = st.nukeT;
+  G.msg = st.msg;
+  G.msgT = st.msgT;
+  G.time = st.time;
+
+  const byId = {};
+  for (const e of G.enemies) byId[e.id] = e;
+
+  G.enemies = st.enemies.map((s) => {
+    const cur = byId[s.id];
+    return {
+      id: s.id,
+      type: s.type,
+      x: s.x,
+      y: s.y,
+      z: s.z,
+      alive: s.alive,
+      disabled: s.disabled,
+      carHp: cur ? cur.carHp : 100,
+      officer: { hp: s.officer ? 50 : 0, alive: s.officer },
+      fireCd: 0,
+      nadeCd: 0,
+      rocketCd: 0,
+      slot: 0,
+      side: s.x > G.car.x ? 1 : -1,
+      yaw: 0,
+      rotor: cur ? cur.rotor : 0,
+      hitFlash: cur ? cur.hitFlash : 0
+    };
+  });
+
+  G.grenades = st.grenades.map((g) => ({ pos: v(g.x, g.y, g.z), vel: v(0, -1, 0), fuse: 1, spin: 0 }));
+  G.rockets = st.rockets.map((r) => ({ pos: v(r.x, r.y, r.z), vel: v(0, 0, 0), life: 1, smoke: 0 }));
+}
+
+function onNetData(data) {
+  if (!data || !data.t) return;
+
+  if (data.t === 'fire' && netHost) {
+    const e = G.enemies.find((x) => x.id === data.id);
+    if (e) damageEnemy(e, 9, 16, data.part);
+    return;
+  }
+
+  if (data.t === 'st' && !netHost) {
+    applyState(data);
+    return;
+  }
+
+  if (data.t === 'start' && !netHost) {
+    startGame('coop', 'gunner');
+    return;
+  }
+
+  if (data.t === 'over' && !netHost) {
+    document.getElementById('resultTitle').textContent = data.win ? 'ВЫ СБЕЖАЛИ!' : 'ПОБЕГ НЕ УДАЛСЯ';
+    document.getElementById('resultText').innerHTML = data.text;
+    document.getElementById('result').classList.add('show');
+    G.running = false;
+    G.over = true;
+  }
+}
+
+function setStatus(which, text) {
+  const el = document.getElementById(which === 'net' ? 'hostStatus' : 'joinStatus');
+  if (el) el.textContent = text;
+}
+
+function loadMqttLib() {
+  if (window.mqtt) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('mqtt-lib'));
+    document.head.appendChild(s);
+    setTimeout(() => reject(new Error('mqtt-timeout')), 9000);
+  });
+}
+
+function connectSignal(onReady) {
+  mqttClient = mqtt.connect(SIGNAL_BROKER, {
+    clientId: 'sarvg_' + Math.random().toString(16).slice(2),
+    reconnectPeriod: 3000,
+    connectTimeout: 9000
+  });
+
+  mqttClient.on('connect', onReady);
+  mqttClient.on('error', (e) => {
+    document.getElementById('netWarn').textContent = 'Сигнальный сервер недоступен: ' + (e && e.message ? e.message : 'сеть');
+  });
+}
+
+function topic(name) {
+  return 'vibegames/saratov/' + netRoomCode + '/' + name;
+}
+
+function waitIce(connection) {
+  return new Promise((resolve) => {
+    if (connection.iceGatheringState === 'complete') return resolve();
+    const done = () => {
+      if (connection.iceGatheringState === 'complete') {
+        connection.removeEventListener('icegatheringstatechange', done);
+        resolve();
+      }
+    };
+    connection.addEventListener('icegatheringstatechange', done);
+    setTimeout(resolve, 3500);
+  });
+}
+
+function setupChannel(channel) {
+  dc = channel;
+
+  dc.onopen = () => {
+    conn = { open: true, send: (s) => { try { dc.send(s); } catch (e) {} } };
+    setStatus('net', 'друг подключился — поехали');
+    setStatus('join', 'соединение установлено — вы на пассажирском');
+
+    if (netHost) {
+      netSend({ t: 'start' });
+      startGame('coop', 'driver');
+    }
+  };
+
+  dc.onmessage = (ev) => {
+    try { onNetData(JSON.parse(ev.data)); } catch (e) {}
+  };
+
+  dc.onclose = () => {
+    if (conn) conn.open = false;
+    if (G.running) {
+      G.msg = 'ДРУГ ОТКЛЮЧИЛСЯ';
+      G.msgT = 4;
+    }
+  };
+}
+
+async function hostRoom() {
+  if (netHost || netRoomCode) return;
+
+  netHost = true;
+  netRoomCode = 's' + Math.random().toString(36).slice(2, 7);
+
+  const link = location.origin + location.pathname + '?room=' + netRoomCode;
+  document.getElementById('hostBox').style.display = 'flex';
+  document.getElementById('hostLink').value = link;
+
+  setStatus('net', 'готовим комнату…');
+
+  try {
+    await loadMqttLib();
+  } catch (e) {
+    document.getElementById('netWarn').textContent = 'Не загрузилась библиотека MQTT — проверьте интернет.';
+    return;
+  }
+
+  connectSignal(async () => {
+    mqttClient.subscribe(topic('answer'));
+
+    pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    setupChannel(pc.createDataChannel('game', { ordered: true }));
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await waitIce(pc);
+
+    mqttClient.publish(topic('offer'), JSON.stringify(pc.localDescription), { retain: true, qos: 0 });
+    setStatus('net', 'комната готова. Скинь ссылку другу и жди.');
+
+    const republish = setInterval(() => {
+      if (!pc || (conn && conn.open)) { clearInterval(republish); return; }
+      if (mqttClient && mqttClient.connected) {
+        mqttClient.publish(topic('offer'), JSON.stringify(pc.localDescription), { retain: true, qos: 0 });
+      }
+    }, 2500);
+  });
+
+  if (mqttClient) {
+    mqttClient.on('message', async (t, payload) => {
+      if (t !== topic('answer') || !pc) return;
+      if (pc.signalingState === 'stable') return;
+      try {
+        await pc.setRemoteDescription(JSON.parse(payload.toString()));
+        setStatus('net', 'друг найден, соединяемся…');
+      } catch (e) {}
+    });
+  }
+}
+
+async function joinRoom(code) {
+  if (netRoomCode) return;
+  if (!code) return;
+
+  netHost = false;
+  netRoomCode = code.trim().toLowerCase();
+
+  setStatus('join', 'ищем комнату ' + netRoomCode + '…');
+
+  try {
+    await loadMqttLib();
+  } catch (e) {
+    document.getElementById('netWarn').textContent = 'Не загрузилась библиотека MQTT — проверьте интернет.';
+    return;
+  }
+
+  connectSignal(() => {
+    mqttClient.subscribe(topic('offer'));
+  });
+
+  if (mqttClient) {
+    mqttClient.on('message', async (t, payload) => {
+      if (t !== topic('offer')) return;
+
+      const desc = JSON.parse(payload.toString());
+
+      if (!pc) {
+        pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+        pc.ondatachannel = (ev) => setupChannel(ev.channel);
+      }
+
+      if (pc.signalingState !== 'stable') return;
+
+      try {
+        await pc.setRemoteDescription(desc);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await waitIce(pc);
+        mqttClient.publish(topic('answer'), JSON.stringify(pc.localDescription), { retain: true, qos: 0 });
+        setStatus('join', 'подключение… ждём подтверждения');
+      } catch (e) {
+        setStatus('join', 'ошибка соединения');
+      }
+    });
+  }
+}
 // ---------- Проекция ----------
 function project(p) {
   const cam = G.camera;
   const dx = p.x - cam.pos.x, dy = p.y - cam.pos.y, dz = p.z - cam.pos.z;
   const cz = dx * cam.fwd.x + dy * cam.fwd.y + dz * cam.fwd.z;
-  if (cz < 0.3) return null;
+  if (cz < 0.25) return null;
   const sx = dx * cam.right.x + dy * cam.right.y + dz * cam.right.z;
   const sy = dx * cam.up.x + dy * cam.up.y + dz * cam.up.z;
-  const s = focal / cz * (1 + G.shake * 0.0004);
-  return {
-    x: W / 2 + sx * s + (Math.random() - 0.5) * G.shake,
-    y: H / 2 - sy * s + (Math.random() - 0.5) * G.shake,
-    z: cz
-  };
+  const s = focal / cz;
+  const shakeX = (Math.random() - 0.5) * G.shake;
+  const shakeY = (Math.random() - 0.5) * G.shake;
+  return { x: W / 2 + sx * s + shakeX, y: H / 2 - sy * s + shakeY, z: cz };
 }
 
 const FOG = { r: 44, g: 26, b: 22 };
 
 function fogMix(rgb, depth) {
   const t = clamp((depth - 120) * 0.0011, 0, 0.82);
-  const r = Math.round(rgb.r + (FOG.r - rgb.r) * t);
-  const g = Math.round(rgb.g + (FOG.g - rgb.g) * t);
-  const b = Math.round(rgb.b + (FOG.b - rgb.b) * t);
-  return 'rgb(' + r + ',' + g + ',' + b + ')';
+  return 'rgb(' +
+    Math.round(rgb.r + (FOG.r - rgb.r) * t) + ',' +
+    Math.round(rgb.g + (FOG.g - rgb.g) * t) + ',' +
+    Math.round(rgb.b + (FOG.b - rgb.b) * t) + ')';
 }
 
-function paintFace(pts, rgb, depth) {
-  ctx.beginPath();
-  ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-  ctx.closePath();
-  const col = fogMix(rgb, depth);
-  ctx.fillStyle = col;
-  ctx.fill();
-  ctx.strokeStyle = col;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-}
-
-// ---------- Список отрисовки ----------
 let drawList = [];
 
-function pushFace(pts, rgb, depth) {
-  drawList.push({ kind: 'face', pts, rgb, depth });
+function paintFace(g, pts, rgb, depth) {
+  g.beginPath();
+  g.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+  g.closePath();
+  const col = fogMix(rgb, depth);
+  g.fillStyle = col;
+  g.fill();
+  g.strokeStyle = col;
+  g.lineWidth = 1;
+  g.stroke();
 }
 
 function drawModel(faces, ox, oy, oz, yaw) {
@@ -1060,13 +1659,9 @@ function drawModel(faces, ox, oy, oz, yaw) {
 
     for (let j = 0; j < f.pts.length; j++) {
       const raw = f.pts[j];
-      const px = raw.length ? raw[0] : raw.x;
-      const py = raw.length ? raw[1] : raw.y;
-      const pz = raw.length ? raw[2] : raw.z;
-
+      const px = raw[0], py = raw[1], pz = raw[2];
       const rx = px * cs + pz * sn;
       const rz = -px * sn + pz * cs;
-
       const sp = project(v(ox + rx, oy + py, oz + rz));
       if (!sp) { ok = false; break; }
       pts.push(sp);
@@ -1077,15 +1672,13 @@ function drawModel(faces, ox, oy, oz, yaw) {
     let depth = 0;
     for (let j = 0; j < pts.length; j++) depth += pts[j].z;
     depth /= pts.length;
+    if (depth > 500) continue;
 
-    if (depth > 900) continue;
-
-    pushFace(pts, f.rgb, depth);
+    drawList.push({ kind: 'face', pts, rgb: f.rgb, depth });
   }
 }
 
-// ---------- Спрайты-вывески ----------
-function drawImageQuad(img, q) {
+function drawImageQuad(g, img, q) {
   const iw = img.width, ih = img.height;
 
   tri(0, 0, iw, 0, iw, ih, q[0], q[1], q[2]);
@@ -1102,23 +1695,57 @@ function drawImageQuad(img, q) {
     const e = p0.x - a * u0 - c * v0;
     const f = p0.y - b * u0 - d * v0;
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(p0.x, p0.y);
-    ctx.lineTo(p1.x, p1.y);
-    ctx.lineTo(p2.x, p2.y);
-    ctx.closePath();
-    ctx.clip();
-    ctx.transform(a, b, c, d, e, f);
-    ctx.drawImage(img, 0, 0);
-    ctx.restore();
+    g.save();
+    g.beginPath();
+    g.moveTo(p0.x, p0.y);
+    g.lineTo(p1.x, p1.y);
+    g.lineTo(p2.x, p2.y);
+    g.closePath();
+    g.clip();
+    g.transform(a, b, c, d, e, f);
+    g.drawImage(img, 0, 0);
+    g.restore();
   }
 }
 
-function drawSigns() {
+// ---------- Мир ----------
+function drawWorld(g) {
+  const car = G.car;
+
+  for (let i = 0; i < world.faces.length; i++) {
+    const f = world.faces[i];
+    const cz = (f.pts[0].z + f.pts[2].z) * 0.5;
+
+    if (cz < car.z - 60) continue;
+    if (cz > car.z + 700) continue;
+
+    const pts = [];
+    let ok = true;
+    for (let j = 0; j < f.pts.length; j++) {
+      const sp = project(f.pts[j]);
+      if (!sp) { ok = false; break; }
+      pts.push(sp);
+    }
+    if (!ok) continue;
+
+    let depth = 0;
+    for (let j = 0; j < pts.length; j++) depth += pts[j].z;
+    depth /= pts.length;
+
+    drawList.push({ kind: 'face', pts, rgb: f.rgb, depth });
+  }
+
+  for (const lp of world.lights) {
+    const d = lp.z - car.z;
+    if (d < -40 || d > 420) continue;
+    const sp = project(lp);
+    if (!sp) continue;
+    drawList.push({ kind: 'light', p: sp, r: clamp(300 / sp.z, 1, 10), depth: sp.z + 0.4, color: '#ffcf80' });
+  }
+
   for (const s of world.signs) {
-    const dist = s.pos.z - G.car.z;
-    if (dist < -20 || dist > 900) continue;
+    const dist = s.pos.z - car.z;
+    if (dist < -30 || dist > 700) continue;
 
     const w = s.width;
     const h = w * (s.sprite.height / s.sprite.width);
@@ -1135,76 +1762,217 @@ function drawSigns() {
   }
 }
 
-// ---------- Мир ----------
-function drawWorld() {
-  const car = G.car;
+function drawActors() {
+  for (const e of G.enemies) {
+    if (!e.alive) continue;
 
-  for (let i = 0; i < world.faces.length; i++) {
-    const f = world.faces[i];
-    const p0 = f.pts[0], p2 = f.pts[2];
-    const cz = (p0.z + p2.z) * 0.5;
+    if (e.type === 'heli') {
+      drawModel(HELI_MODEL, e.x, e.y, e.z, Math.sin(G.time) * 0.15);
 
-    if (cz < car.z - 40) continue;
-    if (cz > car.z + 720) continue;
-    if (Math.abs(cz - car.z) > 700) continue;
-
-    const pts = [];
-    let ok = true;
-    for (let j = 0; j < f.pts.length; j++) {
-      const sp = project(f.pts[j]);
-      if (!sp) { ok = false; break; }
-      pts.push(sp);
+      const top = project(v(e.x, e.y + 1.45, e.z));
+      if (top) {
+        drawList.push({ kind: 'rotor', p: top, r: clamp(320 / top.z, 5, 90), depth: top.z - 0.2, spin: e.rotor });
+      }
+    } else {
+      drawModel(ENEMY_MODELS[e.type], e.x, 0, e.z, e.yaw);
     }
-    if (!ok) continue;
 
-    let depth = 0;
-    for (let j = 0; j < pts.length; j++) depth += pts[j].z;
-    depth /= pts.length;
+    if (e.officer.alive && !e.disabled) {
+      const op = officerPos(e);
+      drawModel(OFFICER_MODELS[e.type], op.x, op.y - 0.35, op.z, Math.atan2(G.car.x - op.x, G.car.z - op.z));
 
-    pushFace(pts, f.rgb, depth);
+      const flash = project(v(op.x, op.y + 0.3, op.z));
+      if (flash && e.fireCd < 0.12) {
+        drawList.push({ kind: 'spark', p: flash, r: clamp(200 / flash.z, 2, 14), depth: flash.z - 0.1, color: '#ffd27a' });
+      }
+    }
   }
+}
 
-  for (const lp of world.lights) {
-    const d = lp.z - car.z;
-    if (d < 0 || d > 480) continue;
-    const sp = project(lp);
+function drawProjectiles() {
+  for (const gr of G.grenades) {
+    const sp = project(gr.pos);
     if (!sp) continue;
-    const r = clamp(260 / sp.z, 1.2, 12);
-    drawList.push({ kind: 'light', p: sp, r: r, depth: sp.z + 0.4, color: '#ffcf80' });
+    const r = clamp(60 / sp.z, 1.5, 12);
+    const blink = Math.sin(gr.fuse * 22) > 0;
+    drawList.push({ kind: 'ball', p: sp, r: r, depth: sp.z - 0.3, color: blink ? '#ff4a3a' : '#3a4a2a', glow: blink });
+  }
+
+  for (const rk of G.rockets) {
+    const sp = project(rk.pos);
+    if (!sp) continue;
+    const r = clamp(120 / sp.z, 2, 18);
+    drawList.push({ kind: 'spark', p: sp, r: r, depth: sp.z - 0.3, color: '#ffb347' });
   }
 }
 
-// ---------- Небо и дорога ----------
-function drawSky() {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0a0c14');
-  g.addColorStop(0.42, '#1a1420');
-  g.addColorStop(0.72, '#40201a');
-  g.addColorStop(1, '#241410');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-
-  const horizon = H / 2 + 40;
-  const glow = ctx.createRadialGradient(W * 0.72, horizon, 10, W * 0.72, horizon, H * 0.6);
-  glow.addColorStop(0, 'rgba(255, 140, 60, 0.22)');
-  glow.addColorStop(1, 'rgba(255, 90, 30, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
+function drawDebrisList() {
+  for (const d of G.debris) {
+    const sp = project(d.pos);
+    if (!sp) continue;
+    drawList.push({
+      kind: 'debris', p: sp, s: clamp(d.size * 260 / sp.z, 1, 50),
+      r: d.rot.x + d.rot.z, color: d.color, depth: sp.z - 0.5
+    });
+  }
 }
 
-function drawRoad() {
-  const car = G.car;
+function flushDrawList(g) {
+  drawList.sort((a, b) => b.depth - a.depth);
 
+  for (let i = 0; i < drawList.length; i++) {
+    const it = drawList[i];
+
+    if (it.kind === 'face') {
+      paintFace(g, it.pts, it.rgb, it.depth);
+
+    } else if (it.kind === 'sign') {
+      drawImageQuad(g, it.img, it.quad);
+
+    } else if (it.kind === 'light' || it.kind === 'spark') {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      const gl = g.createRadialGradient(it.p.x, it.p.y, 0, it.p.x, it.p.y, it.r * 3);
+      gl.addColorStop(0, it.color);
+      gl.addColorStop(1, 'rgba(255, 160, 60, 0)');
+      g.fillStyle = gl;
+      g.beginPath();
+      g.arc(it.p.x, it.p.y, it.r * 3, 0, 6.2832);
+      g.fill();
+      g.restore();
+
+    } else if (it.kind === 'ball') {
+      g.save();
+      if (it.glow) g.globalCompositeOperation = 'lighter';
+      g.fillStyle = it.color;
+      g.beginPath();
+      g.arc(it.p.x, it.p.y, it.r, 0, 6.2832);
+      g.fill();
+      g.restore();
+
+    } else if (it.kind === 'debris') {
+      g.save();
+      g.translate(it.p.x, it.p.y);
+      g.rotate(it.r);
+      g.fillStyle = it.color;
+      g.fillRect(-it.s / 2, -it.s / 2, it.s, it.s);
+      g.restore();
+
+    } else if (it.kind === 'rotor') {
+      g.save();
+      g.globalAlpha = 0.32;
+      g.strokeStyle = '#c8d0d8';
+      g.lineWidth = clamp(it.r * 0.1, 1, 4);
+      for (let k = 0; k < 2; k++) {
+        const a = it.spin + k * Math.PI / 2;
+        g.beginPath();
+        g.moveTo(it.p.x - Math.cos(a) * it.r, it.p.y - Math.sin(a) * it.r * 0.35);
+        g.lineTo(it.p.x + Math.cos(a) * it.r, it.p.y + Math.sin(a) * it.r * 0.35);
+        g.stroke();
+      }
+      g.restore();
+    }
+  }
+
+  drawList.length = 0;
+}
+
+function drawParticlesAndTracers(g) {
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+
+  for (const t of G.tracers) {
+    const a = project(t.a);
+    const b = project(t.b);
+    if (!a || !b) continue;
+    g.strokeStyle = t.enemy ? 'rgba(255, 150, 80, 0.85)' : 'rgba(255, 240, 190, 0.95)';
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.moveTo(a.x, a.y);
+    g.lineTo(b.x, b.y);
+    g.stroke();
+  }
+
+  for (const p of G.particles) {
+    const sp = project(p.pos);
+    if (!sp) continue;
+    const k = clamp(p.life / p.max, 0, 1);
+    const r = clamp(p.size * 150 / sp.z, 1, 46);
+    g.globalAlpha = k * (p.glow ? 0.95 : 0.4);
+    g.fillStyle = p.color;
+    g.beginPath();
+    g.arc(sp.x, sp.y, r, 0, 6.2832);
+    g.fill();
+  }
+
+  g.globalAlpha = 1;
+  g.restore();
+}
+
+function drawNuke(g) {
+  if (!G.nukePos) return;
+  const sp = project(G.nukePos);
+  if (!sp) return;
+
+  const h = project(v(G.nukePos.x, G.nukePos.y + 260, G.nukePos.z + 40));
+
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+
+  if (h) {
+    const grd = g.createLinearGradient(sp.x, sp.y, h.x, h.y);
+    grd.addColorStop(0, 'rgba(255, 220, 160, 0.55)');
+    grd.addColorStop(1, 'rgba(255, 90, 30, 0)');
+    g.strokeStyle = grd;
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(sp.x, sp.y);
+    g.lineTo(h.x, h.y);
+    g.stroke();
+  }
+
+  const r = clamp(520 / sp.z, 3, 40);
+  const gl = g.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, r * 4);
+  gl.addColorStop(0, 'rgba(255,255,240,1)');
+  gl.addColorStop(0.3, 'rgba(255,190,90,0.9)');
+  gl.addColorStop(1, 'rgba(255,80,20,0)');
+  g.fillStyle = gl;
+  g.beginPath();
+  g.arc(sp.x, sp.y, r * 4, 0, 6.2832);
+  g.fill();
+
+  g.restore();
+}
+
+// ---------- Мир вокруг: небо, дорога ----------
+function drawSky(g) {
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#0a0c14');
+  sky.addColorStop(0.42, '#1a1420');
+  sky.addColorStop(0.72, '#40201a');
+  sky.addColorStop(1, '#241410');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, H);
+
+  const glow = g.createRadialGradient(W * 0.7, H * 0.55, 10, W * 0.7, H * 0.55, H * 0.7);
+  glow.addColorStop(0, 'rgba(255, 140, 60, 0.2)');
+  glow.addColorStop(1, 'rgba(255, 90, 30, 0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, H);
+}
+
+function drawRoad(g) {
+  const car = G.car;
   const nearZ = car.z + 1;
   const farZ = car.z + 1500;
 
   const groundFar = project(v(0, 0, farZ));
   if (groundFar) {
-    const gnd = ctx.createLinearGradient(0, groundFar.y, 0, H);
+    const gnd = g.createLinearGradient(0, groundFar.y, 0, H);
     gnd.addColorStop(0, '#2a2018');
-    gnd.addColorStop(1, '#1a1414');
-    ctx.fillStyle = gnd;
-    ctx.fillRect(0, groundFar.y, W, H - groundFar.y);
+    gnd.addColorStop(1, '#171212');
+    g.fillStyle = gnd;
+    g.fillRect(0, groundFar.y, W, H - groundFar.y);
   }
 
   const nl = project(v(-ROAD_W / 2, 0, nearZ));
@@ -1213,218 +1981,364 @@ function drawRoad() {
   const fr = project(v(ROAD_W / 2, 0, farZ));
 
   if (nl && nr && fl && fr) {
-    ctx.beginPath();
-    ctx.moveTo(nl.x, nl.y);
-    ctx.lineTo(nr.x, nr.y);
-    ctx.lineTo(fr.x, fr.y);
-    ctx.lineTo(fl.x, fl.y);
-    ctx.closePath();
-    const rg = ctx.createLinearGradient(0, nl.y, 0, fl.y);
+    g.beginPath();
+    g.moveTo(nl.x, nl.y);
+    g.lineTo(nr.x, nr.y);
+    g.lineTo(fr.x, fr.y);
+    g.lineTo(fl.x, fl.y);
+    g.closePath();
+    const rg = g.createLinearGradient(0, nl.y, 0, fl.y);
     rg.addColorStop(0, '#141114');
     rg.addColorStop(0.7, '#191418');
     rg.addColorStop(1, '#2a2018');
-    ctx.fillStyle = rg;
-    ctx.fill();
+    g.fillStyle = rg;
+    g.fill();
   }
 
-  // обочины
   for (const side of [-1, 1]) {
-    const a1 = project(v(side * (ROAD_W / 2 - 0.4), 0.02, car.z + 2));
-    const a2 = project(v(side * (ROAD_W / 2 - 0.4), 0.02, car.z + 260));
-    const b1 = project(v(side * (ROAD_W / 2 + 0.4), 0.02, car.z + 2));
-    const b2 = project(v(side * (ROAD_W / 2 + 0.4), 0.02, car.z + 260));
+    const a1 = project(v(side * (ROAD_W / 2 + 0.35), 0.02, car.z + 2));
+    const a2 = project(v(side * (ROAD_W / 2 + 0.35), 0.02, car.z + 240));
+    const b1 = project(v(side * (ROAD_W / 2 + 0.95), 0.02, car.z + 2));
+    const b2 = project(v(side * (ROAD_W / 2 + 0.95), 0.02, car.z + 240));
     if (a1 && a2 && b1 && b2) {
-      ctx.beginPath();
-      ctx.moveTo(a1.x, a1.y);
-      ctx.lineTo(a2.x, a2.y);
-      ctx.lineTo(b2.x, b2.y);
-      ctx.lineTo(b1.x, b1.y);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(220, 200, 160, 0.22)';
-      ctx.fill();
+      g.beginPath();
+      g.moveTo(a1.x, a1.y);
+      g.lineTo(a2.x, a2.y);
+      g.lineTo(b2.x, b2.y);
+      g.lineTo(b1.x, b1.y);
+      g.closePath();
+      g.fillStyle = 'rgba(220, 200, 160, 0.18)';
+      g.fill();
     }
   }
 
-  // разметка
   const start = Math.floor(car.z / 26) * 26;
-  for (let z = start; z < car.z + 420; z += 26) {
+  for (let z = start; z < car.z + 380; z += 26) {
     const d = z - car.z;
-    if (d < 2) continue;
-    const alpha = clamp(1 - d / 420, 0, 1) * 0.7;
+    if (d < 3) continue;
+    const alpha = clamp(1 - d / 380, 0, 1) * 0.6;
     const q1 = project(v(-0.35, 0.03, z));
     const q2 = project(v(0.35, 0.03, z));
     const q3 = project(v(0.35, 0.03, z + 13));
     const q4 = project(v(-0.35, 0.03, z + 13));
     if (!q1 || !q2 || !q3 || !q4) continue;
-    ctx.beginPath();
-    ctx.moveTo(q1.x, q1.y);
-    ctx.lineTo(q2.x, q2.y);
-    ctx.lineTo(q3.x, q3.y);
-    ctx.lineTo(q4.x, q4.y);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(230, 214, 176, ' + alpha + ')';
-    ctx.fill();
+    g.beginPath();
+    g.moveTo(q1.x, q1.y);
+    g.lineTo(q2.x, q2.y);
+    g.lineTo(q3.x, q3.y);
+    g.lineTo(q4.x, q4.y);
+    g.closePath();
+    g.fillStyle = 'rgba(230, 214, 176, ' + alpha + ')';
+    g.fill();
   }
 }
 
-// ---------- Объекты ----------
-function drawActors() {
-  const car = G.car;
+// ---------- Кокпит и оружие ----------
+function drawCockpit(g) {
+  const px = -Math.sin(G.look.yaw) * 110;
+  const py = G.look.pitch * 110;
 
-  drawModel(PLAYER_MODEL, car.x, 0, car.z, car.yaw);
+  // капот и торпедо
+  g.save();
+  g.translate(px * 0.35, py * 0.18);
 
-  for (const e of G.enemies) {
-    if (!e.alive) continue;
+  const dashY = H * 0.72;
+  const dash = g.createLinearGradient(0, dashY - 40, 0, H);
+  dash.addColorStop(0, '#3a2a24');
+  dash.addColorStop(0.14, '#241a18');
+  dash.addColorStop(0.35, '#151110');
+  dash.addColorStop(1, '#070505');
+  g.fillStyle = dash;
+  g.beginPath();
+  g.moveTo(-60, H);
+  g.lineTo(-60, dashY + 26);
+  g.quadraticCurveTo(W * 0.5, dashY - 40, W + 60, dashY + 26);
+  g.lineTo(W + 60, H);
+  g.closePath();
+  g.fill();
 
-    if (e.type === 'heli') {
-      drawModel(HELI_MODEL, e.x, e.y, e.z, Math.sin(G.time) * 0.12);
+  // блеск кромки капота
+  g.strokeStyle = 'rgba(255, 190, 140, 0.22)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(-60, dashY + 26);
+  g.quadraticCurveTo(W * 0.5, dashY - 40, W + 60, dashY + 26);
+  g.stroke();
 
-      const top = project(v(e.x, e.y + 1.45, e.z));
-      if (top) {
-        const r = clamp(300 / top.z, 6, 90);
-        drawList.push({ kind: 'rotor', p: top, r: r, depth: top.z - 0.2, spin: e.rotor });
-      }
-      const beacon = project(v(e.x, e.y - 0.2, e.z + 1.2));
-      if (beacon) {
-        drawList.push({
-          kind: 'light', p: beacon, r: clamp(160 / beacon.z, 2, 10),
-          depth: beacon.z - 0.3,
-          color: Math.sin(G.time * 8) > 0 ? '#ff4a4a' : '#4a8cff'
-        });
-      }
-    } else {
-      drawModel(ENEMY_MODELS[e.type], e.x, 0, e.z, e.yaw);
+  // лобовое стекло: блик сверху
+  const glass = g.createLinearGradient(0, 0, 0, H * 0.5);
+  glass.addColorStop(0, 'rgba(140, 170, 200, 0.10)');
+  glass.addColorStop(1, 'rgba(140, 170, 200, 0)');
+  g.fillStyle = glass;
+  g.fillRect(0, 0, W, H * 0.5);
+
+  // приборка: два прибора слева от руля
+  const dialY = dashY + 16;
+  const dialX = W * 0.22;
+
+  for (let k = 0; k < 2; k++) {
+    const cx = dialX + k * 74;
+
+    g.fillStyle = '#0b0908';
+    g.beginPath();
+    g.arc(cx, dialY, 28, 0, 6.2832);
+    g.fill();
+    g.strokeStyle = 'rgba(255, 150, 60, 0.45)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(cx, dialY, 28, Math.PI * 0.75, Math.PI * 2.25);
+    g.stroke();
+
+    const val = k === 0 ? clamp(G.car.speed / 92, 0, 1) : clamp(G.car.hp / G.car.maxHp, 0, 1);
+    const ang = Math.PI * 1.25 + val * Math.PI * 1.5;
+
+    g.strokeStyle = k === 0 ? '#ff8a3c' : (val > 0.4 ? '#4fd07a' : '#ff4a3a');
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.moveTo(cx, dialY);
+    g.lineTo(cx + Math.cos(ang) * 21, dialY + Math.sin(ang) * 21);
+    g.stroke();
+  }
+
+  // руль
+  const wheelX = (G.mode === 'coop' && G.role === 'gunner') ? W * 0.8 : W * 0.52;
+  g.strokeStyle = '#2a221e';
+  g.lineWidth = 22;
+  g.beginPath();
+  g.arc(wheelX, H + 120, 158, Math.PI * 1.14, Math.PI * 1.86);
+  g.stroke();
+  g.lineWidth = 8;
+  g.strokeStyle = '#3a2f29';
+  g.beginPath();
+  g.arc(wheelX, H + 120, 112, Math.PI * 1.12, Math.PI * 1.88);
+  g.stroke();
+  g.fillStyle = '#332a25';
+  g.fillRect(wheelX - 64, H - 52, 128, 16);
+
+  g.restore();
+
+  // стойки лобового стекла
+  g.save();
+  g.translate(px * 0.9, py * 0.5);
+  g.fillStyle = '#0d0a0a';
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(W * 0.075, 0);
+  g.lineTo(W * 0.035, H);
+  g.lineTo(0, H);
+  g.closePath();
+  g.fill();
+  g.beginPath();
+  g.moveTo(W, 0);
+  g.lineTo(W * 0.925, 0);
+  g.lineTo(W * 0.965, H);
+  g.lineTo(W, H);
+  g.closePath();
+  g.fill();
+
+  // зеркало
+  g.fillStyle = '#120e0d';
+  g.fillRect(W * 0.44, 10, W * 0.12, 26);
+  g.restore();
+}
+
+function drawWeapon(g) {
+  const px = -Math.sin(G.look.yaw) * 110;
+  const recoil = G.recoil * 16;
+  const bx = W * 0.06 + px * 0.3;
+  const by = H * 0.9 + G.look.pitch * 55 + recoil * 0.7;
+
+  g.save();
+  g.translate(bx, by);
+  g.rotate(-0.38 - G.look.pitch * 0.22);
+
+  // приклад
+  g.fillStyle = '#4a3526';
+  g.beginPath();
+  g.moveTo(-120, 20);
+  g.lineTo(-10, -6);
+  g.lineTo(-10, 44);
+  g.lineTo(-110, 78);
+  g.closePath();
+  g.fill();
+
+  // ствольная коробка
+  g.fillStyle = '#3a3230';
+  g.fillRect(-20, -22, 220, 46);
+  g.fillStyle = '#4a403c';
+  g.fillRect(-20, -22, 220, 10);
+
+  // ствол и газовая трубка
+  g.fillStyle = '#2c2724';
+  g.fillRect(196, -12, 150, 16);
+  g.fillStyle = '#3a3430';
+  g.fillRect(196, 10, 120, 12);
+  g.fillStyle = '#2c2724';
+  g.fillRect(330, -16, 26, 26);
+
+  // магазин
+  g.fillStyle = '#2a2420';
+  g.beginPath();
+  g.moveTo(80, 22);
+  g.lineTo(132, 22);
+  g.lineTo(120, 96);
+  g.lineTo(84, 96);
+  g.closePath();
+  g.fill();
+
+  // цевьё
+  g.fillStyle = '#4a3526';
+  g.fillRect(196, -20, 110, 20);
+
+  // руки
+  g.fillStyle = '#c98f63';
+  g.fillRect(150, 24, 54, 44);
+  g.fillStyle = '#b87d52';
+  g.fillRect(24, 16, 48, 38);
+
+  // прицельная планка
+  g.fillStyle = '#5a504a';
+  g.fillRect(-10, -30, 60, 8);
+
+  // вспышка
+  if (G.muzzle > 0.05) {
+    const m = G.muzzle;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const fl = g.createRadialGradient(362, -4, 0, 362, -4, 95 * m);
+    fl.addColorStop(0, 'rgba(255,250,220,' + (0.95 * m) + ')');
+    fl.addColorStop(0.35, 'rgba(255,190,80,' + (0.7 * m) + ')');
+    fl.addColorStop(1, 'rgba(255,90,20,0)');
+    g.fillStyle = fl;
+    g.beginPath();
+    g.arc(362, -4, 95 * m, 0, 6.2832);
+    g.fill();
+    g.restore();
+  }
+
+  g.restore();
+}
+
+// ---------- VHS ----------
+let grainTiles = [];
+let scanPattern = null;
+
+function buildGrain() {
+  grainTiles = [];
+  for (let k = 0; k < 4; k++) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const gg = c.getContext('2d');
+    const img = gg.createImageData(256, 256);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const n = Math.random() * 255;
+      img.data[i] = n;
+      img.data[i + 1] = n;
+      img.data[i + 2] = n;
+      img.data[i + 3] = 24;
     }
+    gg.putImageData(img, 0, 0);
+    grainTiles.push(c);
   }
+
+  const sc = document.createElement('canvas');
+  sc.width = 4;
+  sc.height = 4;
+  const sgg = sc.getContext('2d');
+  sgg.fillStyle = 'rgba(0,0,0,0.22)';
+  sgg.fillRect(0, 0, 4, 2);
+  scanPattern = ctx.createPattern(sc, 'repeat');
 }
 
-function drawDebrisList() {
-  for (const d of G.debris) {
-    const sp = project(d.pos);
-    if (!sp) continue;
-    const s = clamp(d.size * 260 / sp.z, 1, 60);
-    drawList.push({ kind: 'debris', p: sp, s: s, r: d.rot.x + d.rot.z, color: d.color, depth: sp.z - 0.5 });
-  }
-}
+function drawVHS() {
+  const jitter = (Math.random() - 0.5) * 1.6;
+  const concussShift = G.concuss * 6;
 
-function drawParticlesAndTracers() {
   ctx.save();
+  ctx.drawImage(scene, jitter + concussShift * (Math.random() > 0.5 ? 1 : -1), 0);
+
+  // хроматическая аберрация
   ctx.globalCompositeOperation = 'lighter';
-
-  for (const t of G.tracers) {
-    const a = project(t.a);
-    const b = project(t.b);
-    if (!a || !b) continue;
-    ctx.strokeStyle = t.enemy ? 'rgba(255, 150, 80, 0.9)' : 'rgba(255, 240, 190, 0.95)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
-  }
-
-  for (const p of G.particles) {
-    const sp = project(p.pos);
-    if (!sp) continue;
-    const k = clamp(p.life / p.max, 0, 1);
-    const r = clamp(p.size * 150 / sp.z, 1, 42);
-    ctx.globalAlpha = k * (p.glow ? 0.95 : 0.5);
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(sp.x, sp.y, r, 0, 6.2832);
-    ctx.fill();
-  }
-
+  ctx.globalAlpha = 0.09;
+  ctx.drawImage(scene, jitter + 2.4, 0);
+  ctx.globalAlpha = 0.07;
+  ctx.drawImage(scene, jitter - 2.4, 1);
   ctx.globalAlpha = 1;
-  ctx.restore();
-}
+  ctx.globalCompositeOperation = 'source-over';
 
-function drawNuke() {
-  if (!G.nukePos) return;
-  const sp = project(G.nukePos);
-  if (!sp) return;
-
-  const h = project(v(G.nukePos.x, G.nukePos.y + 260, G.nukePos.z + 40));
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-
-  if (h) {
-    const grd = ctx.createLinearGradient(sp.x, sp.y, h.x, h.y);
-    grd.addColorStop(0, 'rgba(255, 220, 160, 0.55)');
-    grd.addColorStop(1, 'rgba(255, 90, 30, 0)');
-    ctx.strokeStyle = grd;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(sp.x, sp.y);
-    ctx.lineTo(h.x, h.y);
-    ctx.stroke();
+  // строки VHS-развёртки
+  if (scanPattern) {
+    ctx.fillStyle = scanPattern;
+    ctx.fillRect(0, 0, W, H);
   }
 
-  const r = clamp(520 / sp.z, 3, 40);
-  const gl = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, r * 4);
-  gl.addColorStop(0, 'rgba(255,255,240,1)');
-  gl.addColorStop(0.3, 'rgba(255,190,90,0.9)');
-  gl.addColorStop(1, 'rgba(255,80,20,0)');
-  ctx.fillStyle = gl;
-  ctx.beginPath();
-  ctx.arc(sp.x, sp.y, r * 4, 0, 6.2832);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-// ---------- Сборка кадра ----------
-function flushDrawList() {
-  drawList.sort((a, b) => b.depth - a.depth);
-
-  for (let i = 0; i < drawList.length; i++) {
-    const it = drawList[i];
-
-    if (it.kind === 'face') {
-      paintFace(it.pts, it.rgb, it.depth);
-
-    } else if (it.kind === 'sign') {
-      const q = it.quad;
-      drawImageQuad(it.img, q);
-
-    } else if (it.kind === 'light') {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const gl = ctx.createRadialGradient(it.p.x, it.p.y, 0, it.p.x, it.p.y, it.r * 3);
-      gl.addColorStop(0, it.color);
-      gl.addColorStop(1, 'rgba(255, 200, 120, 0)');
-      ctx.fillStyle = gl;
-      ctx.beginPath();
-      ctx.arc(it.p.x, it.p.y, it.r * 3, 0, 6.2832);
-      ctx.fill();
-      ctx.restore();
-
-    } else if (it.kind === 'debris') {
-      ctx.save();
-      ctx.translate(it.p.x, it.p.y);
-      ctx.rotate(it.r);
-      ctx.fillStyle = it.color;
-      ctx.fillRect(-it.s / 2, -it.s / 2, it.s, it.s);
-      ctx.restore();
-
-    } else if (it.kind === 'rotor') {
-      ctx.save();
-      ctx.globalAlpha = 0.34;
-      ctx.strokeStyle = '#c8d0d8';
-      ctx.lineWidth = clamp(it.r * 0.12, 1, 5);
-      for (let k = 0; k < 2; k++) {
-        const a = it.spin + k * Math.PI / 2;
-        ctx.beginPath();
-        ctx.moveTo(it.p.x - Math.cos(a) * it.r, it.p.y - Math.sin(a) * it.r * 0.3);
-        ctx.lineTo(it.p.x + Math.cos(a) * it.r, it.p.y + Math.sin(a) * it.r * 0.3);
-        ctx.stroke();
+  // зерно
+  if (grainTiles.length) {
+    const tile = grainTiles[(Math.random() * grainTiles.length) | 0];
+    ctx.globalAlpha = 0.34;
+    for (let y = 0; y < H; y += 256) {
+      for (let x = 0; x < W; x += 256) {
+        ctx.drawImage(tile, x + ((Math.random() * 60) | 0), y + ((Math.random() * 60) | 0));
       }
-      ctx.restore();
     }
+    ctx.globalAlpha = 1;
   }
 
-  drawList.length = 0;
+  // бегущая полоса трекинга
+  const barY = ((G.time * 180) % (H + 220)) - 110;
+  const bar = ctx.createLinearGradient(0, barY - 40, 0, barY + 40);
+  bar.addColorStop(0, 'rgba(255,255,255,0)');
+  bar.addColorStop(0.5, 'rgba(255,255,255,0.05)');
+  bar.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = bar;
+  ctx.fillRect(0, barY - 40, W, 80);
+
+  // рваные полосы
+  if (Math.random() < 0.35) {
+    const sy = Math.random() * H;
+    const sh = 2 + Math.random() * 8;
+    ctx.globalAlpha = 0.5;
+    ctx.drawImage(scene, 0, sy, W, sh, (Math.random() - 0.5) * 22, sy, W, sh);
+    ctx.globalAlpha = 1;
+  }
+
+  // виньетка
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.72)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+
+  // контузия
+  if (G.concuss > 0.02) {
+    ctx.fillStyle = 'rgba(255, 255, 255, ' + (G.concuss * 0.09) + ')';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(20, 30, 60, ' + (G.concuss * 0.12) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // краснота урона
+  if (G.damageFlash > 0.01) {
+    ctx.fillStyle = 'rgba(200, 20, 10, ' + (G.damageFlash * 0.28) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  if (G.flash > 0.01) {
+    ctx.fillStyle = 'rgba(255, 240, 200, ' + Math.min(0.85, G.flash * 0.6) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // подпись кассеты
+  ctx.font = 'bold 13px Consolas, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255, 235, 200, 0.55)';
+  ctx.fillText('RIXET RX47   2017.12.31', 22, H - 18);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255, 235, 200, 0.35)';
+  ctx.fillText('SP', W - 22, H - 18);
+
+  ctx.restore();
 }
 
 // ---------- HUD ----------
@@ -1432,20 +2346,27 @@ function drawHUD() {
   const car = G.car;
   const pad = 18;
 
-  // HP
-  const hpW = Math.min(230, W * 0.32);
-  ctx.fillStyle = 'rgba(10, 6, 5, 0.62)';
-  ctx.fillRect(pad, pad, hpW, 52);
-  ctx.strokeStyle = 'rgba(255, 150, 70, 0.45)';
+  // хитбокс кабины: полосы «стекла» с внутренней стороны
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 200, 150, 0.08)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(pad, pad, hpW, 52);
+  ctx.strokeRect(W * 0.06, 8, W * 0.88, H * 0.86);
+  ctx.restore();
+
+  // здоровье
+  const hpW = Math.min(240, W * 0.32);
+  ctx.fillStyle = 'rgba(8, 5, 5, 0.55)';
+  ctx.fillRect(pad, pad, hpW, 50);
+  ctx.strokeStyle = 'rgba(255, 150, 70, 0.4)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(pad, pad, hpW, 50);
 
   const hpK = clamp(car.hp / car.maxHp, 0, 1);
   ctx.fillStyle = hpK > 0.55 ? '#4fd07a' : (hpK > 0.28 ? '#ffc247' : '#ff4a3a');
-  ctx.fillRect(pad + 8, pad + 30, (hpW - 16) * hpK, 14);
+  ctx.fillRect(pad + 8, pad + 30, (hpW - 16) * hpK, 12);
 
   ctx.fillStyle = '#ffe0b8';
-  ctx.font = 'bold 13px Consolas, monospace';
+  ctx.font = 'bold 12px Consolas, monospace';
   ctx.textAlign = 'left';
   ctx.fillText('КОРПУС', pad + 8, pad + 22);
   ctx.textAlign = 'right';
@@ -1455,128 +2376,149 @@ function drawHUD() {
   ctx.textAlign = 'left';
   ctx.font = 'bold 15px Consolas, monospace';
   ctx.fillStyle = car.reload > 0 ? '#ffb35c' : '#ffe9c4';
-  const ammoText = car.reload > 0 ? 'ПЕРЕЗАРЯДКА…' : (car.ammo + ' / ' + car.reserve);
-  ctx.fillText('АК-47  ' + ammoText, pad, pad + 78);
+  ctx.fillText('АК-47  ' + (car.reload > 0 ? 'ПЕРЕЗАРЯДКА…' : (car.ammo + ' / ' + car.reserve)), pad, pad + 76);
 
   // дистанция
   ctx.textAlign = 'right';
   ctx.font = 'bold 15px Consolas, monospace';
   ctx.fillStyle = '#ffcf8a';
-  ctx.fillText('ДО ГРАНИЦЫ  ' + Math.ceil(G.distance) + ' м', W - pad, pad + 20);
+  ctx.fillText('ДО ГРАНИЦЫ  ' + Math.ceil(G.distance) + ' м', W - pad, pad + 18);
 
-  ctx.font = 'bold 13px Consolas, monospace';
+  ctx.font = 'bold 12px Consolas, monospace';
   ctx.fillStyle = '#c9a88e';
-  ctx.fillText('СБИТО: ' + G.kills, W - pad, pad + 42);
-  ctx.fillText('БОТ-ПАССАЖИР: ' + (G.bot ? 'ОГОНЬ' : 'ВЫКЛ'), W - pad, pad + 62);
+  ctx.fillText('ВЫКЛЮЧЕНО ПОЛИЦЕЙСКИХ: ' + G.killsOfficers, W - pad, pad + 38);
+  ctx.fillText('СБИТО МАШИН: ' + G.kills, W - pad, pad + 56);
+
+  if (G.mode === 'coop') {
+    ctx.fillStyle = G.role === 'driver' ? 'rgba(120, 220, 140, 0.9)' : 'rgba(120, 180, 255, 0.9)';
+    ctx.fillText(G.role === 'driver' ? 'РЕЖИМ: ВЫ ЗА РУЛЁМ' : 'РЕЖИМ: ВЫ СТРЕЛОК', W - pad, pad + 74);
+  }
 
   // спидометр
   const spd = Math.round(car.speed * 3.6);
   ctx.textAlign = 'center';
-  ctx.font = 'bold 30px Consolas, monospace';
+  ctx.font = 'bold 28px Consolas, monospace';
   ctx.fillStyle = car.boost > 0 ? '#ff9a3c' : '#fff1dc';
-  ctx.fillText(spd + '', W - 92, H - 52);
-  ctx.font = 'bold 11px Consolas, monospace';
+  ctx.fillText(spd + '', W - 96, H - 56);
+  ctx.font = 'bold 10px Consolas, monospace';
   ctx.fillStyle = '#b08870';
-  ctx.fillText('КМ/Ч', W - 92, H - 34);
+  ctx.fillText('КМ/Ч', W - 96, H - 40);
+
+  // прицел
+  const cx = W / 2, cy = H / 2;
+  ctx.strokeStyle = 'rgba(255, 230, 200, 0.75)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, cy); ctx.lineTo(cx - 4, cy);
+  ctx.moveTo(cx + 4, cy); ctx.lineTo(cx + 12, cy);
+  ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy - 4);
+  ctx.moveTo(cx, cy + 4); ctx.lineTo(cx, cy + 12);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 230, 200, 0.55)';
+  ctx.fillRect(cx - 1, cy - 1, 2, 2);
+
+  // захват цели
+  const aim = findAimTarget();
+  if (aim) {
+    const tp = aim.part === 'officer' ? officerPos(aim.enemy) : v(aim.enemy.x, aim.enemy.y + 1, aim.enemy.z);
+    const sp = project(tp);
+    if (sp) {
+      const s = clamp(700 / sp.z, 9, 26);
+      ctx.strokeStyle = aim.part === 'officer' ? 'rgba(255, 90, 60, 0.95)' : 'rgba(255, 200, 90, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sp.x - s, sp.y - s * 0.35);
+      ctx.lineTo(sp.x - s, sp.y - s);
+      ctx.lineTo(sp.x - s * 0.35, sp.y - s);
+      ctx.moveTo(sp.x + s, sp.y - s * 0.35);
+      ctx.lineTo(sp.x + s, sp.y - s);
+      ctx.lineTo(sp.x + s * 0.35, sp.y - s);
+      ctx.stroke();
+
+      if (aim.part === 'officer') {
+        ctx.font = 'bold 10px Consolas, monospace';
+        ctx.fillStyle = 'rgba(255, 120, 80, 0.95)';
+        ctx.textAlign = 'center';
+        ctx.fillText('ПОЛИЦЕЙСКИЙ', sp.x, sp.y - s - 6);
+      }
+    }
+  }
 
   // прогресс
   const barW = Math.min(520, W * 0.5);
   const bx = (W - barW) / 2;
-  const by = H - 34;
+  const by = H - 40;
 
-  ctx.fillStyle = 'rgba(10, 6, 5, 0.6)';
-  ctx.fillRect(bx, by, barW, 10);
+  ctx.fillStyle = 'rgba(8, 5, 5, 0.55)';
+  ctx.fillRect(bx, by, barW, 8);
   ctx.strokeStyle = 'rgba(255, 150, 70, 0.35)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(bx, by, barW, 10);
+  ctx.strokeRect(bx, by, barW, 8);
 
   const prog = clamp(car.z / WORLD_END, 0, 1);
   ctx.fillStyle = '#ff8a3c';
-  ctx.fillRect(bx, by, barW * prog, 10);
+  ctx.fillRect(bx, by, barW * prog, 8);
 
-  for (const m of [3500, 2000, 800, WORLD_END - 10]) {
+  for (const m of [3600, 2100, 900, WORLD_END - 700]) {
     const mx = bx + barW * (m / WORLD_END);
-    ctx.fillStyle = 'rgba(255, 220, 170, 0.65)';
-    ctx.fillRect(mx, by - 3, 2, 16);
+    ctx.fillStyle = 'rgba(255, 220, 170, 0.6)';
+    ctx.fillRect(mx, by - 3, 2, 14);
   }
 
   ctx.textAlign = 'center';
-  ctx.font = 'bold 10px Consolas, monospace';
+  ctx.font = 'bold 9px Consolas, monospace';
   ctx.fillStyle = '#a88268';
-  ctx.fillText('САРАТОВ', bx + 2, by - 8);
+  ctx.fillText('САРАТОВ', bx + 2, by - 7);
   ctx.textAlign = 'right';
-  ctx.fillText('СВОБОДА', bx + barW, by - 8);
+  ctx.fillText('СВОБОДА', bx + barW, by - 7);
 
   // сообщение
   if (G.msgT > 0 && G.msg) {
-    const a = clamp(G.msgT, 0, 1);
     ctx.save();
-    ctx.globalAlpha = a;
+    ctx.globalAlpha = clamp(G.msgT, 0, 1);
     ctx.textAlign = 'center';
-    ctx.font = 'bold ' + Math.round(Math.min(34, W * 0.035)) + 'px Consolas, monospace';
+    ctx.font = 'bold ' + Math.round(Math.min(30, W * 0.032)) + 'px Consolas, monospace';
     ctx.fillStyle = '#ffb35c';
     ctx.shadowColor = 'rgba(255, 90, 20, 0.85)';
-    ctx.shadowBlur = 22;
-    ctx.fillText(G.msg, W / 2, H * 0.24);
+    ctx.shadowBlur = 18;
+    ctx.fillText(G.msg, W / 2, H * 0.18);
+    ctx.restore();
+  }
+
+  // контузия
+  if (G.concuss > 0.45) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px Consolas, monospace';
+    ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.25 + G.concuss * 0.5) + ')';
+    ctx.fillText('КОНТУЗИЯ', W / 2, H * 0.3);
     ctx.restore();
   }
 
   // ядерная тревога
   if (G.flags.nuke && !G.over) {
-    const blink = Math.sin(G.time * 14) > 0;
+    const blink = Math.sin(G.time * 16) > 0;
     ctx.save();
-    ctx.fillStyle = 'rgba(255, 40, 20, ' + (blink ? 0.14 : 0.06) + ')';
+    ctx.fillStyle = 'rgba(255, 40, 20, ' + (blink ? 0.1 : 0.04) + ')';
     ctx.fillRect(0, 0, W, H);
 
     ctx.textAlign = 'center';
-    ctx.font = 'bold ' + Math.round(Math.min(40, W * 0.042)) + 'px Consolas, monospace';
+    ctx.font = 'bold ' + Math.round(Math.min(36, W * 0.038)) + 'px Consolas, monospace';
     ctx.fillStyle = blink ? '#ff4a3a' : '#ffd0c0';
     ctx.shadowColor = '#ff2a10';
-    ctx.shadowBlur = 26;
-    ctx.fillText('ЯДЕРНЫЙ УДАР — ЖМИ W!', W / 2, H * 0.42);
+    ctx.shadowBlur = 24;
+    ctx.fillText('ЯДЕРНЫЙ УДАР — ЖМИ W!', W / 2, H * 0.4);
     ctx.font = 'bold 14px Consolas, monospace';
     ctx.fillStyle = '#ffb9a8';
-    ctx.fillText('до границы ' + Math.ceil(G.distance) + ' м • ' + G.nukeT.toFixed(1) + ' с', W / 2, H * 0.46);
+    ctx.fillText('до границы ' + Math.ceil(G.distance) + ' м • ' + G.nukeT.toFixed(1) + ' с', W / 2, H * 0.44);
     ctx.restore();
   }
 
-  // прицел по цели
-  if (G.target && G.target.alive) {
-    const t = G.target;
-    const sp = project(v(t.x, t.y + 0.9, t.z));
-    if (sp) {
-      const s = clamp(900 / sp.z, 10, 34);
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255, 120, 60, 0.9)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(sp.x - s, sp.y - s * 0.4);
-      ctx.lineTo(sp.x - s, sp.y - s);
-      ctx.lineTo(sp.x - s * 0.4, sp.y - s);
-      ctx.moveTo(sp.x + s, sp.y - s * 0.4);
-      ctx.lineTo(sp.x + s, sp.y - s);
-      ctx.lineTo(sp.x + s * 0.4, sp.y - s);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  // краснота урона
-  if (G.damageFlash > 0.01) {
-    ctx.fillStyle = 'rgba(200, 20, 10, ' + (G.damageFlash * 0.3) + ')';
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  // виньетка
-  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.85);
-  vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(1, 'rgba(0,0,0,0.62)');
-  ctx.fillStyle = vg;
-  ctx.fillRect(0, 0, W, H);
-
-  if (G.flash > 0.01) {
-    ctx.fillStyle = 'rgba(255, 240, 200, ' + Math.min(0.8, G.flash * 0.6) + ')';
-    ctx.fillRect(0, 0, W, H);
+  if (!G.running && !G.over && !G.paused) {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 13px Consolas, monospace';
+    ctx.fillStyle = 'rgba(255, 220, 180, 0.6)';
+    ctx.fillText('КЛИКНИ, ЧТОБЫ СХВАТИТЬСЯ ЗА РУЛЬ', W / 2, H * 0.62);
   }
 }
 
@@ -1584,21 +2526,28 @@ function drawHUD() {
 function render() {
   drawList.length = 0;
 
-  drawSky();
-  drawRoad();
-  drawWorld();
-  drawSigns();
+  const g = sctx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+
+  drawSky(g);
+  drawRoad(g);
+  drawWorld(g);
   drawActors();
   drawDebrisList();
+  drawProjectiles();
 
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  drawNuke();
-  ctx.restore();
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  drawNuke(g);
+  g.restore();
 
-  flushDrawList();
+  flushDrawList(g);
+  drawParticlesAndTracers(g);
 
-  drawParticlesAndTracers();
+  drawCockpit(g);
+  drawWeapon(g);
+
+  drawVHS();
   drawHUD();
 }
 
@@ -1610,8 +2559,8 @@ function frame(now) {
   lastT = now;
 
   if (!G.running || G.paused || G.over) {
-    G.time += dt * 0.4;
-    if (!G.camera.init) updateCamera(1);
+    if (G.running === false && !G.over) G.time += dt * 0.3;
+    if (!G.camera.init) { updateCamera(); G.camera.init = true; }
     render();
     requestAnimationFrame(frame);
     return;
@@ -1619,47 +2568,121 @@ function frame(now) {
 
   update(dt);
   render();
-
   requestAnimationFrame(frame);
 }
 
-// ---------- Меню ----------
+// ---------- Меню и запуск ----------
+function startGame(mode, role) {
+  G.mode = mode || 'solo';
+  G.role = role || 'driver';
+  G.running = true;
+  G.paused = false;
+  G.over = false;
+  G.win = false;
+  G.time = 0;
+  G.car = { x: 0, z: 0, speed: 0, yaw: 0, hp: 150, maxHp: 150, ammo: 30, reserve: 210, reload: 0, fireCd: 0, boost: 0 };
+  G.look = { yaw: 0, pitch: -0.02 };
+  G.enemies = [];
+  G.grenades = [];
+  G.rockets = [];
+  G.particles = [];
+  G.debris = [];
+  G.tracers = [];
+  G.shake = 0;
+  G.concuss = 0;
+  G.damageFlash = 0;
+  G.flash = 0;
+  G.muzzle = 0;
+  G.recoil = 0;
+  G.bob = 0;
+  G.flags = { police: false, special: false, military: false, nuke: false };
+  G.nukeT = 0;
+  G.nukePos = null;
+  G.msg = G.mode === 'coop' ? 'В ДВОЁМ ВЕСЕЛЕЕ — ПОЕХАЛИ' : 'САРАТОВ ПОЗАДИ. ПОЕХАЛИ';
+  G.msgT = 3;
+  G.kills = 0;
+  G.killsOfficers = 0;
+  G.distance = WORLD_END;
+  G.camera.init = false;
+
+  document.getElementById('menu').classList.remove('show');
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('pause').classList.remove('show');
+
+  updateCamera();
+  audio();
+  lastT = performance.now();
+}
+
 function goMenu() {
   G.running = false;
   G.paused = false;
-  mouseFire = false;
+  G.over = false;
+  mouseDown = false;
+  stopNukeSound();
+  if (document.exitPointerLock) document.exitPointerLock();
   document.getElementById('pause').classList.remove('show');
   document.getElementById('result').classList.remove('show');
   document.getElementById('menu').classList.add('show');
 }
 
-document.getElementById('startBtn').addEventListener('click', () => {
+function startSolo() {
   sfx(320, 0.08, 'square', 0.05);
-  resetGame();
+  startGame('solo', 'driver');
+}
+
+document.getElementById('soloBtn').addEventListener('click', startSolo);
+document.getElementById('startBtn').addEventListener('click', startSolo);
+
+document.getElementById('coopBtn').addEventListener('click', () => {
+  document.getElementById('room').classList.add('show');
+});
+
+document.getElementById('hostBtn').addEventListener('click', hostRoom);
+document.getElementById('joinBtn').addEventListener('click', () => joinRoom(document.getElementById('joinCode').value));
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const input = document.getElementById('hostLink');
+  input.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  if (navigator.clipboard) navigator.clipboard.writeText(input.value).catch(() => {});
+  document.getElementById('copyBtn').textContent = 'СКОПИРОВАНО';
 });
 
 document.getElementById('resumeBtn').addEventListener('click', () => {
   G.paused = false;
   lastT = performance.now();
   document.getElementById('pause').classList.remove('show');
+  if (G.running && canvas.requestPointerLock) {
+    try { canvas.requestPointerLock(); } catch (e) {}
+  }
 });
 
 document.getElementById('menuBtn').addEventListener('click', goMenu);
-document.getElementById('againBtn').addEventListener('click', () => { resetGame(); });
+document.getElementById('againBtn').addEventListener('click', () => startGame(G.mode, G.role));
 document.getElementById('resultMenu').addEventListener('click', goMenu);
-
-document.getElementById('botChk').addEventListener('change', (e) => {
-  G.bot = e.target.checked;
-});
 
 window.addEventListener('blur', () => {
   if (G.running && !G.over) pauseGame();
 });
 
-// стартовый кадр
-G.car = { x: 0, z: 0, speed: 0, yaw: 0, hp: 140, maxHp: 140, ammo: 30, reserve: 150, reload: 0, fireCd: 0, boost: 0 };
-updateCamera(1);
+// предзаполнение комнаты из ссылки
+(function initRoomLink() {
+  const params = new URLSearchParams(location.search);
+  const room = params.get('room');
+  if (room) {
+    document.getElementById('room').classList.add('show');
+    document.getElementById('joinCode').value = room.toLowerCase();
+    document.getElementById('joinStatus').textContent = 'Вас пригласили в комнату ' + room.toLowerCase() + '. Нажмите ВОЙТИ.';
+  }
+})();
+
+resize();
+updateCamera();
 requestAnimationFrame(frame);
+
+
+
 </script>
 </body>
 </html>
