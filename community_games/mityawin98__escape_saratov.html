@@ -541,6 +541,44 @@ function sfxConcuss() {
   sfxBoom();
 }
 
+// Кашель: два хриплых шумовых толчка
+function sfxCough() {
+  const ac = audio();
+  if (!ac) return;
+
+  const dur = 0.55;
+  const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+  const data = buf.getChannelData(0);
+
+  for (let i = 0; i < data.length; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) * 0.9;
+  }
+
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = rnd(620, 1100);
+  bp.Q.value = 1.1;
+
+  const gain = ac.createGain();
+  const t = ac.currentTime;
+
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.03, t + 0.14);
+  gain.gain.exponentialRampToValueAtTime(0.42, t + 0.2);
+  gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.5);
+
+  src.connect(bp);
+  bp.connect(gain);
+  gain.connect(ac.destination);
+
+  src.start(t);
+  src.stop(t + dur);
+}
+
 function startNukeSound(duration) {
   const ac = audio();
   if (!ac || nukeNodes) return;
@@ -622,7 +660,9 @@ const G = {
   msgT: 0,
   kills: 0,
   killsOfficers: 0,
-  distance: WORLD_END
+  distance: WORLD_END,
+  dying: false,
+  blast: null
 };
 
 const ENEMY_STATS = {
@@ -706,6 +746,23 @@ function updateCamera() {
   G.camera.fwd = fwd;
   G.camera.right = vnorm(vcross(v(0, 1, 0), fwd));
   G.camera.up = vcross(fwd, G.camera.right);
+
+  // ядерный отброс: камеру выкидывает вбок и вверх, горизонт заваливается
+  const b = G.blast;
+  if (b) {
+    G.camera.pos = v(
+      G.camera.pos.x + b.throwX * 0.08,
+      G.camera.pos.y + b.throwY * 0.07,
+      G.camera.pos.z + b.throwX * 0.05
+    );
+
+    const cs = Math.cos(b.roll), sn = Math.sin(b.roll);
+    const r = G.camera.right;
+    const u = G.camera.up;
+
+    G.camera.right = v(r.x * cs + u.x * sn, r.y * cs + u.y * sn, r.z * cs + u.z * sn);
+    G.camera.up = v(u.x * cs - r.x * sn, u.y * cs - r.y * sn, u.z * cs - r.z * sn);
+  }
 }
 
 // ---------- Машина ----------
@@ -1212,14 +1269,113 @@ function updatePhases(dt) {
     const fear = clamp(1 - G.nukeT / 10, 0, 1);
     G.shake = Math.max(G.shake, 1.2 + fear * 15);
 
-    if (G.nukeT <= 0 && G.distance > 0) {
-      explodeAt(v(car.x, 26, car.z + 90), 5);
-      G.flash = 1.6;
-      G.shake = 40;
-      G.concuss = 1;
-      sfxBoom();
-      loseGame('ЯДЕРНЫЙ УДАР');
+    if (G.nukeT <= 0 && G.distance > 0 && !G.dying) {
+      startBlast();
     }
+  }
+}
+
+// ---------- Ядерный удар: отброс, сиреневый туман, кашель ----------
+function spawnBlastDot() {
+  const b = G.blast;
+  if (!b) return;
+
+  b.dots.push({
+    x: rnd(0, W),
+    y: rnd(0, H),
+    vx: rnd(-26, 26),
+    vy: rnd(-18, 18),
+    r: rnd(1.2, 4.2),
+    phase: rnd(0, 6.28),
+    life: rnd(2.5, 6)
+  });
+}
+
+function startBlast() {
+  G.dying = true;
+  mouseDown = false;
+  stopNukeSound();
+
+  G.blast = {
+    t: 0,
+    dur: 7.5,
+    throwX: 0,
+    throwY: 0,
+    throwVX: rnd(-14, 14) || 8,
+    throwVY: rnd(6, 11),
+    roll: 0,
+    rollV: rnd(-1.6, 1.6) || 1.1,
+    tumble: rnd(-0.5, 0.5),
+    dots: [],
+    coughText: 0,
+    coughs: [1.0, 2.1, 3.0, 4.2, 5.4, 6.4],
+    nextCough: 0
+  };
+
+  for (let i = 0; i < 30; i++) spawnBlastDot();
+
+  explodeAt(v(G.car.x, 26, G.car.z + 60), 6);
+  G.flash = 1.6;
+  G.shake = 70;
+  G.concuss = 1;
+  sfxBoom();
+  sfxConcuss();
+}
+
+function updateBlast(dt) {
+  const b = G.blast;
+  if (!b) return;
+
+  b.t += dt;
+
+  // машину отбрасывает и крутит
+  G.car.speed = Math.max(0, G.car.speed - 26 * dt);
+  G.car.z += G.car.speed * dt;
+  G.car.x = clamp(G.car.x + rnd(-3, 3) * dt, -9, 9);
+
+  b.throwVY -= 17 * dt;
+  b.throwX += b.throwVX * dt;
+  b.throwY += b.throwVY * dt;
+  b.throwVX *= (1 - dt * 1.4);
+  b.tumble *= (1 - dt * 0.8);
+  b.roll = clamp(b.roll + b.rollV * dt, -0.75, 0.75);
+  b.rollV *= (1 - dt * 0.6);
+
+  updateCamera();
+  updateParticles(dt);
+  updateDebris(dt);
+  updateTracers(dt);
+
+  // белые точки перед глазами
+  for (let i = b.dots.length - 1; i >= 0; i--) {
+    const d = b.dots[i];
+    d.life -= dt;
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    d.phase += dt * 7;
+    if (d.life <= 0) b.dots.splice(i, 1);
+  }
+  if (b.dots.length < 46 && Math.random() < dt * 26) spawnBlastDot();
+
+  // кашель
+  b.coughText = Math.max(0, b.coughText - dt);
+  if (b.nextCough < b.coughs.length && b.t >= b.coughs[b.nextCough]) {
+    b.nextCough++;
+    b.coughText = 0.9;
+    sfxCough();
+    // каждый кашель чуть встряхивает камеру
+    G.shake = Math.max(G.shake, 9);
+    G.concuss = Math.min(1, G.concuss + 0.15);
+  }
+
+  G.shake = Math.max(G.shake, 8 + (1 - b.t / b.dur) * 10);
+  G.concuss = Math.max(G.concuss, 0.5);
+  G.flash = Math.max(0, G.flash - dt * 1.4);
+  G.damageFlash = Math.max(0, G.damageFlash - dt * 1.2);
+
+  if (b.t >= b.dur) {
+    G.dying = false;
+    loseGame('ЯДЕРНЫЙ УДАР', 'Машину отбросило ударной волной, в глазах сиреневый туман и белые точки, вы кашляете пылью.');
   }
 }
 
@@ -1248,10 +1404,11 @@ function winGame() {
   document.getElementById('result').classList.add('show');
 }
 
-function loseGame(reason) {
+function loseGame(reason, extra) {
   if (G.over) return;
   G.over = true;
   G.running = false;
+  G.dying = false;
   mouseDown = false;
   stopNukeSound();
   if (document.exitPointerLock) document.exitPointerLock();
@@ -1260,6 +1417,7 @@ function loseGame(reason) {
   document.getElementById('resultText').innerHTML =
     '<b>' + reason + '</b><br>' +
     'Вы не доехали ' + Math.ceil(G.distance) + ' м.<br>' +
+    (extra ? extra + '<br>' : '') +
     'Саратов не отпускает.';
 
   if (netHost) netSend({ t: 'over', win: false, text: document.getElementById('resultText').innerHTML });
@@ -1272,6 +1430,12 @@ function loseGame(reason) {
 function update(dt) {
   if (!G.running || G.paused || G.over) return;
   G.time += dt;
+
+  // ядерный удар: машину отбрасывает, камера заваливается, персонаж кашляет
+  if (G.dying) {
+    updateBlast(dt);
+    return;
+  }
 
   // пассажир в онлайне: только обзор и стрельба, мир приходит от водителя
   if (G.mode === 'coop' && G.role === 'gunner') {
@@ -2496,7 +2660,7 @@ function drawHUD() {
   }
 
   // ядерная тревога
-  if (G.flags.nuke && !G.over) {
+  if (G.flags.nuke && !G.over && !G.dying) {
     const blink = Math.sin(G.time * 16) > 0;
     ctx.save();
     ctx.fillStyle = 'rgba(255, 40, 20, ' + (blink ? 0.1 : 0.04) + ')';
@@ -2549,6 +2713,66 @@ function render() {
 
   drawVHS();
   drawHUD();
+  drawBlastOverlay();
+}
+
+// ---------- Ядерный туман, точки и кашель ----------
+function drawBlastOverlay() {
+  const b = G.blast;
+  if (!b || !G.dying) return;
+
+  const k = clamp(b.t / 1.4, 0, 1);
+
+  ctx.save();
+
+  // сиреневая пелена
+  ctx.fillStyle = 'rgba(170, 126, 222, ' + (0.2 * k + Math.sin(b.t * 3) * 0.02) + ')';
+  ctx.fillRect(0, 0, W, H);
+
+  const glow = ctx.createRadialGradient(W / 2, H / 2, H * 0.15, W / 2, H / 2, H * 0.85);
+  glow.addColorStop(0, 'rgba(255, 240, 255, ' + (0.08 * k) + ')');
+  glow.addColorStop(0.55, 'rgba(170, 120, 225, ' + (0.16 * k) + ')');
+  glow.addColorStop(1, 'rgba(96, 60, 150, ' + (0.46 * k) + ')');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // белые точки перед глазами
+  ctx.globalCompositeOperation = 'lighter';
+  for (const d of b.dots) {
+    const a = (0.55 + Math.sin(d.phase) * 0.45) * clamp(d.life, 0, 1) * k;
+    const rr = d.r * (0.8 + Math.sin(d.phase * 1.7) * 0.3);
+    ctx.fillStyle = 'rgba(255, 255, 255, ' + a.toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, Math.max(0.8, rr), 0, 6.2832);
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  // тряска «в глазах»
+  ctx.fillStyle = 'rgba(210, 180, 255, ' + (0.05 * k) + ')';
+  for (let i = 0; i < 6; i++) {
+    if (Math.random() < 0.5) continue;
+    ctx.fillRect(0, Math.random() * H, W, 1 + Math.random() * 3);
+  }
+
+  // кашель
+  if (b.coughText > 0) {
+    const a = clamp(b.coughText / 0.9, 0, 1);
+    const jx = (Math.random() - 0.5) * 6;
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.font = 'bold ' + Math.round(Math.min(30, W * 0.03)) + 'px Consolas, monospace';
+    ctx.fillStyle = 'rgba(255, 245, 255, 0.92)';
+    ctx.shadowColor = 'rgba(180, 130, 255, 0.9)';
+    ctx.shadowBlur = 18;
+    ctx.fillText('КХЕ-КХЕ!', W / 2 + jx, H * 0.66);
+    ctx.font = 'bold 12px Consolas, monospace';
+    ctx.fillStyle = 'rgba(230, 210, 255, 0.75)';
+    ctx.fillText('радиоактивная пыль', W / 2 + jx, H * 0.7);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.restore();
 }
 
 // ---------- Цикл ----------
@@ -2603,6 +2827,8 @@ function startGame(mode, role) {
   G.kills = 0;
   G.killsOfficers = 0;
   G.distance = WORLD_END;
+  G.dying = false;
+  G.blast = null;
   G.camera.init = false;
 
   document.getElementById('menu').classList.remove('show');
