@@ -83,6 +83,7 @@
     align-items: center;
     justify-content: center;
     position: relative;
+    cursor: none;
   }
   #scr canvas {
     display: block;
@@ -231,7 +232,20 @@ let currentBuffer = null;   // текущий загруженный образ 
 let usingDefault = true;
 
 const screenEl = document.getElementById('scr');
-const bootEl = document.getElementById('boot');
+const bootEl = document.getElementById('boot'); 
+
+let cursorHint = null;
+function ensureCursorHint() {
+  if (cursorHint) return;
+  cursorHint = document.createElement('div');
+  cursorHint.id = 'cursorHint';
+  cursorHint.textContent = 'нажми на экран, чтобы захватить мышь · Esc — отпустить';
+  cursorHint.style.cssText = 'position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:15;background:rgba(0,30,70,0.78);color:#dce8ff;font-family:Consolas,monospace;font-size:12px;padding:5px 12px;border-radius:6px;border:1px solid #8ab4ff;pointer-events:none;';
+  screenEl.appendChild(cursorHint);
+}
+
+function hideCursorHint() { if (cursorHint) cursorHint.style.display = 'none'; }
+function showCursorHint() { if (cursorHint) cursorHint.style.display = 'block'; }
 
 function el(id) { return document.getElementById(id); }
 
@@ -239,6 +253,27 @@ function setStatus(left, right) {
   el('statLeft').textContent = left || 'готово';
   el('statRight').textContent = right || '';
 }
+
+// захват мыши: хост-курсор прячется, гость двигается 1:1
+function lockMouse() {
+  try {
+    const target = screenEl.querySelector('canvas') || screenEl;
+    if (target.requestPointerLock) target.requestPointerLock();
+    hideCursorHint();
+  } catch (e) {}
+}
+
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement) hideCursorHint();
+  else if (emulator && emulator.is_running()) showCursorHint();
+});
+document.addEventListener('pointerlockerror', () => showCursorHint());
+
+screenEl.addEventListener('mousedown', () => {
+  if (emulator && emulator.is_running()) {
+    if (!document.pointerLockElement) lockMouse();
+  }
+});
 
 function bootError(msg) {
   el('bootErr').textContent = msg || '';
@@ -276,6 +311,9 @@ function makeEmulator(opts, onFatal) {
   });
   el('btnPause').disabled = false;
   el('btnRestart').disabled = false;
+
+  ensureCursorHint();
+  showCursorHint();
 
   if (onFatal) {
     emulator.add_listener('emulator-occluded', () => {});
