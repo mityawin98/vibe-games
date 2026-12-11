@@ -293,7 +293,6 @@ function makeEmulator(opts, onFatal) {
     vga_bios: { url: ROM_BASE + 'vgabios.bin' },
     autostart: true,
     disable_speaker: true,
-    mouse_sensitivity: 0.08,
     sound: el('soundChk').checked,
     network_relay_url: null
   };
@@ -325,14 +324,35 @@ function destroyEmulator() {
   screenEl.innerHTML = '';
 }
 
+function isIsoName(name) {
+  return /\.iso$/i.test(name || '');
+}
+
+// пустой загрузочный жёсткий диск под установку Windows (512 МБ, нули)
+let blankDisk = null;
+function getBlankDisk() {
+  if (!blankDisk) blankDisk = makeBlankDisk(512);
+  return blankDisk;
+}
+
 function startWithUrl(url) {
   destroyEmulator();
   usingDefault = false;
   currentBuffer = null;
   bootEl.classList.add('hidden');
   setStatus('загрузка ' + url + ' …');
+
+  const cfg = {};
+  if (isIsoName(url)) {
+    cfg.cdrom = { url: url };
+    cfg.hda = { buffer: getBlankDisk() };
+    setStatus('CD-образ: ' + url + ' · пустой диск готов к установке');
+  } else {
+    cfg.hda = { url: url };
+  }
+
   try {
-    makeEmulator({ hda: { url: url } });
+    makeEmulator(cfg);
   } catch (e) {
     bootEl.classList.remove('hidden');
     bootError('Ошибка: ' + e.message);
@@ -344,8 +364,18 @@ function startWithBuffer(buffer, name) {
   usingDefault = false;
   currentBuffer = buffer;
   bootEl.classList.add('hidden');
-  setStatus('загружен образ: ' + (name || buffer.byteLength + ' байт'));
-  makeEmulator({ hda: { buffer: buffer } });
+
+  const cfg = {};
+  if (isIsoName(name)) {
+    cfg.cdrom = { buffer: buffer };
+    cfg.hda = { buffer: getBlankDisk() };
+    setStatus('CD-образ: ' + (name || 'unknown.iso') + ' · диск готов к установке');
+  } else {
+    cfg.hda = { buffer: buffer };
+    setStatus('загружен образ: ' + (name || buffer.byteLength + ' байт'));
+  }
+
+  makeEmulator(cfg);
 }
 
 function startDefault() {
