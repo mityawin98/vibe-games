@@ -177,7 +177,7 @@
     <div class="menu-foot">
       <div class="keys">
         <b>Мышь</b> — вираж &nbsp; <b>W/S</b> — тяга &nbsp; <b>A/D</b> — крен &nbsp; <b>Shift</b> — форсаж<br>
-        <b>ЛКМ</b> — ракета &nbsp; <b>ПКМ</b> — пушка &nbsp; <b>F</b> — ловушки (25 ◈) &nbsp; <b>Esc</b> — пауза
+        <b>ЛКМ</b> — пулемёт &nbsp; <b>ПКМ</b> — ракета &nbsp; <b>F</b> — ловушки (25 ◈) &nbsp; <b>Esc</b> — пауза
       </div>
       <button id="playBtn">В БОЙ</button>
     </div>
@@ -324,67 +324,266 @@ function addBox(out, cx, cy, cz, sx, sy, sz, color, k) {
   push([[x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1]], 0.45);
 }
 
+function addTube(out, stations, sides, color, shadeBase) {
+  const rgb = hexRgb(color);
+  for (let s = 0; s < stations.length - 1; s++) {
+    const A = stations[s];
+    const B = stations[s + 1];
+    for (let i = 0; i < sides; i++) {
+      const a0 = i / sides * Math.PI * 2;
+      const a1 = (i + 1) / sides * Math.PI * 2;
+      const p1 = [(A.cx || 0) + Math.cos(a0) * A.rx, A.cy + Math.sin(a0) * A.ry, A.z];
+      const p2 = [(A.cx || 0) + Math.cos(a1) * A.rx, A.cy + Math.sin(a1) * A.ry, A.z];
+      const p3 = [(B.cx || 0) + Math.cos(a1) * B.rx, B.cy + Math.sin(a1) * B.ry, B.z];
+      const p4 = [(B.cx || 0) + Math.cos(a0) * B.rx, B.cy + Math.sin(a0) * B.ry, B.z];
+      const mid = (a0 + a1) / 2;
+      const sh = shadeBase + 0.36 * Math.max(0, Math.sin(mid)) + 0.05 * Math.cos(mid * 3);
+      out.push({ pts: [p1, p2, p3, p4], rgb: shadeRgb(rgb, sh) });
+    }
+  }
+}
+
+function addCap(out, station, sides, color, shade) {
+  const rgb = hexRgb(color);
+  const pts = [];
+  for (let i = 0; i < sides; i++) {
+    const a = i / sides * Math.PI * 2;
+    pts.push([(station.cx || 0) + Math.cos(a) * station.rx, station.cy + Math.sin(a) * station.ry, station.z]);
+  }
+  out.push({ pts: pts, rgb: shadeRgb(rgb, shade) });
+}
+
+function addWing(out, pts, y, t, color, topShade) {
+  const rgb = hexRgb(color);
+  const top = pts.map(p => [p[0], y + t / 2, p[1]]);
+  const bot = pts.map(p => [p[0], y - t / 2, p[1]]);
+  out.push({ pts: top, rgb: shadeRgb(rgb, topShade) });
+  out.push({ pts: bot.slice().reverse(), rgb: shadeRgb(rgb, 0.42) });
+  for (let i = 0; i < pts.length; i++) {
+    const j = (i + 1) % pts.length;
+    out.push({ pts: [top[i], top[j], bot[j], bot[i]], rgb: shadeRgb(rgb, 0.68) });
+  }
+}
+
+function addFin(out, pts, x, t, color) {
+  const rgb = hexRgb(color);
+  const A = pts.map(p => [x - t / 2, p[1], p[0]]);
+  const B = pts.map(p => [x + t / 2, p[1], p[0]]);
+  out.push({ pts: A, rgb: shadeRgb(rgb, 0.78) });
+  out.push({ pts: B.slice().reverse(), rgb: shadeRgb(rgb, 0.95) });
+  for (let i = 0; i < pts.length; i++) {
+    const j = (i + 1) % pts.length;
+    out.push({ pts: [A[i], A[j], B[j], B[i]], rgb: shadeRgb(rgb, 0.6) });
+  }
+}
+
+function addStar(out, cx, cz, y, r, color) {
+  const rgb = hexRgb(color);
+  for (let i = 0; i < 5; i++) {
+    const a1 = -Math.PI / 2 + i * Math.PI * 2 / 5;
+    const a2 = a1 + Math.PI * 2 / 10;
+    out.push({
+      pts: [
+        [cx, y, cz],
+        [cx + Math.cos(a1) * r, y, cz + Math.sin(a1) * r],
+        [cx + Math.cos(a2) * r * 0.45, y, cz + Math.sin(a2) * r * 0.45]
+      ],
+      rgb: shadeRgb(rgb, 1.0)
+    });
+  }
+}
+
 function buildPlaneModel(spec) {
-  const f = [];
+  const out = [];
+  const wing = spec.wingColor || '#2e4a66';
   const body = spec.color;
-  const wing = spec.wingColor || '#37475c';
-  const glass = '#9fe8ff';
-  const engine = '#151b24';
+  let st, wings, fins, canopy, engines, missiles, stars;
 
   if (spec.model === 'bomber') {
-    addBox(f, 0, 0, 0, 3.4, 2.8, 24, body);
-    addBox(f, 0, 0.3, 12.5, 2.2, 1.6, 5, body);
-    addBox(f, 0, 1.9, 4, 1.6, 0.9, 5, glass);
-    addBox(f, 0, -0.2, -2, 30, 0.5, 8, wing);
-    addBox(f, 0, 0.5, -10.5, 11, 0.4, 4, wing);
-    addBox(f, 0, 4.5, -9.5, 0.5, 5, 4.5, wing);
-    addBox(f, -4.5, -1.4, -4, 1.8, 1.8, 8, engine);
-    addBox(f, 4.5, -1.4, -4, 1.8, 1.8, 8, engine);
-    addBox(f, -2.2, -1.4, -4, 1.5, 1.5, 7, engine);
-    addBox(f, 2.2, -1.4, -4, 1.5, 1.5, 7, engine);
+    st = [
+      { z: -11, rx: 0.9, ry: 0.9, cy: 0 },
+      { z: -8, rx: 1.7, ry: 1.5, cy: 0 },
+      { z: -3, rx: 1.8, ry: 1.6, cy: 0 },
+      { z: 3, rx: 1.6, ry: 1.4, cy: 0.05 },
+      { z: 9, rx: 0.9, ry: 0.8, cy: 0.05 },
+      { z: 12.5, rx: 0.15, ry: 0.15, cy: 0 }
+    ];
+    wings = [
+      { pts: [[1.2, -3], [1.2, 3], [13, -2], [13, -7]], y: -0.2, t: 0.5, color: wing },
+      { pts: [[-1.2, -3], [-1.2, 3], [-13, -2], [-13, -7]], y: -0.2, t: 0.5, color: wing }
+    ];
+    fins = [{ pts: [[-9, 0.8], [-7, 5], [-4, 5], [-4.5, 0.8]], x: 0, t: 0.3, color: wing }];
+    canopy = [
+      { z: 6.5, rx: 0.85, ry: 0.55, cy: 1.4 },
+      { z: 8.5, rx: 0.7, ry: 0.45, cy: 1.4 },
+      { z: 9.6, rx: 0.15, ry: 0.15, cy: 1.35 }
+    ];
+    engines = [
+      { stations: [{ cx: -3, z: -5, rx: 0.55, ry: 0.55, cy: -0.4 }, { cx: -3, z: -9, rx: 0.6, ry: 0.6, cy: -0.4 }, { cx: -3, z: -10.5, rx: 0.5, ry: 0.5, cy: -0.4 }], glow: '#ff9a4d' },
+      { stations: [{ cx: 3, z: -5, rx: 0.55, ry: 0.55, cy: -0.4 }, { cx: 3, z: -9, rx: 0.6, ry: 0.6, cy: -0.4 }, { cx: 3, z: -10.5, rx: 0.5, ry: 0.5, cy: -0.4 }], glow: '#ff9a4d' },
+      { stations: [{ cx: -1.1, z: -6, rx: 0.45, ry: 0.45, cy: -0.6 }, { cx: -1.1, z: -9.5, rx: 0.48, ry: 0.48, cy: -0.6 }, { cx: -1.1, z: -10.8, rx: 0.4, ry: 0.4, cy: -0.6 }], glow: '#ff9a4d' },
+      { stations: [{ cx: 1.1, z: -6, rx: 0.45, ry: 0.45, cy: -0.6 }, { cx: 1.1, z: -9.5, rx: 0.48, ry: 0.48, cy: -0.6 }, { cx: 1.1, z: -10.8, rx: 0.4, ry: 0.4, cy: -0.6 }], glow: '#ff9a4d' }
+    ];
+    missiles = [];
+    stars = [[5, -4.4, 0.05, 0.9]];
   } else if (spec.model === 'stealth') {
-    addBox(f, 0, 0, 0, 3.2, 1.4, 15, body);
-    addBox(f, 0, 0.1, 8.2, 2.0, 0.9, 3.6, body);
-    addBox(f, 0, 1.0, 3.4, 1.4, 0.7, 3.4, glass);
-    addBox(f, 0, -0.1, -1.5, 17, 0.35, 6.5, wing);
-    addBox(f, 0, 0.2, -6.6, 8, 0.3, 3, wing);
-    addBox(f, 0, 1.8, -5.8, 0.4, 2.6, 3, wing);
-    addBox(f, -1.4, -0.6, -4, 1.6, 1.0, 6, engine);
-    addBox(f, 1.4, -0.6, -4, 1.6, 1.0, 6, engine);
+    st = [
+      { z: -8, rx: 0.8, ry: 0.45, cy: 0 },
+      { z: -6, rx: 1.4, ry: 0.6, cy: 0 },
+      { z: -1, rx: 1.6, ry: 0.65, cy: 0 },
+      { z: 4, rx: 1.2, ry: 0.55, cy: 0.05 },
+      { z: 8, rx: 0.55, ry: 0.35, cy: 0.05 },
+      { z: 10.5, rx: 0.08, ry: 0.08, cy: 0 }
+    ];
+    wings = [
+      { pts: [[1.2, -3], [1.2, 4], [11, -3.5], [10, -6.5]], y: -0.1, t: 0.3, color: wing },
+      { pts: [[-1.2, -3], [-1.2, 4], [-11, -3.5], [-10, -6.5]], y: -0.1, t: 0.3, color: wing }
+    ];
+    fins = [
+      { pts: [[-6, 0.4], [-5, 3], [-3, 3], [-3.4, 0.4]], x: -0.9, t: 0.16, color: wing },
+      { pts: [[-6, 0.4], [-5, 3], [-3, 3], [-3.4, 0.4]], x: 0.9, t: 0.16, color: wing }
+    ];
+    canopy = [
+      { z: 3, rx: 0.6, ry: 0.4, cy: 0.65 },
+      { z: 4.6, rx: 0.5, ry: 0.35, cy: 0.68 },
+      { z: 5.8, rx: 0.12, ry: 0.12, cy: 0.6 }
+    ];
+    engines = [
+      { stations: [{ cx: -0.7, z: -5, rx: 0.5, ry: 0.4, cy: -0.1 }, { cx: -0.7, z: -8, rx: 0.55, ry: 0.45, cy: -0.1 }, { cx: -0.7, z: -9, rx: 0.45, ry: 0.38, cy: -0.1 }], glow: '#ff9a4d' },
+      { stations: [{ cx: 0.7, z: -5, rx: 0.5, ry: 0.4, cy: -0.1 }, { cx: 0.7, z: -8, rx: 0.55, ry: 0.45, cy: -0.1 }, { cx: 0.7, z: -9, rx: 0.45, ry: 0.38, cy: -0.1 }], glow: '#ff9a4d' }
+    ];
+    missiles = [
+      { stations: [{ cx: -4.5, z: 0.5, rx: 0.13, ry: 0.13, cy: -0.3 }, { cx: -4.5, z: 2.6, rx: 0.13, ry: 0.13, cy: -0.3 }] },
+      { stations: [{ cx: 4.5, z: 0.5, rx: 0.13, ry: 0.13, cy: -0.3 }, { cx: 4.5, z: 2.6, rx: 0.13, ry: 0.13, cy: -0.3 }] }
+    ];
+    stars = [[6.5, -3.8, 0.08, 0.8]];
   } else if (spec.model === 'interceptor') {
-    addBox(f, 0, 0, 0, 1.9, 1.9, 18, body);
-    addBox(f, 0, 0.1, 10.5, 1.2, 1.2, 4.5, body);
-    addBox(f, 0, 1.2, 4.5, 1.1, 0.8, 3.2, glass);
-    addBox(f, 0, 0, -2, 12, 0.4, 5, wing);
-    addBox(f, 0, 0.4, -8.5, 6, 0.35, 2.6, wing);
-    addBox(f, 0, 2.0, -7.5, 0.4, 3.2, 2.8, wing);
-    addBox(f, -1.5, -0.9, -4, 1.6, 1.6, 8, engine);
-    addBox(f, 1.5, -0.9, -4, 1.6, 1.6, 8, engine);
+    st = [
+      { z: -10, rx: 0.65, ry: 0.65, cy: 0 },
+      { z: -8, rx: 1.0, ry: 1.0, cy: 0 },
+      { z: -3, rx: 1.1, ry: 1.05, cy: 0 },
+      { z: 3, rx: 1.0, ry: 0.95, cy: 0.05 },
+      { z: 8, rx: 0.6, ry: 0.55, cy: 0.05 },
+      { z: 13, rx: 0.08, ry: 0.08, cy: 0 }
+    ];
+    wings = [
+      { pts: [[1.0, -3], [1.0, 3.6], [7.2, -1], [7.2, -4.4]], y: -0.05, t: 0.32, color: wing },
+      { pts: [[-1.0, -3], [-1.0, 3.6], [-7.2, -1], [-7.2, -4.4]], y: -0.05, t: 0.32, color: wing }
+    ];
+    fins = [{ pts: [[-9, 0.5], [-7, 3.6], [-5, 3.6], [-5.2, 0.5]], x: 0, t: 0.2, color: wing }];
+    canopy = [
+      { z: 4, rx: 0.5, ry: 0.35, cy: 0.85 },
+      { z: 5.6, rx: 0.42, ry: 0.3, cy: 0.9 },
+      { z: 6.6, rx: 0.1, ry: 0.1, cy: 0.82 }
+    ];
+    engines = [
+      { stations: [{ cx: -0.65, z: -5, rx: 0.5, ry: 0.5, cy: -0.1 }, { cx: -0.65, z: -8.5, rx: 0.6, ry: 0.6, cy: -0.1 }, { cx: -0.65, z: -10.2, rx: 0.5, ry: 0.5, cy: -0.1 }], glow: '#ff9a4d' },
+      { stations: [{ cx: 0.65, z: -5, rx: 0.5, ry: 0.5, cy: -0.1 }, { cx: 0.65, z: -8.5, rx: 0.6, ry: 0.6, cy: -0.1 }, { cx: 0.65, z: -10.2, rx: 0.5, ry: 0.5, cy: -0.1 }], glow: '#ff9a4d' }
+    ];
+    missiles = [
+      { stations: [{ cx: -3.2, z: 0, rx: 0.14, ry: 0.14, cy: -0.4 }, { cx: -3.2, z: 2.4, rx: 0.14, ry: 0.14, cy: -0.4 }] },
+      { stations: [{ cx: 3.2, z: 0, rx: 0.14, ry: 0.14, cy: -0.4 }, { cx: 3.2, z: 2.4, rx: 0.14, ry: 0.14, cy: -0.4 }] }
+    ];
+    stars = [[4.6, -1.8, 0.12, 0.75]];
   } else if (spec.model === 'rocket') {
-    addBox(f, 0, 0, 0, 1.4, 1.4, 17, body);
-    addBox(f, 0, 0, 9.6, 0.9, 0.9, 4, body);
-    addBox(f, 0, 0.9, 3.6, 0.8, 0.6, 2.6, glass);
-    addBox(f, 0, 0, -2.5, 6, 0.3, 4, wing);
-    addBox(f, 0, 0.3, -8, 3.6, 0.3, 2, wing);
-    addBox(f, 0, 1.4, -7.2, 0.3, 2.2, 2.4, wing);
-    addBox(f, 0, -0.9, -7.2, 1.9, 1.5, 4, engine);
+    st = [
+      { z: -8, rx: 0.4, ry: 0.4, cy: 0 },
+      { z: -6, rx: 0.65, ry: 0.65, cy: 0 },
+      { z: 0, rx: 0.7, ry: 0.7, cy: 0 },
+      { z: 6, rx: 0.55, ry: 0.55, cy: 0 },
+      { z: 11, rx: 0.35, ry: 0.35, cy: 0 },
+      { z: 14, rx: 0.06, ry: 0.06, cy: 0 }
+    ];
+    wings = [
+      { pts: [[0.6, -2], [0.6, 2], [3.6, -1], [3.6, -3]], y: 0, t: 0.22, color: wing },
+      { pts: [[-0.6, -2], [-0.6, 2], [-3.6, -1], [-3.6, -3]], y: 0, t: 0.22, color: wing }
+    ];
+    fins = [{ pts: [[-7, 0.3], [-5.5, 2.8], [-4, 2.8], [-4.2, 0.3]], x: 0, t: 0.16, color: wing }];
+    canopy = [
+      { z: 6, rx: 0.4, ry: 0.3, cy: 0.55 },
+      { z: 7.4, rx: 0.3, ry: 0.22, cy: 0.58 },
+      { z: 8.4, rx: 0.08, ry: 0.08, cy: 0.5 }
+    ];
+    engines = [
+      { stations: [{ cx: 0, z: -6, rx: 0.55, ry: 0.55, cy: 0 }, { cx: 0, z: -8.6, rx: 0.7, ry: 0.7, cy: 0 }, { cx: 0, z: -10, rx: 0.6, ry: 0.6, cy: 0 }], glow: '#ff7a2a' }
+    ];
+    missiles = [];
+    stars = [[2.2, -0.6, 0.15, 0.55]];
   } else {
-    addBox(f, 0, 0, 0, 1.9, 1.9, 14, body);
-    addBox(f, 0, 0.2, 8.1, 1.3, 1.1, 3.4, body);
-    addBox(f, 0, 1.35, 3, 1.1, 0.8, 3.4, glass);
-    addBox(f, 0, -0.1, -1.5, 15, 0.35, 4.5, wing);
-    addBox(f, 0, 0.4, -6.8, 5.6, 0.3, 2.6, wing);
-    addBox(f, 0, 2.4, -5.8, 0.35, 3.5, 2.8, wing);
-    addBox(f, -1.4, -0.9, -3.4, 1.3, 1.3, 6.5, engine);
-    addBox(f, 1.4, -0.9, -3.4, 1.3, 1.3, 6.5, engine);
+    st = [
+      { z: -7.8, rx: 0.5, ry: 0.5, cy: 0 },
+      { z: -6, rx: 0.9, ry: 0.85, cy: 0 },
+      { z: -2.5, rx: 1.05, ry: 0.95, cy: 0 },
+      { z: 1.5, rx: 1.0, ry: 0.9, cy: 0.05 },
+      { z: 4.8, rx: 0.62, ry: 0.55, cy: 0.1 },
+      { z: 7.8, rx: 0.06, ry: 0.06, cy: 0 }
+    ];
+    wings = [
+      { pts: [[1.0, -2.6], [1.0, 4.0], [8.6, -1.0], [8.6, -4.0]], y: -0.1, t: 0.34, color: wing },
+      { pts: [[-1.0, -2.6], [-1.0, 4.0], [-8.6, -1.0], [-8.6, -4.0]], y: -0.1, t: 0.34, color: wing }
+    ];
+    fins = [
+      { pts: [[-6.6, 0.4], [-5.0, 3.4], [-3.2, 3.4], [-3.5, 0.4]], x: -0.55, t: 0.16, color: wing },
+      { pts: [[-6.6, 0.4], [-5.0, 3.4], [-3.2, 3.4], [-3.5, 0.4]], x: 0.55, t: 0.16, color: wing }
+    ];
+    canopy = [
+      { z: 2.0, rx: 0.45, ry: 0.32, cy: 0.9 },
+      { z: 3.6, rx: 0.4, ry: 0.3, cy: 0.98 },
+      { z: 4.7, rx: 0.1, ry: 0.1, cy: 0.9 }
+    ];
+    engines = [
+      { stations: [{ cx: -0.62, z: -4.6, rx: 0.45, ry: 0.45, cy: -0.12 }, { cx: -0.62, z: -6.8, rx: 0.52, ry: 0.52, cy: -0.12 }, { cx: -0.62, z: -8.1, rx: 0.45, ry: 0.45, cy: -0.12 }], glow: '#ff9a4d' },
+      { stations: [{ cx: 0.62, z: -4.6, rx: 0.45, ry: 0.45, cy: -0.12 }, { cx: 0.62, z: -6.8, rx: 0.52, ry: 0.52, cy: -0.12 }, { cx: 0.62, z: -8.1, rx: 0.45, ry: 0.45, cy: -0.12 }], glow: '#ff9a4d' }
+    ];
+    missiles = [
+      { stations: [{ cx: -3.6, z: 0.4, rx: 0.13, ry: 0.13, cy: -0.42 }, { cx: -3.6, z: 2.6, rx: 0.13, ry: 0.13, cy: -0.42 }] },
+      { stations: [{ cx: 3.6, z: 0.4, rx: 0.13, ry: 0.13, cy: -0.42 }, { cx: 3.6, z: 2.6, rx: 0.13, ry: 0.13, cy: -0.42 }] }
+    ];
+    stars = [[5.2, -1.9, 0.1, 0.8]];
   }
 
-  return f;
+  addTube(out, st, 8, body, 0.55);
+
+  const maxRx = Math.max.apply(null, st.map(s => s.rx));
+  const zMin = st[0].z;
+  const zMax = st[st.length - 1].z;
+  addBox(out, maxRx + 0.04, 0.06, (zMin + zMax) / 2, 0.05, 0.13, (zMax - zMin) * 0.55, '#e8fbff', 1.0);
+  addBox(out, -(maxRx + 0.04), 0.06, (zMin + zMax) / 2, 0.05, 0.13, (zMax - zMin) * 0.55, '#e8fbff', 1.0);
+  addCap(out, st[st.length - 1], 8, body, 0.9);
+  addCap(out, st[0], 8, body, 0.35);
+
+  for (const w of wings) addWing(out, w.pts, w.y, w.t, w.color, 0.98);
+  for (const f of fins) addFin(out, f.pts, f.x || 0, f.t, f.color);
+  if (canopy) addTube(out, canopy, 6, '#8fe6ff', 0.95);
+  for (const e of engines) {
+    addTube(out, e.stations, 6, '#252d38', 0.62);
+    addCap(out, e.stations[e.stations.length - 1], 6, e.glow, 1.0);
+  }
+  for (const m of (missiles || [])) {
+    addTube(out, m.stations, 4, '#d9e2ec', 0.85);
+    addCap(out, m.stations[m.stations.length - 1], 4, '#ff5566', 1.0);
+  }
+  for (const s of (stars || [])) {
+    addStar(out, s[0], s[1], s[2], s[3], '#ff5566');
+    addStar(out, -s[0], s[1], s[2], s[3], '#ff5566');
+  }
+
+  return out;
+}
+
+function buildSimplePlane(spec) {
+  const out = [];
+  addBox(out, 0, 0, 0, 2.2, 1.6, 14, spec.color, 0.9);
+  addWing(out, [[0.8, -3], [0.8, 4], [9, -2], [9, -5]], -0.1, 0.3, spec.wingColor, 0.95);
+  addWing(out, [[-0.8, -3], [-0.8, 4], [-9, -2], [-9, -5]], -0.1, 0.3, spec.wingColor, 0.95);
+  addFin(out, [[-6, 0.5], [-4, 3], [-2.5, 3], [-2.5, 0.5]], 0, 0.2, spec.wingColor);
+  return out;
 }
 
 // ---------- Мир ----------
 const world = {
   faces: [],
+  buildings: [],
   lights: [],
   streetLights: [],
   clouds: [],
@@ -399,6 +598,7 @@ function addWorldFace(pts, color, shade) {
 
 function buildWorld() {
   world.faces.length = 0;
+  world.buildings.length = 0;
   world.lights.length = 0;
   world.streetLights.length = 0;
   world.clouds.length = 0;
@@ -438,6 +638,7 @@ function buildWorld() {
       );
     }
 
+    world.buildings.push({ x: x, z: z, w: w, d: d, h: h, phase: rng() * 10 });
     world.lights.push({ x: x, y: h + 3, z: z, phase: rng() * 10 });
   }
 
@@ -623,6 +824,7 @@ const state = {
   warning: 0,
   warningDir: v(0, 0, 1),
   shake: 0,
+  flash: 0,
   msg: '',
   msgT: 0,
   earned: 0,
@@ -649,13 +851,13 @@ canvas.addEventListener('mousedown', (e) => {
     lockPointer();
     return;
   }
-  if (e.button === 0) state.mouseFireMissile = true;
-  if (e.button === 2) state.mouseFireGun = true;
+  if (e.button === 0) state.mouseFireGun = true;
+  if (e.button === 2) state.mouseFireMissile = true;
 });
 
 document.addEventListener('mouseup', (e) => {
-  if (e.button === 0) state.mouseFireMissile = false;
-  if (e.button === 2) state.mouseFireGun = false;
+  if (e.button === 0) state.mouseFireGun = false;
+  if (e.button === 2) state.mouseFireMissile = false;
 });
 
 document.addEventListener('mousemove', (e) => {
@@ -755,15 +957,26 @@ function startBattle() {
   state.stick = { x: 0, y: 0 };
 
   const playerSpec = save.selected;
-  const player = makePlane(playerSpec, 0, true, 'ТЫ', spawnPoint(0));
+  const base0 = spawnPoint(0);
+  const player = makePlane(playerSpec, 0, true, 'ТЫ', base0);
   state.player = player;
   state.planes.push(player);
 
   for (let i = 0; i < 4; i++) {
-    state.planes.push(makePlane(BOT_SPECS[i], 0, false, CALLSIGNS[i], spawnPoint(0)));
+    const sp = {
+      pos: vadd(base0.pos, v((i + 1) * 120, (i % 2) * 70 - 30, (i % 2) * 140)),
+      dir: base0.dir
+    };
+    state.planes.push(makePlane(BOT_SPECS[i], 0, false, CALLSIGNS[i], sp));
   }
+
+  const base1 = spawnPoint(1);
   for (let i = 0; i < 5; i++) {
-    state.planes.push(makePlane(BOT_SPECS[i + 4], 1, false, CALLSIGNS[i + 4], spawnPoint(1)));
+    const sp = {
+      pos: vadd(base1.pos, v((i + 1) * 120, (i % 2) * 70 - 30, (i % 2) * 140)),
+      dir: base1.dir
+    };
+    state.planes.push(makePlane(BOT_SPECS[i + 4], 1, false, CALLSIGNS[i + 4], sp));
   }
 
   state.cam.pos = vadd(vadd(player.body.pos, vmul(player.body.fwd, -30)), vmul(player.body.up, 10));
@@ -821,6 +1034,28 @@ function updateFlight(p, dt) {
 
   b.pos = vadd(b.pos, vmul(b.fwd, b.speed * dt));
 
+  // конденсационный след
+  p.trailT = (p.trailT || 0) - dt;
+  if (!p.isPlayer && p.trailT <= 0 && b.speed > 240) {
+    p.trailT = 0.13;
+    state.particles.push({
+      pos: vadd(b.pos, vmul(b.fwd, -9)),
+      vel: v(rnd(-1.5, 1.5), rnd(-1, 2), rnd(-1.5, 1.5)),
+      life: 0.8, max: 0.8,
+      size: 0.3, color: '#cfe0ee', sprite: 'smoke', grow: 0.4
+    });
+  }
+
+  // дым от повреждений
+  if (p.hp < p.maxHp * 0.45 && Math.random() < 0.22) {
+    state.particles.push({
+      pos: vadd(b.pos, vmul(b.fwd, -7)),
+      vel: v(rnd(-3, 3), rnd(2, 7), rnd(-3, 3)),
+      life: 1.1, max: 1.1,
+      size: 0.6, color: '#4a545e', sprite: 'smoke', grow: 0.9
+    });
+  }
+
   if (b.pos.y > 6500) {
     b.pos.y = 6500;
     if (b.fwd.y > 0) {
@@ -855,7 +1090,7 @@ function updateCamera(dt) {
     targetUp = cam.up;
   }
 
-  cam.pos = vlerp(cam.pos, targetPos, clamp(dt * 8, 0, 1));
+  cam.pos = vlerp(cam.pos, targetPos, clamp(dt * 22, 0, 1));
   cam.fwd = vnorm(vlerp(cam.fwd, targetFwd, clamp(dt * 7, 0, 1)));
   cam.up = vnorm(vlerp(cam.up, targetUp, clamp(dt * 7, 0, 1)));
   orthonormalize(cam);
@@ -1001,6 +1236,63 @@ function dropFlares(p) {
   }
 }
 
+function wreckPanel(color) {
+  const rgb = shadeRgb(hexRgb(color), rnd(0.7, 1.1));
+  const n = 4 + (Math.random() * 2 | 0);
+  const r = rnd(0.9, 1.8);
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + rnd(-0.2, 0.2);
+    pts.push([Math.cos(a) * r, rnd(-0.15, 0.15), Math.sin(a) * r]);
+  }
+  return [
+    { pts: pts, rgb: rgb },
+    { pts: pts.slice().reverse(), rgb: shadeRgb(rgb, 0.55) }
+  ];
+}
+
+function wreckTube(color) {
+  const out = [];
+  const r1 = rnd(0.35, 0.65);
+  const r2 = rnd(0.35, 0.65);
+  addTube(out, [
+    { z: -1, rx: r1, ry: r1, cy: 0 },
+    { z: 1, rx: r2, ry: r2, cy: 0 }
+  ], 6, color, 0.55);
+  addCap(out, { z: -1, rx: r1, ry: r1, cy: 0 }, 6, color, 0.4);
+  addCap(out, { z: 1, rx: r2, ry: r2, cy: 0 }, 6, color, 0.8);
+  return out;
+}
+
+function wreckBox(color) {
+  const out = [];
+  addBox(out, 0, 0, 0, rnd(0.8, 1.4), rnd(0.4, 0.8), rnd(1, 2), color, 0.9);
+  return out;
+}
+
+function spawnWreck(p) {
+  const base = p.body.pos;
+  const push = (mesh, size) => {
+    if (state.debris.length > 90) return;
+    state.debris.push({
+      mesh: mesh,
+      pos: vadd(base, v(rnd(-4, 4), rnd(-2, 4), rnd(-4, 4))),
+      vel: v(rnd(-55, 55) + p.body.fwd.x * 25, rnd(-10, 50), rnd(-55, 55) + p.body.fwd.z * 25),
+      rot: v(rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)),
+      rv: v(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)),
+      size: size,
+      life: rnd(3, 5),
+      maxLife: 5,
+      age: 0,
+      phase: rnd(0, 6.28)
+    });
+  };
+
+  for (let i = 0; i < 7; i++) push(wreckPanel(i % 2 ? p.spec.color : p.spec.wingColor), rnd(1.0, 1.8));
+  for (let i = 0; i < 3; i++) push(wreckTube(i % 2 ? p.spec.color : p.spec.wingColor), rnd(0.8, 1.3));
+  for (let i = 0; i < 2; i++) push(wreckBox(i % 2 ? p.spec.color : p.spec.wingColor), rnd(0.8, 1.2));
+}
+
 function damagePlane(p, dmg, attacker) {
   if (!p.alive) return;
   p.hp -= dmg;
@@ -1017,23 +1309,7 @@ function destroyPlane(p, killer, crashed) {
   p.deaths++;
 
   explodeAt(p.body.pos, p.spec.model === 'bomber' ? 1.6 : 1.15);
-
-  const cubes = p.spec.model === 'bomber' ? 38 : 28;
-  for (let i = 0; i < cubes; i++) {
-    state.debris.push({
-      pos: vadd(p.body.pos, v(rnd(-5, 5), rnd(-4, 4), rnd(-7, 7))),
-      vel: v(
-        p.body.fwd.x * rnd(-20, 60) + rnd(-45, 45),
-        rnd(-10, 55),
-        p.body.fwd.z * rnd(-20, 60) + rnd(-45, 45)
-      ),
-      rot: v(rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)),
-      rv: v(rnd(-5, 5), rnd(-5, 5), rnd(-5, 5)),
-      size: rnd(0.8, 3.2),
-      rgb: shadeRgb(hexRgb(i % 4 === 0 ? '#ffb347' : p.spec.color), rnd(0.55, 1.05)),
-      life: rnd(2.6, 4.6)
-    });
-  }
+  spawnWreck(p);
 
   if (killer && killer !== p) {
     killer.kills++;
@@ -1066,39 +1342,78 @@ function destroyPlane(p, killer, crashed) {
 }
 
 function explodeAt(pos, scale) {
-  const n = Math.floor(18 * scale);
-  for (let i = 0; i < n; i++) {
+  const s = Math.max(0.5, scale);
+
+  // вспышка
+  state.particles.push({
+    pos: pos, vel: v(0, 3, 0),
+    life: 0.42, max: 0.42,
+    size: 12 * s, color: '#fff6d0', glow: true, grow: 16 * s
+  });
+
+  // ударная волна
+  state.particles.push({
+    pos: pos, vel: v(0, 0, 0),
+    life: 0.55, max: 0.55,
+    size: 8 * s, color: '#ffd27a', sprite: 'ring', grow: 18 * s
+  });
+
+  // огненный шар
+  for (let i = 0; i < 16; i++) {
     const a = rnd(0, Math.PI * 2);
-    const b = rnd(-1, 1);
-    const sp = rnd(20, 110) * scale;
+    const sp = rnd(18, 60) * s;
     state.particles.push({
       pos: vadd(pos, v(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4))),
-      vel: v(Math.cos(a) * sp, b * sp * 0.6, Math.sin(a) * sp),
-      life: rnd(0.5, 1.3),
-      max: 1.3,
-      size: rnd(4, 14) * scale,
+      vel: v(Math.cos(a) * sp, rnd(-8, 30) * s, Math.sin(a) * sp),
+      life: rnd(0.5, 1.1), max: 1.1,
+      size: rnd(4, 9) * s,
       color: i % 3 === 0 ? '#fff3c4' : (i % 3 === 1 ? '#ffb347' : '#ff6a3d'),
-      glow: true,
-      grow: 1.0
+      glow: true, grow: 1.3
     });
   }
 
-  for (let i = 0; i < 10; i++) {
+  // ножка гриба
+  for (let i = 0; i < 12; i++) {
     state.particles.push({
-      pos: vadd(pos, v(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8))),
-      vel: v(rnd(-12, 12), rnd(2, 18), rnd(-12, 12)),
-      life: rnd(1.2, 2.4),
-      max: 2.4,
-      size: rnd(10, 24) * scale,
-      color: '#5d6b78',
-      glow: false,
-      grow: 1.4
+      pos: vadd(pos, v(rnd(-3, 3), rnd(-2, 2), rnd(-3, 3))),
+      vel: v(rnd(-5, 5), rnd(18, 44) * s, rnd(-5, 5)),
+      life: rnd(1.9, 2.9), max: 2.9,
+      size: rnd(4, 7) * s,
+      color: '#6a7580', sprite: 'smoke', grow: 3.0 * s
+    });
+  }
+
+  // шляпка гриба
+  for (let i = 0; i < 20; i++) {
+    const a = rnd(0, Math.PI * 2);
+    const sp = rnd(10, 38) * s;
+    state.particles.push({
+      pos: vadd(pos, v(0, 20 * s, 0)),
+      vel: v(Math.cos(a) * sp, rnd(8, 22) * s, Math.sin(a) * sp),
+      life: rnd(2.2, 3.6), max: 3.6,
+      size: rnd(5, 9) * s,
+      color: i % 2 ? '#7a8694' : '#66727e', sprite: 'smoke', grow: 3.4 * s
+    });
+  }
+
+  // огонь под шляпкой
+  for (let i = 0; i < 10; i++) {
+    const a = rnd(0, Math.PI * 2);
+    const sp = rnd(8, 30) * s;
+    state.particles.push({
+      pos: vadd(pos, v(0, 11 * s, 0)),
+      vel: v(Math.cos(a) * sp, rnd(2, 12) * s, Math.sin(a) * sp),
+      life: rnd(0.4, 0.9), max: 0.9,
+      size: rnd(3, 6) * s,
+      color: '#ffb347', glow: true, grow: 1.6
     });
   }
 
   const toPlayer = state.player ? vlen(vsub(pos, state.player.body.pos)) : 99999;
-  if (toPlayer < 900) {
-    state.shake = Math.max(state.shake, 26 * scale * (1 - toPlayer / 900));
+  if (toPlayer < 1100) {
+    const k = 1 - toPlayer / 1100;
+    state.shake = Math.max(state.shake, 38 * s * k);
+    state.flash = Math.max(state.flash, 0.9 * s * k);
     sfxBoom();
   }
 }
@@ -1307,6 +1622,7 @@ function updateDebris(dt) {
   for (let i = state.debris.length - 1; i >= 0; i--) {
     const d = state.debris[i];
     d.life -= dt;
+    d.age += dt;
     d.vel.y -= 22 * dt;
     d.pos = vadd(d.pos, vmul(d.vel, dt));
     d.rot.x += d.rv.x * dt;
@@ -1321,7 +1637,7 @@ function updateDebris(dt) {
     }
     if (d.life <= 0) state.debris.splice(i, 1);
   }
-  if (state.debris.length > 140) state.debris.splice(0, state.debris.length - 140);
+  if (state.debris.length > 90) state.debris.splice(0, state.debris.length - 90);
 }
 
 function updateParticles(dt) {
@@ -1546,6 +1862,43 @@ function queueFace(worldPts, rgb, alpha) {
   drawList.push({ pts: s.pts, r: c.r, g: c.g, b: c.b, depth: s.depth, alpha: alpha == null ? 1 : alpha });
 }
 
+const RING_SPRITE = (function () {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.translate(64, 64);
+  g.strokeStyle = 'rgba(255, 210, 150, 0.5)';
+  g.lineWidth = 6;
+  g.beginPath();
+  g.arc(0, 0, 46, 0, Math.PI * 2);
+  g.stroke();
+  g.strokeStyle = 'rgba(255, 245, 210, 0.95)';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.arc(0, 0, 54, 0, Math.PI * 2);
+  g.stroke();
+  return c;
+})();
+
+function queueSprite(worldPos, size, sprite, alpha, additive) {
+  const c = toCam(worldPos);
+  if (c.z < NEAR) return;
+  const s = projectCam(c);
+  let px = size / c.z * focal;
+  if (px < 0.5) return;
+  if (px > 300) px = 300;
+  drawList.push({
+    sprite: sprite,
+    x: s.x,
+    y: s.y,
+    size: px,
+    alpha: alpha,
+    additive: !!additive,
+    depth: c.z
+  });
+}
+
 function queueBillboard(worldPos, size, color, alpha, glowMode) {
   const c = toCam(worldPos);
   if (c.z < NEAR) return;
@@ -1667,17 +2020,60 @@ function drawWorldStatic() {
     if (d > 2300) continue;
     queueBillboard(v(l.x, 4, l.z), 1.6, '#ffcf80', 0.4, true);
   }
+
+  // сетка горящих окон на ближних домах
+  for (const b of world.buildings) {
+    const dx = cam.x - b.x;
+    const dz = cam.z - b.z;
+    if (Math.hypot(dx, dz) > 800) continue;
+
+    const useX = Math.abs(dx) > Math.abs(dz);
+    const nx = useX ? Math.sign(dx) : 0;
+    const nz = useX ? 0 : Math.sign(dz);
+    const wx = b.x + nx * (b.w / 2 + 0.35);
+    const wz = b.z + nz * (b.d / 2 + 0.35);
+
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 5; j++) {
+        const y = b.h * (0.16 + j * 0.16);
+        if (y + 3 > b.h) continue;
+        const seed = Math.abs(Math.sin(b.phase + i * 3.1 + j * 1.7) * 1000) % 5;
+        if (seed < 1.4) continue;
+
+        const rgb = shadeRgb(hexRgb(j % 3 === 0 ? '#9fd8ff' : '#ffcf80'), 0.9);
+        let q;
+        if (useX) {
+          const z0 = b.z - b.d / 2 + b.d * (0.1 + i * 0.3);
+          q = [
+            v(wx, y, z0), v(wx, y, z0 + b.d * 0.2),
+            v(wx, y + 3.2, z0 + b.d * 0.2), v(wx, y + 3.2, z0)
+          ];
+        } else {
+          const x0 = b.x - b.w / 2 + b.w * (0.1 + i * 0.3);
+          q = [
+            v(x0, y, wz), v(x0 + b.w * 0.2, y, wz),
+            v(x0 + b.w * 0.2, y + 3.2, wz), v(x0, y + 3.2, wz)
+          ];
+        }
+        queueFace(q, rgb, 1);
+      }
+    }
+  }
 }
 
 const MODEL_CACHE = {};
-function getModel(spec) {
-  if (!MODEL_CACHE[spec.id]) MODEL_CACHE[spec.id] = buildPlaneModel(spec);
-  return MODEL_CACHE[spec.id];
+function getModel(spec, far) {
+  const key = spec.id + (far ? '_far' : '');
+  if (!MODEL_CACHE[key]) MODEL_CACHE[key] = far ? buildSimplePlane(spec) : buildPlaneModel(spec);
+  return MODEL_CACHE[key];
 }
 
 function drawPlane(p) {
   const b = p.body;
-  const model = getModel(p.spec);
+  const dist = vlen(vsub(b.pos, state.cam.pos));
+  if (dist < 6) return;
+  const far = !p.isPlayer && dist > 1400;
+  const model = getModel(p.spec, far);
   const alpha = p.alive ? 1 : 0;
 
   for (const f of model) {
@@ -1697,35 +2093,21 @@ function drawPlane(p) {
 
 function drawDebris() {
   for (const d of state.debris) {
-    const s = d.size;
-    const pts = [];
-    for (let i = 0; i < 8; i++) {
-      pts.push(v(
-        (i & 1 ? s : -s),
-        (i & 2 ? s : -s),
-        (i & 4 ? s : -s)
-      ));
-    }
+    const bend = Math.sin(d.age * 5 + d.phase) * 0.22;
+    const sx = d.size * (1 + bend);
+    const sy = d.size * (1 - bend * 0.6);
+    const sz = d.size;
 
-    let rr = d.rot.x, ry = d.rot.y, rz = d.rot.z;
-    for (const p of pts) {
-      let q = rotAxis(p, v(1, 0, 0), rr);
-      q = rotAxis(q, v(0, 1, 0), ry);
-      q = rotAxis(q, v(0, 0, 1), rz);
-      p.x = q.x + d.pos.x;
-      p.y = q.y + d.pos.y;
-      p.z = q.z + d.pos.z;
-    }
-
-    const faces = [
-      [0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1],
-      [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]
-    ];
-    const shades = [0.7, 0.95, 0.8, 0.65, 0.85, 0.75];
-    for (let fi = 0; fi < 6; fi++) {
-      const idx = faces[fi];
-      const wp = [pts[idx[0]], pts[idx[1]], pts[idx[2]], pts[idx[3]]];
-      queueFace(wp, shadeRgb(d.rgb, shades[fi]), 1);
+    for (const f of d.mesh) {
+      const wp = [];
+      for (const lp of f.pts) {
+        let q = v(lp[0] * sx, lp[1] * sy, lp[2] * sz);
+        q = rotAxis(q, v(1, 0, 0), d.rot.x);
+        q = rotAxis(q, v(0, 1, 0), d.rot.y);
+        q = rotAxis(q, v(0, 0, 1), d.rot.z);
+        wp.push(vadd(d.pos, q));
+      }
+      queueFace(wp, f.rgb, 1);
     }
   }
 }
@@ -1748,7 +2130,14 @@ function drawClouds() {
 
 function drawParticles() {
   for (const p of state.particles) {
-    queueBillboard(p.pos, p.size, p.color, clamp(p.life / p.max, 0, 1), !!p.glow);
+    const a = clamp(p.life / p.max, 0, 1);
+    if (p.sprite === 'ring') {
+      queueSprite(p.pos, p.size, RING_SPRITE, a * 0.85, true);
+    } else if (p.sprite === 'smoke') {
+      queueSprite(p.pos, p.size, glow(p.color), a * 0.4, false);
+    } else {
+      queueBillboard(p.pos, p.size, p.color, a, !!p.glow);
+    }
   }
 }
 
@@ -1756,7 +2145,11 @@ function flushDrawList() {
   drawList.sort((a, b) => b.depth - a.depth);
 
   for (const d of drawList) {
-    if (d.bill) {
+    if (d.sprite) {
+      ctx.globalAlpha = d.alpha;
+      ctx.globalCompositeOperation = d.additive ? 'lighter' : 'source-over';
+      ctx.drawImage(d.sprite, d.x - d.size / 2, d.y - d.size / 2, d.size, d.size);
+    } else if (d.bill) {
       if (d.size < 0.6) continue;
       ctx.globalAlpha = d.alpha;
       ctx.globalCompositeOperation = d.glow ? 'lighter' : 'source-over';
@@ -2046,6 +2439,7 @@ function update(dt) {
 
   state.msgT = Math.max(0, state.msgT - dt);
   state.shake *= Math.pow(0.02, dt);
+  state.flash = Math.max(0, state.flash - dt * 2.4);
 
   if (state.time > 300) endBattle();
 }
@@ -2078,6 +2472,13 @@ function renderFrame() {
   ctx.translate(sx, sy);
   renderWorld();
   ctx.restore();
+
+  if (state.flash > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(255, 200, 130, ' + (state.flash * 0.35) + ')';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
 
   drawVignette();
   if (state.running) drawHUD();
