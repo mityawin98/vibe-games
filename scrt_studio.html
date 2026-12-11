@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCRT Studio — свой формат видео</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 50% -10%, rgba(0, 255, 170, 0.12), transparent 55%),
+      #050a09;
+    color: #d8f5ea;
+    font-family: 'Consolas', 'Segoe UI', Tahoma, sans-serif;
+    min-height: 100vh;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  header {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid rgba(0, 255, 170, 0.2);
+    padding-bottom: 12px;
+  }
+  h1 {
+    font-size: 28px;
+    letter-spacing: 6px;
+    color: #7dffc0;
+    text-shadow: 0 0 18px rgba(0, 255, 170, 0.45);
+  }
+  header p { color: #5f8a7c; font-size: 11px; letter-spacing: 2px; margin-top: 6px; }
+  .badge {
+    border: 1px solid rgba(0, 255, 170, 0.35);
+    color: #7dffc0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+    letter-spacing: 2px;
+  }
+  .back {
+    color: #7dffc0;
+    text-decoration: none;
+    font-size: 12px;
+    border: 1px solid rgba(0, 255, 170, 0.3);
+    padding: 6px 12px;
+    border-radius: 7px;
+  }
+  .back:hover { background: rgba(0, 255, 170, 0.12); }
+
+  main {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: linear-gradient(180deg, rgba(10, 24, 20, 0.9), rgba(5, 12, 10, 0.95));
+    border: 1px solid rgba(0, 255, 170, 0.18);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  h2 {
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: #7dffc0;
+    font-weight: 700;
+  }
+  .hint { font-size: 11px; line-height: 1.5; color: #6f9a8c; }
+  .hint b { color: #b8e8d8; }
+
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row.between { justify-content: space-between; }
+
+  button, .file {
+    background: rgba(0, 255, 170, 0.12);
+    border: 1px solid rgba(0, 255, 170, 0.4);
+    color: #9dffd8;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button:hover:not(:disabled), .file:hover { background: rgba(0, 255, 170, 0.24); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+  button.rec { background: rgba(255, 70, 90, 0.16); border-color: rgba(255, 70, 90, 0.6); color: #ff9aa8; }
+  button.rec:hover:not(:disabled) { background: rgba(255, 70, 90, 0.3); }
+  button.ghost { background: transparent; border-color: rgba(0, 255, 170, 0.22); color: #6f9a8c; }
+  .file { position: relative; overflow: hidden; }
+  .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  canvas {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #020605;
+    border: 1px solid rgba(0, 255, 170, 0.2);
+    border-radius: 10px;
+    display: block;
+  }
+
+  .stats, .info {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(0, 255, 170, 0.12);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: #8fbfae;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+  .stats b, .info b { color: #d8fff0; }
+
+  input[type=range] {
+    width: 100%;
+    accent-color: #00ffaa;
+    background: transparent;
+  }
+
+  .time { font-size: 11px; color: #7dffc0; letter-spacing: 1px; }
+  .status-ok { color: #7dffc0; }
+  .status-err { color: #ff7a86; }
+
+  footer {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    color: #3f5f55;
+    font-size: 10px;
+    letter-spacing: 1px;
+    line-height: 1.7;
+  }
+  .spec {
+    font-size: 10px;
+    color: #4f7a6c;
+    line-height: 1.7;
+  }
+  .spec code { color: #8fbfae; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>SCRT STUDIO</h1>
+    <p>СОБСТВЕННЫЙ ФОРМАТ ВИДЕО • ЗАПИСЬ • ПЛЕЕР</p>
+  </div>
+  <div class="row">
+    <span class="badge">SCRT v1</span>
+    <a class="back" href="index.html">← Vibe Games</a>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>ЗАПИСЬ</h2>
+    <p class="hint">
+      Захват экрана в <b>.scrt</b>: 320×180, 12 кадров/с, дельта-кадры, свой RLE и звук.
+      Кодирование намеренно тяжёлое — писать такое видео быстро не получится.
+    </p>
+    <div class="row">
+      <button id="recBtn" class="rec">● ЗАПИСАТЬ ЭКРАН</button>
+      <button id="stopBtn" disabled>■ СТОП</button>
+      <button id="testBtn" class="ghost">ТЕСТ ФОРМАТА</button>
+    </div>
+    <canvas id="preview" width="480" height="270"></canvas>
+    <div id="recStats" class="stats">Ожидание. Нажми «Записать экран» и разреши захват.</div>
+  </section>
+
+  <section class="panel">
+    <h2>ПЛЕЕР</h2>
+    <p class="hint">
+      Открой <b>.scrt</b> — VLC и обычные плееры его не понимают. Здесь файл распаковывается
+      и играет со звуком.
+    </p>
+    <div class="row">
+      <label class="file">ОТКРЫТЬ .SCRT<input type="file" id="fileInput" accept=".scrt"></label>
+      <button id="playBtn" disabled>▶</button>
+      <button id="fsBtn" class="ghost" disabled>⛶</button>
+    </div>
+    <canvas id="playerCanvas" width="480" height="270"></canvas>
+    <input type="range" id="seek" min="0" max="0" value="0" step="1" disabled>
+    <div class="row between">
+      <span id="timeLabel" class="time">00:00 / 00:00</span>
+      <span id="infoLabel" class="time">файл не загружен</span>
+    </div>
+    <div id="playerStats" class="stats">Формат: SCRT v1 (собственный контейнер).</div>
+  </section>
+</main>
+
+<footer>
+  <div class="spec">
+    Структура: <code>SCRT</code> + заголовок 44 байта + индекс кадров (16 байт на кадр) +
+    кадры RGB565 (дельта + XOR + RLE) + блок PCM-звука. Ключевой кадр каждые 30 кадров.
+    Файл не является MP4 и не открывается стандартными плеерами.
+  </div>
+  <div>Запись работает только на https или localhost (требование браузера к захвату экрана).</div>
+</footer>
+
+<script>
+'use strict';
+
+const VIDEO_W = 320;
+const VIDEO_H = 180;
+const FPS = 12;
+const KEY_EVERY = 30;
+const HEADER_SIZE = 44;
+const INDEX_ENTRY = 16;
+const MAGIC = 'SCRT';
+const SALT = 0x5c5274;
+
+const $ = id => document.getElementById(id);
+
+function crc32(bytes) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i];
+    for (let k = 0; k < 8; k++) {
+      crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+    }
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function hash32(bytes) {
+  let h = 2166136261;
+  for (let i = 0; i < bytes.length; i++) {
+    h ^= bytes[i];
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function rleEncode(bytes) {
+  const out = new Uint8Array(bytes.length * 3 + 16);
+  let o = 0;
+  let i = 0;
+
+  while (i < bytes.length) {
+    if (bytes[i] === 0) {
+      let j = i;
+      while (j < bytes.length && bytes[j] === 0 && j - i < 65535) j++;
+      const n = j - i;
+      out[o++] = 0;
+      out[o++] = n & 255;
+      out[o++] = (n >> 8) & 255;
+      i = j;
+    } else {
+      let j = i;
+      while (j < bytes.length && bytes[j] !== 0 && j - i < 255) j++;
+      const n = j - i;
+      out[o++] = 1;
+      out[o++] = n;
+      for (let k = i; k < j; k++) out[o++] = bytes[k];
+      i = j;
+    }
+  }
+
+  return out.slice(0, o);
+}
+
+function rleDecode(bytes, expected) {
+  const out = new Uint8Array(expected);
+  let i = 0;
+  let o = 0;
+
+  while (i < bytes.length && o < expected) {
+    const tag = bytes[i++];
+    if (tag === 0) {
+      const n = bytes[i] | (bytes[i + 1] << 8);
+      i += 2;
+      o += n;
+    } else {
+      const n = bytes[i++];
+      for (let k = 0; k < n && o < expected; k++) out[o++] = bytes[i++];
+    }
+  }
+
+  return out;
+}
+
+function pack565(data) {
+  const out = new Uint16Array(VIDEO_W * VIDEO_H);
+  for (let i = 0, j = 0; i < out.length; i++, j += 4) {
+    out[i] = ((data[j] >> 3) << 11) | ((data[j + 1] >> 2) << 5) | (data[j + 2] >> 3);
+  }
+  return out;
+}
+
+function frameKey(index, payload) {
+  const h = hash32(payload);
+  return ((h ^ Math.imul(index + 1, 0x9E3779B1) ^ SALT) & 0xFFFF);
+}
+
+function encodeFrame(cur, prev, isKey, key) {
+  const n = VIDEO_W * VIDEO_H;
+  const bytes = new Uint8Array(n * 2);
+
+  for (let i = 0; i < n; i++) {
+    const v = isKey ? cur[i] : (cur[i] ^ prev[i]);
+    bytes[i * 2] = v & 255;
+    bytes[i * 2 + 1] = (v >> 8) & 255;
+  }
+
+  const rle = rleEncode(bytes);
+  const m0 = key & 255;
+  const m1 = (key >> 8) & 255;
+  const body = new Uint8Array(rle.length);
+
+  for (let j = 0; j < rle.length; j++) {
+    body[j] = rle[j] ^ (j % 2 ? m1 : m0);
+  }
+
+  const payload = new Uint8Array(1 + body.length);
+  payload[0] = isKey ? 0 : 1;
+  payload.set(body, 1);
+  return payload;
+}
+
+function decodeFramePayload(payload, prev, key) {
+  const n = VIDEO_W * VIDEO_H;
+  const isKey = payload[0] === 0;
+  const body = payload.subarray(1);
+  const m0 = key & 255;
+  const m1 = (key >> 8) & 255;
+  const rle = new Uint8Array(body.length);
+
+  for (let j = 0; j < body.length; j++) {
+    rle[j] = body[j] ^ (j % 2 ? m1 : m0);
+  }
+
+  const bytes = rleDecode(rle, n * 2);
+  const out = new Uint16Array(n);
+
+  for (let i = 0; i < n; i++) {
+    const v = bytes[i * 2] | (bytes[i * 2 + 1] << 8);
+    out[i] = isKey ? v : (v ^ (prev ? prev[i] : 0));
+  }
+
+  return out;
+}
+
+function encodeAudio(samples, sampleRate) {
+  const n = samples.length;
+  const buf = new ArrayBuffer(12 + n * 2);
+  const dv = new DataView(buf);
+  const mask = 0x4b1d;
+
+  dv.setUint32(0, 0x41554430, false);
+  dv.setUint32(4, n, true);
+  dv.setUint32(8, sampleRate, true);
+
+  for (let i = 0; i < n; i++) {
+    let s = Math.max(-1, Math.min(1, samples[i]));
+    let v = (s < 0 ? s * 32768 : s * 32767) | 0;
+    v = (v & 0xFFFF) ^ ((mask + i * 31) & 0xFFFF);
+    dv.setUint16(12 + i * 2, v & 0xFFFF, true);
+  }
+
+  return new Uint8Array(buf);
+}
+
+function decodeAudio(block) {
+  if (!block || block.length < 12) return null;
+  const dv = new DataView(block.buffer, block.byteOffset, block.byteLength);
+  if (dv.getUint32(0, false) !== 0x41554430) return null;
+
+  const n = dv.getUint32(4, true);
+  const rate = dv.getUint32(8, true);
+  const mask = 0x4b1d;
+  const samples = new Float32Array(n);
+
+  for (let i = 0; i < n; i++) {
+    let v = dv.getUint16(12 + i * 2, true) ^ ((mask + i * 31) & 0xFFFF);
+    if (v & 0x8000) v -= 0x10000;
+    samples[i] = v / 32768;
+  }
+
+  return { samples: samples, rate: rate || 44100 };
+}
+
+function buildScrt(frames, audio, sampleRate) {
+  const indexOffset = HEADER_SIZE;
+  const dataOffset = HEADER_SIZE + frames.length * INDEX_ENTRY;
+
+  let total = dataOffset;
+  for (const f of frames) total += f.payload.length;
+
+  const audioOffset = total;
+  if (audio) total += audio.length;
+
+  const buf = new ArrayBuffer(total);
+  const dv = new DataView(buf);
+  const bytes = new Uint8Array(buf);
+
+  bytes[0] = 0x53;
+  bytes[1] = 0x43;
+  bytes[2] = 0x52;
+  bytes[3] = 0x54;
+
+  dv.setUint16(4, 1, true);
+  dv.setUint16(6, audio ? 1 : 0, true);
+  dv.setUint16(8, VIDEO_W, true);
+  dv.setUint16(10, VIDEO_H, true);
+  dv.setUint8(12, FPS);
+  dv.setUint8(13, KEY_EVERY);
+  dv.setUint32(14, frames.length, true);
+  dv.setUint32(18, sampleRate || 0, true);
+  dv.setUint8(22, 1);
+  dv.setUint8(23, 0);
+  dv.setUint32(24, audio ? Math.floor((audio.length - 12) / 2) : 0, true);
+  dv.setUint32(28, indexOffset, true);
+  dv.setUint32(32, dataOffset, true);
+  dv.setUint32(36, SALT, true);
+  dv.setUint32(40, 0, true);
+
+  let off = dataOffset;
+  frames.forEach((f, i) => {
+    const p = indexOffset + i * INDEX_ENTRY;
+    dv.setUint32(p, off, true);
+    dv.setUint32(p + 4, f.payload.length, true);
+    dv.setUint32(p + 8, f.ts, true);
+    dv.setUint32(p + 12, f.key, true);
+    off += f.payload.length;
+  });
+
+  off = dataOffset;
+  for (const f of frames) {
+    bytes.set(f.payload, off);
+    off += f.payload.length;
+  }
+
+  if (audio) bytes.set(audio, audioOffset);
+
+  dv.setUint32(40, crc32(bytes.subarray(0, 40)), true);
+
+  return buf;
+}
+
+function parseScrt(buffer) {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length < HEADER_SIZE) throw new Error('Файл слишком мал');
+  if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== MAGIC) {
+    throw new Error('Это не .scrt файл');
+  }
+
+  const dv = new DataView(buffer);
+  const version = dv.getUint16(4, true);
+  if (version !== 1) throw new Error('Неизвестная версия формата');
+
+  const flags = dv.getUint16(6, true);
+  const w = dv.getUint16(8, true);
+  const h = dv.getUint16(10, true);
+  const fps = dv.getUint8(12);
+  const keyEvery = dv.getUint8(13);
+  const frameCount = dv.getUint32(14, true);
+  const sampleRate = dv.getUint32(18, true);
+  const audioSamples = dv.getUint32(24, true);
+  const indexOffset = dv.getUint32(28, true);
+  const dataOffset = dv.getUint32(32, true);
+  const crc = dv.getUint32(40, true);
+
+  if (crc !== crc32(bytes.subarray(0, 40))) throw new Error('Повреждён заголовок');
+  if (w !== VIDEO_W || h !== VIDEO_H) throw new Error('Неподдерживаемый размер кадра');
+  if (!frameCount) throw new Error('В файле нет кадров');
+  if (indexOffset + frameCount * INDEX_ENTRY > bytes.length) throw new Error('Индекс за пределами файла');
+
+  const frames = [];
+  for (let i = 0; i < frameCount; i++) {
+    const p = indexOffset + i * INDEX_ENTRY;
+    const offset = dv.getUint32(p, true);
+    const size = dv.getUint32(p + 4, true);
+    const ts = dv.getUint32(p + 8, true);
+    const key = dv.getUint32(p + 12, true);
+    if (offset + size > bytes.length) throw new Error('Кадр за пределами файла');
+    frames.push({ offset: offset, size: size, ts: ts, key: key });
+  }
+
+  let audio = null;
+  if (flags & 1) {
+    const last = frames[frames.length - 1];
+    const audioStart = last.offset + last.size;
+    const audioLen = 12 + audioSamples * 2;
+    if (audioStart + audioLen <= bytes.length) {
+      audio = decodeAudio(bytes.subarray(audioStart, audioStart + audioLen));
+    }
+  }
+
+  return {
+    w: w, h: h, fps: fps, keyEvery: keyEvery,
+    frameCount: frameCount, frames: frames, audio: audio,
+    sampleRate: sampleRate, bytes: bytes,
+    duration: frames[frames.length - 1].ts / 1000
+  };
+}
+
+function rgb565ToImageData(frame) {
+  const img = new ImageData(VIDEO_W, VIDEO_H);
+  const d = img.data;
+  for (let i = 0, j = 0; i < VIDEO_W * VIDEO_H; i++, j += 4) {
+    const v = frame[i];
+    d[j] = ((v >> 11) & 31) * 255 / 31;
+    d[j + 1] = ((v >> 5) & 63) * 255 / 63;
+    d[j + 2] = (v & 31) * 255 / 31;
+    d[j + 3] = 255;
+  }
+  return img;
+}
+
+class ScrtDecoder {
+  constructor(parsed) {
+    this.p = parsed;
+    this.lastIndex = -1;
+    this.lastFrame = null;
+  }
+
+  frameAt(index) {
+    if (index === this.lastIndex && this.lastFrame) return this.lastFrame;
+    index = Math.max(0, Math.min(this.p.frameCount - 1, index));
+
+    let start = index;
+    while (start > 0 && this.p.bytes[this.p.frames[start].offset] !== 0) start--;
+
+    let frame = null;
+    for (let j = start; j <= index; j++) {
+      const ent = this.p.frames[j];
+      const payload = this.p.bytes.subarray(ent.offset, ent.offset + ent.size);
+      const isKey = payload[0] === 0;
+      frame = decodeFramePayload(payload, isKey ? null : frame, ent.key);
+    }
+
+    this.lastIndex = index;
+    this.lastFrame = frame;
+    return frame;
+  }
+}
+
+function nextKey(index) {
+  return (Math.imul(index + 1, 0x9E3779B1) ^ SALT) & 0xFFFF;
+}
+
+// ---------- Плеер ----------
+const playerCanvas = $('playerCanvas');
+const playerCtx = playerCanvas.getContext('2d');
+const seek = $('seek');
+const playBtn = $('playBtn');
+const fsBtn = $('fsBtn');
+const timeLabel = $('timeLabel');
+const infoLabel = $('infoLabel');
+const playerStats = $('playerStats');
+
+let parsed = null;
+let decoder = null;
+let currentFrame = 0;
+let playing = false;
+let rafId = 0;
+let wallStart = 0;
+let audioCtx = null;
+let audioSource = null;
+
+function formatTime(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return m + ':' + s;
+}
+
+function drawFrame(index) {
+  if (!decoder) return;
+  currentFrame = Math.max(0, Math.min(parsed.frameCount - 1, index));
+  const frame = decoder.frameAt(currentFrame);
+  playerCtx.putImageData(rgb565ToImageData(frame), 0, 0);
+
+  seek.value = String(currentFrame);
+  const t = parsed.frames[currentFrame].ts / 1000;
+  timeLabel.textContent = formatTime(t) + ' / ' + formatTime(parsed.duration);
+}
+
+function stopAudio() {
+  if (audioSource) {
+    try { audioSource.stop(); } catch (e) {}
+    audioSource = null;
+  }
+}
+
+function startAudio(offsetSec) {
+  stopAudio();
+  if (!parsed || !parsed.audio) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const src = parsed.audio.samples;
+    const buf = audioCtx.createBuffer(1, src.length, parsed.audio.rate);
+    buf.getChannelData(0).set(src);
+
+    const node = audioCtx.createBufferSource();
+    node.buffer = buf;
+    node.connect(audioCtx.destination);
+    node.start(0, Math.min(offsetSec, buf.duration - 0.001));
+    audioSource = node;
+  } catch (e) {}
+}
+
+function tick() {
+  if (!playing) return;
+  const t = (performance.now() - wallStart) / 1000;
+
+  let idx = currentFrame;
+  while (idx + 1 < parsed.frameCount && parsed.frames[idx + 1].ts / 1000 <= t) idx++;
+  if (idx !== currentFrame) drawFrame(idx);
+
+  if (t >= parsed.duration) {
+    pausePlayer();
+    drawFrame(parsed.frameCount - 1);
+    return;
+  }
+
+  rafId = requestAnimationFrame(tick);
+}
+
+function playPlayer() {
+  if (!parsed || playing) return;
+  if (currentFrame >= parsed.frameCount - 1) drawFrame(0);
+
+  playing = true;
+  playBtn.textContent = '❚❚';
+
+  const t = parsed.frames[currentFrame].ts / 1000;
+  wallStart = performance.now() - t * 1000;
+  startAudio(t);
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(tick);
+}
+
+function pausePlayer() {
+  if (!playing) return;
+  playing = false;
+  playBtn.textContent = '▶';
+  cancelAnimationFrame(rafId);
+  const t = parsed ? (performance.now() - wallStart) / 1000 : 0;
+  stopAudio();
+  if (parsed) {
+    let idx = currentFrame;
+    while (idx + 1 < parsed.frameCount && parsed.frames[idx + 1].ts / 1000 <= t) idx++;
+    drawFrame(idx);
+  }
+}
+
+function loadBuffer(buffer, name) {
+  try {
+    pausePlayer();
+    stopAudio();
+
+    parsed = parseScrt(buffer);
+    decoder = new ScrtDecoder(parsed);
+
+    playerCanvas.width = VIDEO_W;
+    playerCanvas.height = VIDEO_H;
+
+    seek.min = '0';
+    seek.max = String(parsed.frameCount - 1);
+    seek.disabled = false;
+    playBtn.disabled = false;
+    fsBtn.disabled = false;
+
+    drawFrame(0);
+
+    infoLabel.textContent = name || 'файл';
+    playerStats.textContent =
+      'Формат: SCRT v1\n' +
+      'Кадров: ' + parsed.frameCount + ' • ' + parsed.fps + ' fps • ' + parsed.w + '×' + parsed.h + '\n' +
+      'Длительность: ' + parsed.duration.toFixed(1) + ' с • Звук: ' + (parsed.audio ? parsed.audio.rate + ' Гц' : 'нет') + '\n' +
+      'Размер: ' + (buffer.byteLength / 1024).toFixed(0) + ' КБ • ключевой кадр каждые ' + parsed.keyEvery;
+  } catch (e) {
+    parsed = null;
+    decoder = null;
+    playBtn.disabled = true;
+    fsBtn.disabled = true;
+    seek.disabled = true;
+    playerStats.innerHTML = '<span class="status-err">Ошибка: ' + e.message + '</span>';
+    infoLabel.textContent = 'не удалось открыть';
+  }
+}
+
+playBtn.addEventListener('click', () => {
+  if (!parsed) return;
+  if (playing) pausePlayer(); else playPlayer();
+});
+
+seek.addEventListener('input', () => {
+  if (!parsed) return;
+  const wasPlaying = playing;
+  if (playing) pausePlayer();
+  drawFrame(Number(seek.value));
+  if (wasPlaying) playPlayer();
+});
+
+fsBtn.addEventListener('click', () => {
+  if (!playerCanvas.requestFullscreen) return;
+  if (document.fullscreenElement) document.exitFullscreen();
+  else playerCanvas.requestFullscreen();
+});
+
+$('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  file.arrayBuffer().then(buf => loadBuffer(buf, file.name));
+});
+
+['dragover', 'drop'].forEach(ev => {
+  $('playerCanvas').addEventListener(ev, (e) => {
+    e.preventDefault();
+    if (ev !== 'drop') return;
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    file.arrayBuffer().then(buf => loadBuffer(buf, file.name));
+  });
+});
+
+// ---------- Запись ----------
+const previewCanvas = $('preview');
+const previewCtx = previewCanvas.getContext('2d');
+const captureCanvas = document.createElement('canvas');
+captureCanvas.width = VIDEO_W;
+captureCanvas.height = VIDEO_H;
+const captureCtx = captureCanvas.getContext('2d', { willReadFrequently: true });
+
+const recBtn = $('recBtn');
+const stopBtn = $('stopBtn');
+const recStats = $('recStats');
+
+let rec = null;
+
+async function startRecording() {
+  if (rec) return;
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    recStats.innerHTML = '<span class="status-err">Браузер не поддерживает захват экрана.</span>';
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: 30 },
+      audio: true
+    });
+
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.srcObject = stream;
+
+    await new Promise(resolve => {
+      if (video.readyState >= 2) return resolve();
+      video.onloadedmetadata = () => resolve();
+      setTimeout(resolve, 1500);
+    });
+    await video.play();
+
+    rec = {
+      stream: stream,
+      video: video,
+      frames: [],
+      prev: null,
+      index: 0,
+      start: performance.now(),
+      timer: 0,
+      audioChunks: [],
+      audioCtx: null,
+      processor: null,
+      sampleRate: 44100,
+      bytes: 0
+    };
+
+    if (stream.getAudioTracks().length) {
+      try {
+        const actx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = actx.createMediaStreamSource(stream);
+        const proc = actx.createScriptProcessor(4096, 1, 1);
+        const mute = actx.createGain();
+        mute.gain.value = 0;
+
+        proc.onaudioprocess = (ev) => {
+          if (!rec) return;
+          rec.audioChunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+        };
+
+        src.connect(proc);
+        proc.connect(mute);
+        mute.connect(actx.destination);
+
+        rec.audioCtx = actx;
+        rec.processor = proc;
+        rec.sampleRate = actx.sampleRate;
+      } catch (e) {}
+    }
+
+    stream.getVideoTracks()[0].addEventListener('ended', () => stopRecording());
+
+    rec.timer = setInterval(captureFrame, 1000 / FPS);
+
+    recBtn.disabled = true;
+    stopBtn.disabled = false;
+    recStats.textContent = '● Запись... 0 кадров • 0 КБ';
+  } catch (e) {
+    recStats.innerHTML = '<span class="status-err">Захват отменён: ' + e.message + '</span>';
+    rec = null;
+  }
+}
+
+function captureFrame() {
+  if (!rec) return;
+  const video = rec.video;
+
+  if (video.readyState < 2 || !video.videoWidth) return;
+
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  const target = VIDEO_W / VIDEO_H;
+
+  let sw = vw;
+  let sh = vh;
+  let sx = 0;
+  let sy = 0;
+
+  if (vw / vh > target) {
+    sw = vh * target;
+    sx = (vw - sw) / 2;
+  } else {
+    sh = vw / target;
+    sy = (vh - sh) / 2;
+  }
+
+  captureCtx.drawImage(video, sx, sy, sw, sh, 0, 0, VIDEO_W, VIDEO_H);
+  const img = captureCtx.getImageData(0, 0, VIDEO_W, VIDEO_H);
+  const cur = pack565(img.data);
+
+  const isKey = rec.index % KEY_EVERY === 0;
+  const key = nextKey(rec.index);
+  const payload = encodeFrame(cur, isKey ? null : rec.prev, isKey, key);
+
+  rec.frames.push({
+    payload: payload,
+    ts: Math.round(performance.now() - rec.start),
+    key: key
+  });
+
+  rec.prev = cur;
+  rec.index++;
+  rec.bytes += payload.length;
+
+  if (rec.index % 6 === 0) {
+    recStats.textContent =
+      '● Запись... ' + rec.index + ' кадров • ' +
+      (rec.bytes / 1024).toFixed(0) + ' КБ • ' +
+      ((performance.now() - rec.start) / 1000).toFixed(1) + ' с';
+  }
+
+  previewCtx.drawImage(captureCanvas, 0, 0, previewCanvas.width, previewCanvas.height);
+}
+
+async function stopRecording() {
+  if (!rec) return;
+  const r = rec;
+  rec = null;
+
+  clearInterval(r.timer);
+  r.stream.getTracks().forEach(t => t.stop());
+
+  if (r.processor) {
+    try { r.processor.disconnect(); } catch (e) {}
+  }
+  if (r.audioCtx) {
+    try { await r.audioCtx.close(); } catch (e) {}
+  }
+
+  recBtn.disabled = false;
+  stopBtn.disabled = true;
+
+  if (!r.frames.length) {
+    recStats.innerHTML = '<span class="status-err">Не записано ни одного кадра.</span>';
+    return;
+  }
+
+  let audio = null;
+  if (r.audioChunks.length) {
+    let total = 0;
+    for (const c of r.audioChunks) total += c.length;
+    const samples = new Float32Array(total);
+    let off = 0;
+    for (const c of r.audioChunks) {
+      samples.set(c, off);
+      off += c.length;
+    }
+    audio = encodeAudio(samples, r.sampleRate);
+  }
+
+  const buf = buildScrt(r.frames, audio, r.sampleRate);
+  const blob = new Blob([buf], { type: 'application/octet-stream' });
+
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'scrt-' + stamp + '.scrt';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+
+  recStats.innerHTML =
+    '<span class="status-ok">Готово: ' + r.frames.length + ' кадров • ' +
+    (buf.byteLength / 1024).toFixed(0) + ' КБ • ' +
+    (r.frames[r.frames.length - 1].ts / 1000).toFixed(1) + ' с</span>\n' +
+    (audio ? 'Звук: ' + (r.sampleRate / 1000).toFixed(1) + ' кГц' : 'Без звука') +
+    ' • файл скачан';
+
+  loadBuffer(buf, a.download);
+}
+
+recBtn.addEventListener('click', startRecording);
+stopBtn.addEventListener('click', stopRecording);
+
+// ---------- Самотест ----------
+$('testBtn').addEventListener('click', () => {
+  try {
+    const testCanvas = document.createElement('canvas');
+    testCanvas.width = VIDEO_W;
+    testCanvas.height = VIDEO_H;
+    const g = testCanvas.getContext('2d', { willReadFrequently: true });
+
+    const sourceFrames = [];
+    let prev = null;
+
+    const grd = g.createLinearGradient(0, 0, VIDEO_W, VIDEO_H);
+    grd.addColorStop(0, 'hsl(190, 80%, 22%)');
+    grd.addColorStop(1, 'hsl(310, 85%, 62%)');
+
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = grd;
+      g.fillRect(0, 0, VIDEO_W, VIDEO_H);
+
+      g.strokeStyle = 'rgba(255,255,255,0.12)';
+      g.lineWidth = 1;
+      for (let x = 0; x < VIDEO_W; x += 32) {
+        g.beginPath();
+        g.moveTo(x, 0);
+        g.lineTo(x, VIDEO_H);
+        g.stroke();
+      }
+
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.arc(40 + i * 40, 90 + Math.sin(i) * 40, 18, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = '#04120c';
+      g.font = 'bold 26px Consolas';
+      g.fillText('SCRT ' + (i + 1), 20, 40);
+
+      const img = g.getImageData(0, 0, VIDEO_W, VIDEO_H);
+      sourceFrames.push(pack565(img.data));
+    }
+
+    const frames = [];
+    for (let i = 0; i < sourceFrames.length; i++) {
+      const isKey = i % 4 === 0;
+      const key = nextKey(i);
+      frames.push({
+        payload: encodeFrame(sourceFrames[i], isKey ? null : sourceFrames[i - 1], isKey, key),
+        ts: Math.round(i * (1000 / FPS)),
+        key: key
+      });
+    }
+
+    const rate = 44100;
+    const samples = new Float32Array(rate * 0.7);
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = Math.sin(i / rate * Math.PI * 2 * 440) * 0.25;
+    }
+    const audio = encodeAudio(samples, rate);
+
+    const buf = buildScrt(frames, audio, rate);
+    const p = parseScrt(buf);
+    const dec = new ScrtDecoder(p);
+
+    let diff = 0;
+    for (let i = 0; i < sourceFrames.length; i++) {
+      const got = dec.frameAt(i);
+      for (let k = 0; k < got.length; k++) {
+        if (got[k] !== sourceFrames[i][k]) diff++;
+      }
+    }
+
+    if (diff !== 0) {
+      throw new Error('расхождение пикселей: ' + diff);
+    }
+    if (!p.audio || p.audio.samples.length !== samples.length) {
+      throw new Error('звук не совпал');
+    }
+
+    loadBuffer(buf, 'selftest.scrt');
+    playerStats.innerHTML =
+      '<span class="status-ok">ТЕСТ ПРОЙДЕН: 6 кадров, звук 0.7 с, упаковка/распаковка без ошибок.</span>\n' +
+      'Размер тестового файла: ' + (buf.byteLength / 1024).toFixed(1) + ' КБ. Можно нажать ▶.';
+  } catch (e) {
+    playerStats.innerHTML = '<span class="status-err">ТЕСТ НЕ ПРОЙДЕН: ' + e.message + '</span>';
+  }
+});
+
+// __SCRT_END__
+</script>
+</body>
+</html>
