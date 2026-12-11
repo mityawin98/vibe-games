@@ -157,6 +157,27 @@
     line-height: 1.7;
   }
   .spec code { color: #8fbfae; }
+
+  .panel.wide { grid-column: 1 / -1; }
+  .editor { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+  .editor-left, .editor-right { display: flex; flex-direction: column; gap: 8px; }
+  .fx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 10px; letter-spacing: 0.5px; color: #6f9a8c; }
+  .field.grow { flex: 1; }
+  .field select, .field input[type=text], .field input[type=number] {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(0, 255, 170, 0.2);
+    color: #d8f5ea;
+    border-radius: 6px;
+    padding: 5px 7px;
+    font-family: inherit;
+    font-size: 12px;
+    width: 100%;
+  }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #8fbfae; }
+  .check input { accent-color: #00ffaa; }
+  input[type=color] { width: 42px; height: 30px; padding: 2px; background: transparent; border: 1px solid rgba(0, 255, 170, 0.3); border-radius: 6px; }
+  @media (max-width: 900px) { .editor { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -164,7 +185,7 @@
 <header>
   <div>
     <h1>SCRT STUDIO</h1>
-    <p>СОБСТВЕННЫЙ ФОРМАТ ВИДЕО • ЗАПИСЬ • ПЛЕЕР</p>
+    <p>СОБСТВЕННЫЙ ФОРМАТ ВИДЕО • ЗАПИСЬ • РЕДАКТОР • ПЛЕЕР</p>
   </div>
   <div class="row">
     <span class="badge">SCRT v1</span>
@@ -176,12 +197,13 @@
   <section class="panel">
     <h2>ЗАПИСЬ</h2>
     <p class="hint">
-      Захват экрана в <b>.scrt</b>: 320×180, 12 кадров/с, дельта-кадры, свой RLE и звук.
-      Кодирование намеренно тяжёлое — писать такое видео быстро не получится.
+      Захват экрана в <b>.scrt</b>: 480×270, 15 кадров/с, дельта-кадры, свой RLE,
+      звук с экрана и микрофона. Кодирование намеренно тяжёлое.
     </p>
     <div class="row">
       <button id="recBtn" class="rec">● ЗАПИСАТЬ ЭКРАН</button>
       <button id="stopBtn" disabled>■ СТОП</button>
+      <label class="check"><input type="checkbox" id="micChk" checked> микрофон</label>
       <button id="testBtn" class="ghost">ТЕСТ ФОРМАТА</button>
     </div>
     <canvas id="preview" width="480" height="270"></canvas>
@@ -198,6 +220,7 @@
       <label class="file">ОТКРЫТЬ .SCRT<input type="file" id="fileInput" accept=".scrt"></label>
       <button id="playBtn" disabled>▶</button>
       <button id="fsBtn" class="ghost" disabled>⛶</button>
+      <button id="downloadBtn" class="ghost" disabled>⬇ .SCRT</button>
     </div>
     <canvas id="playerCanvas" width="480" height="270"></canvas>
     <input type="range" id="seek" min="0" max="0" value="0" step="1" disabled>
@@ -206,6 +229,58 @@
       <span id="infoLabel" class="time">файл не загружен</span>
     </div>
     <div id="playerStats" class="stats">Формат: SCRT v1 (собственный контейнер).</div>
+  </section>
+
+  <section class="panel wide">
+    <h2>РЕДАКТОР</h2>
+    <div class="editor">
+      <div class="editor-left">
+        <canvas id="editCanvas" width="480" height="270"></canvas>
+        <input type="range" id="editSeek" min="0" max="0" value="0" step="1" disabled>
+        <div class="row between">
+          <span class="time" id="editTime">00:00 / 00:00</span>
+          <button id="editPlay" disabled>▶ ПРОСМОТР</button>
+        </div>
+      </div>
+      <div class="editor-right">
+        <label class="field">Пресет
+          <select id="preset">
+            <option value="original">Оригинал</option>
+            <option value="vhs">VHS</option>
+            <option value="vhs2">VHS+ (глитч)</option>
+            <option value="cinema">Кино</option>
+            <option value="bw">Ч/Б</option>
+            <option value="neon">Неон</option>
+            <option value="glitch">Глитч</option>
+          </select>
+        </label>
+        <div class="fx-grid">
+          <label class="field">Яркость <input type="range" id="fxBright" min="-100" max="100" value="0"></label>
+          <label class="field">Контраст <input type="range" id="fxContrast" min="-100" max="100" value="0"></label>
+          <label class="field">Насыщенность <input type="range" id="fxSat" min="0" max="200" value="100"></label>
+          <label class="field">Шум <input type="range" id="fxNoise" min="0" max="40" value="0"></label>
+          <label class="field">Скан-линии <input type="range" id="fxScan" min="0" max="60" value="0"></label>
+          <label class="field">Виньетка <input type="range" id="fxVignette" min="0" max="80" value="0"></label>
+          <label class="field">Хроматика <input type="range" id="fxChroma" min="0" max="6" value="0"></label>
+          <label class="field">Глитч <input type="range" id="fxGlitch" min="0" max="60" value="0"></label>
+        </div>
+        <label class="field">Текст <input type="text" id="fxText" maxlength="24" placeholder="надпись"></label>
+        <div class="row">
+          <input type="color" id="fxColor" value="#ffffff" title="цвет текста">
+          <label class="field grow">Размер <input type="range" id="fxSize" min="10" max="90" value="30"></label>
+          <label class="field grow">Y <input type="range" id="fxY" min="5" max="95" value="82"></label>
+        </div>
+        <div class="row">
+          <label class="field grow">С кадра <input type="number" id="trimStart" min="0" value="0"></label>
+          <label class="field grow">По кадр <input type="number" id="trimEnd" min="0" value="0"></label>
+        </div>
+        <div class="row">
+          <button id="exportScrt" disabled>⬇ СКАЧАТЬ .SCRT</button>
+          <button id="exportWebm" class="ghost" disabled>⬇ СКАЧАТЬ WEBM</button>
+        </div>
+        <div id="exportStatus" class="stats">Загрузи или запиши видео — редактор включится.</div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -221,9 +296,9 @@
 <script>
 'use strict';
 
-const VIDEO_W = 320;
-const VIDEO_H = 180;
-const FPS = 12;
+const VIDEO_W = 480;
+const VIDEO_H = 270;
+const FPS = 15;
 const KEY_EVERY = 30;
 const HEADER_SIZE = 44;
 const INDEX_ENTRY = 16;
@@ -231,6 +306,17 @@ const MAGIC = 'SCRT';
 const SALT = 0x5c5274;
 
 const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 
 function crc32(bytes) {
   let crc = 0xFFFFFFFF;
@@ -300,12 +386,16 @@ function rleDecode(bytes, expected) {
   return out;
 }
 
-function pack565(data) {
-  const out = new Uint16Array(VIDEO_W * VIDEO_H);
+function pack565Dims(data, w, h) {
+  const out = new Uint16Array(w * h);
   for (let i = 0, j = 0; i < out.length; i++, j += 4) {
     out[i] = ((data[j] >> 3) << 11) | ((data[j + 1] >> 2) << 5) | (data[j + 2] >> 3);
   }
   return out;
+}
+
+function pack565(data) {
+  return pack565Dims(data, VIDEO_W, VIDEO_H);
 }
 
 function frameKey(index, payload) {
@@ -313,8 +403,8 @@ function frameKey(index, payload) {
   return ((h ^ Math.imul(index + 1, 0x9E3779B1) ^ SALT) & 0xFFFF);
 }
 
-function encodeFrame(cur, prev, isKey, key) {
-  const n = VIDEO_W * VIDEO_H;
+function encodeFrame(cur, prev, isKey, key, w, h) {
+  const n = (w || VIDEO_W) * (h || VIDEO_H);
   const bytes = new Uint8Array(n * 2);
 
   for (let i = 0; i < n; i++) {
@@ -338,8 +428,8 @@ function encodeFrame(cur, prev, isKey, key) {
   return payload;
 }
 
-function decodeFramePayload(payload, prev, key) {
-  const n = VIDEO_W * VIDEO_H;
+function decodeFramePayload(payload, prev, key, w, h) {
+  const n = (w || VIDEO_W) * (h || VIDEO_H);
   const isKey = payload[0] === 0;
   const body = payload.subarray(1);
   const m0 = key & 255;
@@ -400,7 +490,7 @@ function decodeAudio(block) {
   return { samples: samples, rate: rate || 44100 };
 }
 
-function buildScrt(frames, audio, sampleRate) {
+function buildScrt(frames, audio, sampleRate, w, h, fps) {
   const indexOffset = HEADER_SIZE;
   const dataOffset = HEADER_SIZE + frames.length * INDEX_ENTRY;
 
@@ -421,9 +511,9 @@ function buildScrt(frames, audio, sampleRate) {
 
   dv.setUint16(4, 1, true);
   dv.setUint16(6, audio ? 1 : 0, true);
-  dv.setUint16(8, VIDEO_W, true);
-  dv.setUint16(10, VIDEO_H, true);
-  dv.setUint8(12, FPS);
+  dv.setUint16(8, w || VIDEO_W, true);
+  dv.setUint16(10, h || VIDEO_H, true);
+  dv.setUint8(12, fps || FPS);
   dv.setUint8(13, KEY_EVERY);
   dv.setUint32(14, frames.length, true);
   dv.setUint32(18, sampleRate || 0, true);
@@ -482,7 +572,7 @@ function parseScrt(buffer) {
   const crc = dv.getUint32(40, true);
 
   if (crc !== crc32(bytes.subarray(0, 40))) throw new Error('Повреждён заголовок');
-  if (w !== VIDEO_W || h !== VIDEO_H) throw new Error('Неподдерживаемый размер кадра');
+  if (!w || !h || w * h > 2000000) throw new Error('Неподдерживаемый размер кадра');
   if (!frameCount) throw new Error('В файле нет кадров');
   if (indexOffset + frameCount * INDEX_ENTRY > bytes.length) throw new Error('Индекс за пределами файла');
 
@@ -515,10 +605,10 @@ function parseScrt(buffer) {
   };
 }
 
-function rgb565ToImageData(frame) {
-  const img = new ImageData(VIDEO_W, VIDEO_H);
+function rgb565ToImageData(frame, w, h) {
+  const img = new ImageData(w, h);
   const d = img.data;
-  for (let i = 0, j = 0; i < VIDEO_W * VIDEO_H; i++, j += 4) {
+  for (let i = 0, j = 0; i < w * h; i++, j += 4) {
     const v = frame[i];
     d[j] = ((v >> 11) & 31) * 255 / 31;
     d[j + 1] = ((v >> 5) & 63) * 255 / 63;
@@ -547,7 +637,7 @@ class ScrtDecoder {
       const ent = this.p.frames[j];
       const payload = this.p.bytes.subarray(ent.offset, ent.offset + ent.size);
       const isKey = payload[0] === 0;
-      frame = decodeFramePayload(payload, isKey ? null : frame, ent.key);
+      frame = decodeFramePayload(payload, isKey ? null : frame, ent.key, this.p.w, this.p.h);
     }
 
     this.lastIndex = index;
@@ -590,7 +680,7 @@ function drawFrame(index) {
   if (!decoder) return;
   currentFrame = Math.max(0, Math.min(parsed.frameCount - 1, index));
   const frame = decoder.frameAt(currentFrame);
-  playerCtx.putImageData(rgb565ToImageData(frame), 0, 0);
+  playerCtx.putImageData(rgb565ToImageData(frame, parsed.w, parsed.h), 0, 0);
 
   seek.value = String(currentFrame);
   const t = parsed.frames[currentFrame].ts / 1000;
@@ -676,8 +766,8 @@ function loadBuffer(buffer, name) {
     parsed = parseScrt(buffer);
     decoder = new ScrtDecoder(parsed);
 
-    playerCanvas.width = VIDEO_W;
-    playerCanvas.height = VIDEO_H;
+    playerCanvas.width = parsed.w;
+    playerCanvas.height = parsed.h;
 
     seek.min = '0';
     seek.max = String(parsed.frameCount - 1);
@@ -693,12 +783,19 @@ function loadBuffer(buffer, name) {
       'Кадров: ' + parsed.frameCount + ' • ' + parsed.fps + ' fps • ' + parsed.w + '×' + parsed.h + '\n' +
       'Длительность: ' + parsed.duration.toFixed(1) + ' с • Звук: ' + (parsed.audio ? parsed.audio.rate + ' Гц' : 'нет') + '\n' +
       'Размер: ' + (buffer.byteLength / 1024).toFixed(0) + ' КБ • ключевой кадр каждые ' + parsed.keyEvery;
+
+    initEditor();
   } catch (e) {
     parsed = null;
     decoder = null;
     playBtn.disabled = true;
     fsBtn.disabled = true;
     seek.disabled = true;
+    downloadBtn.disabled = true;
+    exportScrtBtn.disabled = true;
+    exportWebmBtn.disabled = true;
+    editPlay.disabled = true;
+    editSeek.disabled = true;
     playerStats.innerHTML = '<span class="status-err">Ошибка: ' + e.message + '</span>';
     infoLabel.textContent = 'не удалось открыть';
   }
@@ -794,10 +891,20 @@ async function startRecording() {
       bytes: 0
     };
 
-    if (stream.getAudioTracks().length) {
+    let micStream = null;
+    if ($('micChk').checked) {
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        micStream = null;
+      }
+    }
+    rec.micStream = micStream;
+
+    const sysAudio = stream.getAudioTracks().length > 0;
+    if (sysAudio || micStream) {
       try {
         const actx = new (window.AudioContext || window.webkitAudioContext)();
-        const src = actx.createMediaStreamSource(stream);
         const proc = actx.createScriptProcessor(4096, 1, 1);
         const mute = actx.createGain();
         mute.gain.value = 0;
@@ -807,7 +914,22 @@ async function startRecording() {
           rec.audioChunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
         };
 
-        src.connect(proc);
+        if (sysAudio) {
+          const src = actx.createMediaStreamSource(new MediaStream([stream.getAudioTracks()[0]]));
+          const g = actx.createGain();
+          g.gain.value = 1;
+          src.connect(g);
+          g.connect(proc);
+        }
+
+        if (micStream) {
+          const micSrc = actx.createMediaStreamSource(micStream);
+          const g2 = actx.createGain();
+          g2.gain.value = 1;
+          micSrc.connect(g2);
+          g2.connect(proc);
+        }
+
         proc.connect(mute);
         mute.connect(actx.destination);
 
@@ -888,6 +1010,7 @@ async function stopRecording() {
 
   clearInterval(r.timer);
   r.stream.getTracks().forEach(t => t.stop());
+  if (r.micStream) r.micStream.getTracks().forEach(t => t.stop());
 
   if (r.processor) {
     try { r.processor.disconnect(); } catch (e) {}
@@ -941,6 +1064,431 @@ async function stopRecording() {
 
 recBtn.addEventListener('click', startRecording);
 stopBtn.addEventListener('click', stopRecording);
+
+// ---------- Редактор ----------
+const editCanvas = $('editCanvas');
+const editCtx = editCanvas.getContext('2d', { willReadFrequently: true });
+const editSeek = $('editSeek');
+const editTime = $('editTime');
+const editPlay = $('editPlay');
+const exportScrtBtn = $('exportScrt');
+const exportWebmBtn = $('exportWebm');
+const exportStatus = $('exportStatus');
+const downloadBtn = $('downloadBtn');
+const trimStart = $('trimStart');
+const trimEnd = $('trimEnd');
+
+const FX_IDS = ['fxBright', 'fxContrast', 'fxSat', 'fxNoise', 'fxScan', 'fxVignette', 'fxChroma', 'fxGlitch', 'fxSize', 'fxY'];
+
+let editPlaying = false;
+let editRaf = 0;
+let editStartWall = 0;
+let editFrom = 0;
+
+const PRESETS = {
+  original: { bright: 0, contrast: 0, sat: 100, noise: 0, scan: 0, vignette: 0, chroma: 0, glitch: 0 },
+  vhs: { bright: 5, contrast: 10, sat: 105, noise: 8, scan: 18, vignette: 28, chroma: 2, glitch: 0 },
+  vhs2: { bright: 8, contrast: 14, sat: 115, noise: 14, scan: 26, vignette: 35, chroma: 3, glitch: 12 },
+  cinema: { bright: -4, contrast: 18, sat: 80, noise: 4, scan: 0, vignette: 38, chroma: 1, glitch: 0 },
+  bw: { bright: 2, contrast: 16, sat: 0, noise: 5, scan: 0, vignette: 20, chroma: 0, glitch: 0 },
+  neon: { bright: 6, contrast: 14, sat: 165, noise: 2, scan: 0, vignette: 12, chroma: 3, glitch: 0 },
+  glitch: { bright: 0, contrast: 10, sat: 120, noise: 10, scan: 8, vignette: 20, chroma: 2, glitch: 35 }
+};
+
+function getFx() {
+  return {
+    bright: Number($('fxBright').value),
+    contrast: Number($('fxContrast').value),
+    sat: Number($('fxSat').value),
+    noise: Number($('fxNoise').value),
+    scan: Number($('fxScan').value),
+    vignette: Number($('fxVignette').value),
+    chroma: Number($('fxChroma').value),
+    glitch: Number($('fxGlitch').value),
+    text: $('fxText').value.trim(),
+    color: $('fxColor').value,
+    size: Number($('fxSize').value),
+    y: Number($('fxY').value)
+  };
+}
+
+function applyPreset(name) {
+  const p = PRESETS[name] || PRESETS.original;
+  const map = {
+    fxBright: 'bright', fxContrast: 'contrast', fxSat: 'sat', fxNoise: 'noise',
+    fxScan: 'scan', fxVignette: 'vignette', fxChroma: 'chroma', fxGlitch: 'glitch'
+  };
+  for (const id in map) $(id).value = p[map[id]];
+  editorPreview();
+}
+
+function applyPixelFx(img, fx) {
+  const d = img.data;
+  const w = img.width;
+  const h = img.height;
+
+  const bright = fx.bright * 1.1;
+  const c = fx.contrast * 1.2;
+  const cf = (259 * (c + 255)) / (255 * (259 - c));
+  const sat = fx.sat / 100;
+
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i] + bright;
+    let g = d[i + 1] + bright;
+    let b = d[i + 2] + bright;
+
+    r = cf * (r - 128) + 128;
+    g = cf * (g - 128) + 128;
+    b = cf * (b - 128) + 128;
+
+    const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+    r = gray + (r - gray) * sat;
+    g = gray + (g - gray) * sat;
+    b = gray + (b - gray) * sat;
+
+    d[i] = r;
+    d[i + 1] = g;
+    d[i + 2] = b;
+  }
+
+  const off = Math.round(fx.chroma);
+  if (off > 0) {
+    const src = new Uint8ClampedArray(d);
+    for (let y = 0; y < h; y++) {
+      const row = y * w * 4;
+      for (let x = 0; x < w; x++) {
+        const i = row + x * 4;
+        const rx = Math.min(w - 1, x + off);
+        const bx = Math.max(0, x - off);
+        d[i] = src[row + rx * 4];
+        d[i + 2] = src[row + bx * 4 + 2];
+      }
+    }
+  }
+
+  if (fx.glitch > 0) {
+    const bands = 2 + Math.floor(fx.glitch / 10);
+    for (let b = 0; b < bands; b++) {
+      const y0 = Math.floor(Math.random() * h);
+      const bh = 2 + Math.floor(Math.random() * Math.max(2, h * 0.06));
+      const shift = Math.round((Math.random() - 0.5) * fx.glitch * 2);
+      if (!shift) continue;
+
+      for (let y = y0; y < Math.min(h, y0 + bh); y++) {
+        const row = y * w * 4;
+        const copy = new Uint8ClampedArray(d.slice(row, row + w * 4));
+        for (let x = 0; x < w; x++) {
+          const sx = Math.min(w - 1, Math.max(0, x - shift));
+          d[row + x * 4] = copy[sx * 4];
+          d[row + x * 4 + 1] = copy[sx * 4 + 1];
+          d[row + x * 4 + 2] = copy[sx * 4 + 2];
+        }
+      }
+    }
+  }
+}
+
+function applyCanvasFx(ctx, fx, w, h) {
+  if (fx.scan > 0) {
+    ctx.fillStyle = 'rgba(0,0,0,' + (fx.scan / 100) + ')';
+    for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+  }
+
+  if (fx.vignette > 0) {
+    const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.7);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,' + (fx.vignette / 100) + ')');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  if (fx.noise > 0) {
+    const n = Math.floor(fx.noise * 8);
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)';
+      ctx.fillRect(Math.random() * w | 0, Math.random() * h | 0, 1, 1);
+    }
+  }
+}
+
+function drawTextFx(ctx, fx, w, h) {
+  if (!fx.text) return;
+  ctx.save();
+  ctx.font = 'bold ' + fx.size + 'px Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = Math.max(2, fx.size / 10);
+  ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+  ctx.fillStyle = fx.color;
+  const y = h * fx.y / 100;
+  ctx.strokeText(fx.text, w / 2, y);
+  ctx.fillText(fx.text, w / 2, y);
+  ctx.restore();
+}
+
+function renderEditedFrame(index, targetCtx, w, h) {
+  const frame = decoder.frameAt(index);
+  const img = rgb565ToImageData(frame, w, h);
+  const fx = getFx();
+
+  applyPixelFx(img, fx);
+  targetCtx.putImageData(img, 0, 0);
+  applyCanvasFx(targetCtx, fx, w, h);
+  drawTextFx(targetCtx, fx, w, h);
+}
+
+function editorPreview() {
+  if (!parsed || !decoder) return;
+  const i = Math.max(0, Math.min(parsed.frameCount - 1, Number(editSeek.value) || 0));
+  renderEditedFrame(i, editCtx, parsed.w, parsed.h);
+  const t = parsed.frames[i].ts / 1000;
+  editTime.textContent = formatTime(t) + ' / ' + formatTime(parsed.duration);
+}
+
+function initEditor() {
+  if (!parsed || !decoder) return;
+
+  editCanvas.width = parsed.w;
+  editCanvas.height = parsed.h;
+
+  editSeek.max = String(parsed.frameCount - 1);
+  editSeek.value = '0';
+  editSeek.disabled = false;
+  editPlay.disabled = false;
+  editPlay.textContent = '▶ ПРОСМОТР';
+
+  trimStart.max = String(parsed.frameCount - 1);
+  trimEnd.max = String(parsed.frameCount - 1);
+  trimStart.value = '0';
+  trimEnd.value = String(parsed.frameCount - 1);
+
+  exportScrtBtn.disabled = false;
+  exportWebmBtn.disabled = false;
+  downloadBtn.disabled = false;
+
+  editorPreview();
+  exportStatus.textContent = 'Готово: ' + parsed.frameCount + ' кадров, ' + parsed.w + '×' + parsed.h + '.';
+}
+
+function stopEditPlay() {
+  editPlaying = false;
+  cancelAnimationFrame(editRaf);
+  editPlay.textContent = '▶ ПРОСМОТР';
+}
+
+function editLoop() {
+  if (!editPlaying) return;
+  const fps = parsed.fps || FPS;
+  const elapsed = (performance.now() - editStartWall) / 1000;
+  const end = Math.max(editFrom, Math.min(parsed.frameCount - 1, Number(trimEnd.value) || parsed.frameCount - 1));
+  const i = editFrom + Math.floor(elapsed * fps);
+
+  if (i > end) {
+    stopEditPlay();
+    return;
+  }
+
+  editSeek.value = String(i);
+  renderEditedFrame(i, editCtx, parsed.w, parsed.h);
+  const t = parsed.frames[i].ts / 1000;
+  editTime.textContent = formatTime(t) + ' / ' + formatTime(parsed.duration);
+  editRaf = requestAnimationFrame(editLoop);
+}
+
+function startEditPlay() {
+  if (!parsed) return;
+  if (editPlaying) { stopEditPlay(); return; }
+
+  editPlaying = true;
+  editPlay.textContent = '❚❚ СТОП';
+  editFrom = Math.max(0, Math.min(parsed.frameCount - 1, Number(trimStart.value) || 0));
+  editStartWall = performance.now();
+  editRaf = requestAnimationFrame(editLoop);
+}
+
+FX_IDS.forEach(id => $(id).addEventListener('input', editorPreview));
+$('fxText').addEventListener('input', editorPreview);
+$('fxColor').addEventListener('input', editorPreview);
+$('preset').addEventListener('change', (e) => applyPreset(e.target.value));
+editSeek.addEventListener('input', () => { stopEditPlay(); editorPreview(); });
+editPlay.addEventListener('click', startEditPlay);
+
+downloadBtn.addEventListener('click', () => {
+  if (!parsed) return;
+  const copy = new Uint8Array(parsed.bytes.length);
+  copy.set(parsed.bytes);
+  downloadBlob(new Blob([copy], { type: 'application/octet-stream' }), 'video-' + Date.now() + '.scrt');
+});
+
+async function exportEditedScrt() {
+  if (!parsed) return;
+
+  const w = parsed.w;
+  const h = parsed.h;
+  const fps = parsed.fps || FPS;
+  const start = Math.max(0, Math.min(parsed.frameCount - 1, Number(trimStart.value) || 0));
+  const end = Math.max(start, Math.min(parsed.frameCount - 1, Number(trimEnd.value) || parsed.frameCount - 1));
+  const total = end - start + 1;
+
+  exportScrtBtn.disabled = true;
+  exportWebmBtn.disabled = true;
+  exportStatus.textContent = 'Кодирование... 0%';
+
+  try {
+    const tmp = document.createElement('canvas');
+    tmp.width = w;
+    tmp.height = h;
+    const tctx = tmp.getContext('2d', { willReadFrequently: true });
+
+    const fx = getFx();
+    const frames = [];
+    let prev = null;
+
+    for (let i = start; i <= end; i++) {
+      const idx = i - start;
+      const img = rgb565ToImageData(decoder.frameAt(i), w, h);
+
+      applyPixelFx(img, fx);
+      tctx.putImageData(img, 0, 0);
+      applyCanvasFx(tctx, fx, w, h);
+      drawTextFx(tctx, fx, w, h);
+
+      const out = tctx.getImageData(0, 0, w, h);
+      const cur = pack565Dims(out.data, w, h);
+      const isKey = idx % KEY_EVERY === 0;
+      const key = nextKey(idx);
+
+      frames.push({
+        payload: encodeFrame(cur, isKey ? null : prev, isKey, key, w, h),
+        ts: Math.round(idx / fps * 1000),
+        key: key
+      });
+
+      prev = cur;
+
+      if (idx % 8 === 0) {
+        exportStatus.textContent = 'Кодирование... ' + Math.round(idx / total * 100) + '%';
+        await sleep(0);
+      }
+    }
+
+    let audio = null;
+    if (parsed.audio) {
+      const rate = parsed.audio.rate;
+      const a0 = Math.floor(start / fps * rate);
+      const a1 = Math.floor((end + 1) / fps * rate);
+      const sliced = parsed.audio.samples.slice(a0, a1);
+      audio = encodeAudio(sliced, rate);
+    }
+
+    const buf = buildScrt(frames, audio, parsed.audio ? parsed.audio.rate : 0, w, h, fps);
+    downloadBlob(new Blob([buf], { type: 'application/octet-stream' }), 'scrt-edit-' + Date.now() + '.scrt');
+
+    exportStatus.innerHTML =
+      '<span class="status-ok">.SCRT готов: ' + total + ' кадров • ' + (buf.byteLength / 1024).toFixed(0) + ' КБ</span>';
+  } catch (e) {
+    exportStatus.innerHTML = '<span class="status-err">Ошибка: ' + e.message + '</span>';
+  } finally {
+    exportScrtBtn.disabled = false;
+    exportWebmBtn.disabled = false;
+  }
+}
+
+async function exportEditedWebm() {
+  if (!parsed) return;
+
+  if (typeof MediaRecorder === 'undefined') {
+    exportStatus.innerHTML = '<span class="status-err">Браузер не поддерживает MediaRecorder.</span>';
+    return;
+  }
+
+  const w = parsed.w;
+  const h = parsed.h;
+  const fps = parsed.fps || FPS;
+  const start = Math.max(0, Math.min(parsed.frameCount - 1, Number(trimStart.value) || 0));
+  const end = Math.max(start, Math.min(parsed.frameCount - 1, Number(trimEnd.value) || parsed.frameCount - 1));
+  const total = end - start + 1;
+
+  exportScrtBtn.disabled = true;
+  exportWebmBtn.disabled = true;
+  exportStatus.textContent = 'Запись WEBM...';
+
+  let actx = null;
+  let audioNode = null;
+  let recorder = null;
+
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const cctx = canvas.getContext('2d');
+    const stream = canvas.captureStream(fps);
+
+    if (parsed.audio) {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      const dest = actx.createMediaStreamDestination();
+      const buf = actx.createBuffer(1, parsed.audio.samples.length, parsed.audio.rate);
+      buf.getChannelData(0).set(parsed.audio.samples);
+
+      audioNode = actx.createBufferSource();
+      audioNode.buffer = buf;
+      audioNode.connect(dest);
+
+      const track = dest.stream.getAudioTracks()[0];
+      if (track) stream.addTrack(track);
+    }
+
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+      ? 'video/webm;codecs=vp9,opus'
+      : 'video/webm';
+
+    const chunks = [];
+    recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 });
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+
+    recorder.start();
+
+    if (audioNode) {
+      const offset = Math.min(start / fps, audioNode.buffer.duration - 0.001);
+      audioNode.start(0, Math.max(0, offset));
+    }
+
+    const t0 = performance.now();
+    for (let i = start; i <= end; i++) {
+      renderEditedFrame(i, cctx, w, h);
+      const target = (i - start) / fps * 1000;
+      const wait = target - (performance.now() - t0);
+      if (wait > 0) await sleep(wait);
+
+      if ((i - start) % 5 === 0) {
+        exportStatus.textContent = 'Запись WEBM... ' + Math.round((i - start) / total * 100) + '%';
+      }
+    }
+
+    await sleep(250);
+    recorder.stop();
+    await stopped;
+    if (actx) await actx.close();
+
+    downloadBlob(new Blob(chunks, { type: 'video/webm' }), 'scrt-edit-' + Date.now() + '.webm');
+    exportStatus.innerHTML = '<span class="status-ok">WEBM готов и скачан.</span>';
+  } catch (e) {
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.stop(); } catch (er) {}
+    }
+    if (actx) {
+      try { await actx.close(); } catch (er) {}
+    }
+    exportStatus.innerHTML = '<span class="status-err">Ошибка WEBM: ' + e.message + '</span>';
+  } finally {
+    exportScrtBtn.disabled = false;
+    exportWebmBtn.disabled = false;
+  }
+}
+
+exportScrtBtn.addEventListener('click', exportEditedScrt);
+exportWebmBtn.addEventListener('click', exportEditedWebm);
 
 // ---------- Самотест ----------
 $('testBtn').addEventListener('click', () => {
