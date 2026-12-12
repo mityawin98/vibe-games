@@ -168,6 +168,7 @@
   <button id="btnHelp">❓ образ Windows 98</button>
   <span class="sep"></span>
   <label><input type="checkbox" id="soundChk" checked> звук</label>
+  <label><input type="checkbox" id="drvChk" checked> диск с драйверами</label>
   <label><input type="checkbox" id="netChk"> сеть</label>
   <input type="file" id="hddFile" accept=".img,.iso,.raw,.bin,.qcow2,.vhd,.vdi">
   <input type="file" id="cdFile" accept=".iso">
@@ -188,7 +189,7 @@
       <li>Эмулятор загрузит его как жёсткий диск / CD и запустит.</li>
     </ol>
     <p style="font-size:13px; line-height:1.6;">
-      Пока есть встроенная свободная ОС — <b>FreeDOS</b> (по умолчанию) и <b>KolibriOS</b>
+      К любому вашему образу автоматически подключается <b>диск с драйверами</b> (VMDisp9x — видео для VBE). В Windows он появится как второй диск (D: или E:) — поставьте драйвер оттуда. Можете отключить галочкой «диск с драйверами».<br><br>Пока есть встроенная свободная ОС — <b>FreeDOS</b> (по умолчанию) и <b>KolibriOS</b>
       (кнопка «🐦 KolibriOS»). Их можно распространять бесплатно.
     </p>
     <div style="text-align:right;"><button id="helpClose" style="font-family:inherit; font-size:13px; padding:8px 18px; cursor:pointer;">Понятно</button></div>
@@ -395,12 +396,20 @@ function bootCurrent() {
   if (hddBuffer) cfg.hda = { buffer: hddBuffer };
   if (cdBuffer) cfg.cdrom = { buffer: cdBuffer };
 
+  // диск с драйверами подключается как второй винчестер (D:/E: в Windows)
+  const withDrivers = document.getElementById('drvChk') && document.getElementById('drvChk').checked;
+  if (withDrivers && hddBuffer) cfg.hdb = { url: ROM_BASE + 'drivers.img' };
+
   if (!hddBuffer && !cdBuffer) {
     setStatus('нет образа');
     return;
   }
 
   makeEmulator(cfg);
+
+  if (withDrivers && hddBuffer) {
+    setStatus('образ загружен · диск с драйверами подключён (VMDisp9x)');
+  }
 }
 
 // подключить CD к уже загруженному диску (без потери данных)
