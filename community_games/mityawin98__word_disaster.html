@@ -1312,6 +1312,159 @@ const MODS = [
 
 const CUSTOM_EMOJI = ['👾', '👹', '🦑', '🐙', '🦂', '🕸️', '🔮', '☠️', '🧿', '🌑'];
 
+// порядок совпадает с порядком в CREATURES / MODS — по нему связываем модель и правила
+const CREATURE_IDS = ['robot', 'zombie', 'dragon', 'spider', 'dino', 'alien', 'skeleton', 'clown',
+  'ghost', 'shark', 'beast', 'swarm', 'vehicle', 'witch', 'weapon', 'virus', 'cube', 'doll', 'statue', 'guard'];
+const CREATURE_BY_ID = {};
+CREATURE_IDS.forEach((id, i) => { if (CREATURES[i]) CREATURE_BY_ID[id] = CREATURES[i]; });
+
+const MOD_IDS = ['fire', 'ice', 'giant', 'tiny', 'fast', 'slow', 'toxic', 'gold', 'dark', 'glow', 'angry'];
+const MOD_BY_ID = {};
+MOD_IDS.forEach((id, i) => { if (MODS[i]) MOD_BY_ID[id] = MODS[i]; });
+
+// ===================== СВОЯ НЕЙРОСЕТЬ =====================
+// Триграммы букв -> скрытый слой -> классы. Веса обучены в tools/train-word-disaster-model.js
+const NN = {
+  data: null,
+  ready: false,
+  error: '',
+  async load(url) {
+    try {
+      const res = await fetch(url, { cache: 'force-cache' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      this.data = await res.json();
+      this.ready = !!this.data && Array.isArray(this.data.classes);
+      return this.ready;
+    } catch (e) {
+      this.error = e.message || 'нет модели';
+      this.ready = false;
+      return false;
+    }
+  },
+  features(word) {
+    const B = this.data.buckets;
+    const v = new Float32Array(B);
+    const w = '^' + word + '$';
+    for (let i = 0; i + 3 <= w.length; i++) {
+      let h = 2166136261;
+      for (let k = 0; k < 3; k++) {
+        h ^= w.charCodeAt(i + k);
+        h = Math.imul(h, 16777619);
+      }
+      v[(h >>> 0) % B] += 1;
+    }
+    let norm = 0;
+    for (let i = 0; i < B; i++) norm += v[i] * v[i];
+    norm = Math.sqrt(norm) || 1;
+    for (let i = 0; i < B; i++) v[i] /= norm;
+    return v;
+  },
+  classify(word) {
+    if (!this.ready) return null;
+    const d = this.data;
+    const x = this.features(word);
+    const H = d.hidden;
+    const h = new Array(H).fill(0);
+    for (let j = 0; j < H; j++) {
+      let s = d.b1[j];
+      const w = d.W1[j];
+      for (let k = 0; k < x.length; k++) if (x[k]) s += w[k] * x[k];
+      h[j] = s > 0 ? s : 0;
+    }
+    let best = 0, bestV = -Infinity;
+    for (let c = 0; c < d.classes.length; c++) {
+      let s = d.b2[c];
+      const w = d.W2[c];
+      for (let j = 0; j < H; j++) s += w[j] * h[j];
+      if (s > bestV) { bestV = s; best = c; }
+    }
+    // softmax только для уверенности
+    let sum = 0;
+    const exps = [];
+    for (let c = 0; c < d.classes.length; c++) {
+      let s = d.b2[c];
+      const w = d.W2[c];
+      for (let j = 0; j < H; j++) s += w[j] * h[j];
+      const e = Math.exp(s - bestV);
+      exps.push(e);
+      sum += e;
+    }
+    return { label: d.classes[best], p: exps[best] / sum };
+  }
+};
+
+// разбор слова моделью: категория + модификаторы
+function modelAnalyze(text) {
+  if (!NN.ready) return null;
+  const tokens = String(text || '').toLowerCase().match(/[а-яёa-z0-9-]+/g) || [];
+  if (!tokens.length) return null;
+
+  let creature = null, disaster = null;
+  const mods = [];
+
+  for (const t of tokens) {
+    const r = NN.classify(t);
+    if (!r) continue;
+    const i = r.label.indexOf(':');
+    const broad = i < 0 ? r.label : r.label.slice(0, i);
+    const id = i < 0 ? '' : r.label.slice(i + 1);
+    if (broad === 'creature' && (!creature || r.p > creature.p)) creature = { id, p: r.p };
+    if (broad === 'disaster' && (!disaster || r.p > disaster.p)) disaster = { id, p: r.p };
+    if (broad === 'mod' && r.p > 0.55) mods.push(id);
+  }
+
+  const useCreature = creature && creature.p >= 0.5 && (!disaster || creature.p > disaster.p);
+  const useDisaster = disaster && disaster.p >= 0.5 && (!creature || disaster.p >= creature.p);
+
+  if (useCreature) {
+    const c = CREATURE_BY_ID[creature.id];
+    return {
+      kind: 'chaser', key: 'chaser',
+      name: c ? c.name : 'СУЩНОСТЬ',
+      emoji: c ? c.emoji : '👾',
+      color: c ? c.color : '#ff8a5c',
+      size: c ? c.size : 1,
+      speed: c ? c.speed : 1,
+      strength: 5 + (hashStr(text) % 6),
+      guessed: false, word: text, source: 'model',
+      confidence: creature.p, mods
+    };
+  }
+  if (useDisaster && DIS[disaster.id]) {
+    return {
+      kind: 'disaster', key: disaster.id, name: DIS[disaster.id].name,
+      emoji: DIS[disaster.id].icon, color: DIS[disaster.id].color,
+      size: 1, speed: 1,
+      strength: 4 + (hashStr(text) % 7),
+      guessed: false, word: text, source: 'model',
+      confidence: disaster.p, mods
+    };
+  }
+  return null;
+}
+
+// домешиваем признаки, которые нашла сеть, но не нашёл словарь
+function applyModelMods(a, ids) {
+  const out = Object.assign({}, a);
+  let color = a.color, size = a.size, speed = a.speed;
+  const tags = [];
+  for (const id of ids) {
+    const m = MOD_BY_ID[id];
+    if (!m) continue;
+    if (m.color) color = m.color;
+    if (m.size) size *= m.size;
+    if (m.speed) speed *= m.speed;
+    if (m.tag) tags.push(m.tag);
+  }
+  out.color = color;
+  out.size = clamp(size, 0.6, 2);
+  out.speed = clamp(speed, 0.5, 1.6);
+  if (tags.length) out.name = tags[0].toUpperCase() + ' ' + a.name;
+  out.mods = (a.mods || []).concat(ids);
+  out.source = 'model+local';
+  return out;
+}
+
 function localAnalyze(text) {
   const raw = String(text || '').trim();
   const t = raw.toLowerCase();
@@ -1336,19 +1489,22 @@ function localAnalyze(text) {
     let size = creature.size;
     let speed = creature.speed;
     const tags = [];
-    for (const m of MODS) {
+    const applied = [];
+    for (let i = 0; i < MODS.length; i++) {
+      const m = MODS[i];
       if (!m.re.test(t)) continue;
       if (m.color) color = m.color;
       if (m.size) size *= m.size;
       if (m.speed) speed *= m.speed;
       if (m.tag) tags.push(m.tag);
+      if (MOD_IDS[i]) applied.push(MOD_IDS[i]);
     }
     const name = (tags.length ? tags[0].toUpperCase() + ' ' : '') + creature.name;
     return {
       kind: 'chaser', key: 'chaser', name,
       emoji: creature.emoji, color,
       size: clamp(size, 0.6, 2), speed: clamp(speed, 0.5, 1.6),
-      strength, guessed: false, word: raw, source: 'local'
+      strength, guessed: false, word: raw, source: 'local', mods: applied
     };
   }
 
@@ -1375,14 +1531,15 @@ function localAnalyze(text) {
 
 function disasterSummary(a) {
   if (!a) return '';
+  const via = a.source === 'model' ? ' · нейросеть' : (a.source === 'model+local' ? ' · сеть + словарь' : '');
   if (a.kind === 'chaser') {
     return 'ИИ: «' + a.word + '» → сущность ' + a.emoji + ' ' + a.name +
       ' · скорость ' + (a.speed > 1.1 ? 'высокая' : a.speed > 0.85 ? 'средняя' : 'низкая') +
-      ' · будет гнаться за тобой';
+      ' · будет гнаться за тобой' + via;
   }
   return 'ИИ: «' + (a.word || '') + '» → ' + (a.name || '').toLowerCase() +
     ' · сила ' + a.strength + '/10' +
-    (a.guessed ? ' (слово незнакомо, подобрал сам)' : '');
+    (a.guessed ? ' (слово незнакомо, подобрал сам)' : '') + via;
 }
 
 // ===================== ВНЕШНЯЯ НЕЙРОСЕТЬ (по желанию) =====================
@@ -1415,8 +1572,28 @@ const AI = {
         this.lastError = e.message || 'ошибка сети';
       }
     }
-    return localAnalyze(word);
+    return this.local(word);
   },
+
+  // правила + своя нейросеть: словарь даёт точность, сеть — понимание новых слов
+  local(word) {
+    let a = localAnalyze(word);
+
+    if (NN.ready) {
+      if (a.guessed) {
+        const m = modelAnalyze(word);
+        if (m) a = m;
+      } else if (a.kind === 'chaser') {
+        const m = modelAnalyze(word);
+        if (m && m.kind === 'chaser' && m.mods && m.mods.length) {
+          const extra = m.mods.filter((id) => (a.mods || []).indexOf(id) < 0);
+          if (extra.length) a = applyModelMods(a, extra);
+        }
+      }
+    }
+    return a;
+  },
+
   async remote(word) {
     const res = await fetch(this.cfg.url, {
       method: 'POST',
@@ -2194,6 +2371,14 @@ function sendState(dt) {
 }
 
 // ===================== UI =====================
+// загрузка своей нейросети (лежит рядом в assets)
+NN.load('../assets/word_disaster/model.json').then((ok) => {
+  const box = document.getElementById('aiBox');
+  const sum = box && box.querySelector('summary');
+  if (ok && sum) sum.textContent = '⚙️ чем анализировать слово · своя нейросеть ✓';
+  else if (sum) sum.textContent = '⚙️ чем анализировать слово · словарь (модель не загрузилась)';
+});
+
 // настройки нейросети
 (function initAI() {
   AI.load();
