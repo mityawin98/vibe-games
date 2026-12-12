@@ -170,6 +170,7 @@
   <label><input type="checkbox" id="soundChk" checked> звук</label>
   <label><input type="checkbox" id="drvChk" checked> диск с драйверами</label>
   <label><input type="checkbox" id="netChk"> сеть</label>
+  <input type="text" id="relayInput" placeholder="wss://прокси-реле:443/" style="display:none" title="Адрес прокси-сервера (реле) для сети">
   <input type="file" id="hddFile" accept=".img,.iso,.raw,.bin,.qcow2,.vhd,.vdi">
   <input type="file" id="cdFile" accept=".iso">
   <input type="text" id="urlInput" placeholder="прямая ссылка на .img/.iso" style="display:none; font-family:inherit; font-size:12px; padding:4px 8px; border:1px solid #808080;">
@@ -177,22 +178,39 @@
 </div>
 
 <div id="help" class="overlay" style="position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; background:rgba(0,10,40,0.7);">
-  <div id="helpcard" style="background:#22509a; border:2px solid #8ab4ff; border-radius:10px; padding:20px; max-width:560px; color:#eaf3ff; box-shadow:0 0 40px rgba(0,20,80,.6);">
-    <h3 style="margin:0 0 10px; color:#fff;">Где взять образ Windows 98 и как запустить</h3>
+  <div id="helpcard" style="background:#22509a; border:2px solid #8ab4ff; border-radius:10px; padding:20px; max-width:640px; color:#eaf3ff; box-shadow:0 0 40px rgba(0,20,80,.6); max-height:88vh; overflow:auto;">
+    <h3 style="margin:0 0 10px; color:#fff;">Образ Windows 98, цвета, звук и сеть</h3>
     <p style="font-size:13px; line-height:1.6;">
-      Готовый образ Windows 98 нельзя законно встроить в игру — это платная система Microsoft.
-      Загружается он так:
+      Готовый образ Windows встроить нельзя — это платная система. Загрузите свой .img/.iso:
+      кнопка <b>«⬆ Загрузить образ (файл)»</b>. К нему автоматически подключается <b>диск с драйверами</b>
+      (VMDisp9x, лицензия MIT) — в Windows он виден как <b>D:</b> или <b>E:</b>.
     </p>
-    <ol style="font-size:13px; line-height:1.7; margin:10px 0; padding-left:20px;">
-      <li>Скачайте установочный ISO Windows 98 (например, с winworldpc.com).</li>
-      <li>В эмуляторе нажмите <b>«⬆ Загрузить образ (файл)»</b> и выберите .iso/.img.</li>
-      <li>Эмулятор загрузит его как жёсткий диск / CD и запустит.</li>
-    </ol>
-    <p style="font-size:13px; line-height:1.6;">
-      К любому вашему образу автоматически подключается <b>диск с драйверами</b> (VMDisp9x — видео для VBE). В Windows он появится как второй диск (D: или E:) — поставьте драйвер оттуда. Можете отключить галочкой «диск с драйверами».<br><br>Пока есть встроенная свободная ОС — <b>FreeDOS</b> (по умолчанию) и <b>KolibriOS</b>
-      (кнопка «🐦 KolibriOS»). Их можно распространять бесплатно.
+    <p style="font-size:13px; line-height:1.6; margin-top:10px;">
+      <b>Цвета и разрешение.</b> Штатный драйвер v86 даёт только 640×480 и 16 цветов — отсюда «искажённые» цвета.
+      Для 16/24/32 бит поставьте драйвер с диска: правый клик по рабочему столу → <b>Свойства</b> →
+      <b>Параметры</b> → <b>Дополнительно</b> → <b>Адаптер</b> → <b>Изменить</b> → <b>Далее</b> →
+      «Установить с диска» → <b>Обзор</b> → диск драйверов → <b>VMDISP9X.INF</b> → адаптер <b>VESA ISA</b> → перезагрузка.
+      После перезагрузки в «Параметрах» появятся 16/24/32 бита и 800×600/1024×768.
     </p>
-    <div style="text-align:right;"><button id="helpClose" style="font-family:inherit; font-size:13px; padding:8px 18px; cursor:pointer;">Понятно</button></div>
+    <p style="font-size:13px; line-height:1.6; margin-top:10px;">
+      <b>Звук.</b> Галочку <b>«звук»</b> надо поставить <i>до</i> запуска и перезапустить эмулятор: она включает весь
+      аудиотракт (Sound Blaster 16). В Windows: <b>Пуск → Настройка → Панель управления → Установка оборудования</b> →
+      «Нет» → <b>Звуковые, видео и игровые устройства</b> → <b>Creative Labs</b> → <b>Sound Blaster 16 or AWE-32</b> → перезагрузка.
+      Ресурсы карты в v86: порт 220h, <b>IRQ 5</b>, DMA 1 и 5.
+    </p>
+    <p style="font-size:13px; line-height:1.6; margin-top:10px;">
+      <b>Сеть.</b> У эмулятора есть карта NE2000, но выход в интернет идёт только через <b>прокси-сервер (реле)</b>.
+      GitHub Pages такой сервер держать не может, поэтому галочка «сеть» работает лишь вместе с адресом реле
+      (<code>wss://…</code> или <code>wisps://…</code>), который вы поднимаете сами.
+      В Windows после включения: Установка оборудования → <b>Сетевые адаптеры</b> → <b>Novell</b> →
+      <b>NE2000 Compatible</b>, затем в Диспетчере устройств поставить <b>IRQ 10</b> и <b>0300–031F</b>.
+    </p>
+    <p style="font-size:12px; line-height:1.6; margin-top:12px; color:#b9d3f0;">
+      Сверено с официальной документацией v86: <code>docs/windows-9x.md</code> (разделы 3.2 «True Color», 3.5 «Networking», 3.6 «Sound»),
+      <code>docs/networking.md</code> (типы реле) и исходником <code>src/sb16.js</code> (IRQ 5 по умолчанию).
+      Драйвер: github.com/JHRobotics/vmdisp9x, версия 1.2025.0.119.
+    </p>
+    <div style="text-align:right; margin-top:12px;"><button id="helpClose" style="font-family:inherit; font-size:13px; padding:8px 18px; cursor:pointer;">Понятно</button></div>
   </div>
 </div>
 
@@ -235,6 +253,38 @@ let currentBuffer = null;   // текущий загруженный образ 
 let hddBuffer = null;       // образ жёсткого диска (ArrayBuffer)
 let cdBuffer = null;        // образ CD (ArrayBuffer)
 let usingDefault = true;
+let lastMode = '';
+
+// --- звук: браузер не даёт запускать AudioContext без клика пользователя.
+// Ловим все созданные контексты и будим их при первом касании страницы.
+const audioContexts = [];
+(function patchAudioContext() {
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (!Orig) return;
+  function Patched(...args) {
+    const ctx = new Orig(...args);
+    audioContexts.push(ctx);
+    return ctx;
+  }
+  Patched.prototype = Orig.prototype;
+  window.AudioContext = Patched;
+  if (window.webkitAudioContext) window.webkitAudioContext = Patched;
+})();
+
+function wakeAudio() {
+  for (const ctx of audioContexts) {
+    if (ctx.state === 'suspended') {
+      try { ctx.resume(); } catch (e) {}
+    }
+  }
+}
+document.addEventListener('pointerdown', wakeAudio, true);
+document.addEventListener('keydown', wakeAudio, true);
+
+function audioState() {
+  if (!audioContexts.length) return 'нет';
+  return audioContexts[0].state;
+}
 
 const screenEl = document.getElementById('scr');
 const bootEl = document.getElementById('boot'); 
@@ -290,6 +340,11 @@ function showLoading(on) {
 }
 
 function makeEmulator(opts, onFatal) {
+  const soundOn = !!(document.getElementById('soundChk') && document.getElementById('soundChk').checked);
+  const netOn = !!(document.getElementById('netChk') && document.getElementById('netChk').checked);
+  const relayEl = document.getElementById('relayInput');
+  const relay = relayEl ? relayEl.value.trim() : '';
+
   const cfg = {
     wasm_path: ROM_BASE + 'v86.wasm',
     memory_size: 128 * 1024 * 1024,
@@ -298,9 +353,11 @@ function makeEmulator(opts, onFatal) {
     bios: { url: ROM_BASE + 'seabios.bin' },
     vga_bios: { url: ROM_BASE + 'vgabios.bin' },
     autostart: true,
-    disable_speaker: true,
-    sound: el('soundChk').checked,
-    network_relay_url: null
+    // ВАЖНО: disable_speaker отключает не только «пищалку», но и весь аудиотракт,
+    // через который SB16 отдаёт звук. Поэтому здесь строго !soundOn.
+    disable_speaker: !soundOn,
+    // сеть в v86 работает только через внешний прокси (реле), которого нет на GitHub Pages
+    network_relay_url: (netOn && relay) ? relay : null
   };
 
   Object.assign(cfg, opts);
@@ -390,6 +447,7 @@ function startWithBuffer(buffer, name) {
 // запуск с текущими образами (HDD и CD, если заданы)
 function bootCurrent() {
   destroyEmulator();
+  lastMode = 'boot';
   bootEl.classList.add('hidden');
 
   const cfg = {};
@@ -424,6 +482,7 @@ function attachCd(buffer, name) {
 function startDefault() {
   destroyEmulator();
   usingDefault = true;
+  lastMode = 'default';
   currentBuffer = null;
   hddBuffer = null;
   cdBuffer = null;
@@ -435,6 +494,7 @@ function startDefault() {
 function startKoli() {
   destroyEmulator();
   usingDefault = false;
+  lastMode = 'koli';
   currentBuffer = null;
   hddBuffer = null;
   cdBuffer = null;
@@ -462,7 +522,11 @@ el('bootHelp').addEventListener('click', openHelp);
 el('helpClose').addEventListener('click', closeHelp);
 el('help').addEventListener('click', (e) => { if (e.target === el('help')) closeHelp(); });
 
+// перезапуск с новыми настройками (звук/сеть читаются только при создании эмулятора)
 el('btnRestart').addEventListener('click', () => {
+  if (hddBuffer || cdBuffer) { bootCurrent(); return; }
+  if (lastMode === 'koli') { startKoli(); return; }
+  if (lastMode === 'default') { startDefault(); return; }
   if (emulator) emulator.restart();
 });
 
@@ -553,7 +617,17 @@ el('btnDefault').addEventListener('click', () => {
 });
 
 el('soundChk').addEventListener('change', () => {
-  // звук SB16 включается настройкой при старте; перезапуск применяет изменение
+  const on = el('soundChk').checked;
+  setStatus(on ? 'звук включён — перезапустите эмулятор' : 'звук выключен — перезапустите эмулятор',
+    'audio: ' + audioState());
+  wakeAudio();
+});
+
+el('netChk').addEventListener('change', () => {
+  const on = el('netChk').checked;
+  el('relayInput').style.display = on ? 'inline-block' : 'none';
+  setStatus(on ? 'сеть включена — укажите адрес реле и перезапустите' : 'сеть выключена',
+    on ? 'нужен прокси-сервер' : '');
 });
 
 setStatus('готово. Нажмите «Запустить»', 'v86 • FreeDOS / Windows 98');
