@@ -892,21 +892,50 @@ const DIS = {
     draw(d) {
       for (const m of d.data.list) {
         const c = toScreen(m.x, m.y);
+        const R = 74 * cam.zoom;
+
         if (!m.hit) {
-          const k = m.t / m.warn;
-          ctx.strokeStyle = 'rgba(255,140,90,' + (0.4 + k * 0.5) + ')';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(c.x, c.y, 74 * cam.zoom, 0, 6.2832); ctx.stroke();
-          ctx.fillStyle = 'rgba(255,120,60,' + (0.12 + k * 0.25) + ')';
-          ctx.beginPath(); ctx.arc(c.x, c.y, 74 * cam.zoom, 0, 6.2832); ctx.fill();
-          // сам камень в воздухе
-          ctx.fillStyle = '#ffcf8a';
-          ctx.beginPath(); ctx.arc(c.x - 40 * (1 - k), c.y - 260 * (1 - k), 9, 0, 6.2832); ctx.fill();
+          const k = clamp(m.t / m.warn, 0, 1);
+
+          // круг падения
+          ctx.save();
+          ctx.setLineDash([8, 8]);
+          ctx.strokeStyle = 'rgba(255,150,90,' + (0.35 + k * 0.55) + ')';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, 6.2832); ctx.stroke();
+          ctx.restore();
+
+          // растущая тень на земле
+          ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + k * 0.45) + ')';
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, R * (0.25 + k * 0.45), R * (0.18 + k * 0.3), 0, 0, 6.2832);
+          ctx.fill();
+
+          // падающий камень и след
+          const hx = c.x - 40 * (1 - k);
+          const hy = c.y - 300 * (1 - k);
+          const gg = ctx.createLinearGradient(hx, hy, c.x, c.y);
+          gg.addColorStop(0, 'rgba(255,220,150,0)');
+          gg.addColorStop(1, 'rgba(255,190,120,0.85)');
+          ctx.strokeStyle = gg;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(c.x, c.y); ctx.stroke();
+
+          ctx.fillStyle = '#fff3c4';
+          ctx.beginPath(); ctx.arc(hx, hy, 6, 0, 6.2832); ctx.fill();
         } else {
-          const k = (m.t - m.warn) / 2;
-          if (k > 1) continue;
-          ctx.fillStyle = 'rgba(255,190,120,' + (0.7 * (1 - k)) + ')';
-          ctx.beginPath(); ctx.arc(c.x, c.y, 60 * cam.zoom * (0.6 + k), 0, 6.2832); ctx.fill();
+          const k = clamp((m.t - m.warn) / 1.4, 0, 1);
+          if (k >= 1) continue;
+          // вспышка и остывающая воронка
+          ctx.fillStyle = 'rgba(255,245,215,' + (0.9 * (1 - k) * (1 - k)) + ')';
+          ctx.beginPath(); ctx.arc(c.x, c.y, R * 0.5 * (0.4 + k), 0, 6.2832); ctx.fill();
+
+          ctx.fillStyle = 'rgba(28,20,14,' + (0.65 * (1 - k)) + ')';
+          ctx.beginPath(); ctx.arc(c.x, c.y, R * 0.36, 0, 6.2832); ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255,170,100,' + (0.5 * (1 - k)) + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(c.x, c.y, R * 0.36 + 3, 0, 6.2832); ctx.stroke();
         }
       }
     }
