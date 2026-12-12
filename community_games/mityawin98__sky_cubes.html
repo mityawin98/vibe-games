@@ -83,6 +83,7 @@
   .tbtn:active { background: rgba(60,140,220,.6); }
   #tFire { right: 22px; bottom: 96px; background: rgba(200,50,40,.45); border-color: rgba(255,140,120,.7); }
   #tMissile { right: 100px; bottom: 40px; background: rgba(200,140,20,.4); border-color: rgba(255,210,120,.7); font-size: 15px; }
+  #tView { left: 96px; bottom: 170px; width: 52px; height: 52px; font-size: 20px; background: rgba(30,80,120,.5); }
   #tUp { left: 22px; bottom: 96px; }
   #tDown { left: 22px; bottom: 22px; }
   #tLeft { left: 96px; bottom: 22px; }
@@ -109,6 +110,7 @@
   <div class="hud-corner" id="hudLeft"></div>
   <div class="hud-corner" id="hudRight"></div>
   <div class="hud-corner" id="hudTop"></div>
+  <div class="hud-corner" id="viewLabel" style="left:12px;top:48px;font-size:10px;color:#6f93ad">снаружи (C)</div>
 </div>
 
 <div id="touch">
@@ -118,6 +120,7 @@
   <div class="tbtn" id="tRight">▶</div>
   <div class="tbtn" id="tFire">🔥</div>
   <div class="tbtn" id="tMissile">🚀</div>
+  <div class="tbtn" id="tView">👁</div>
 </div>
 
 <div id="menu" class="overlay show">
@@ -125,9 +128,8 @@
     <h1>КУБОЛЁТЫ 2</h1>
     <p class="sub">НОЧНАЯ ЭСКАДРИЛЬЯ · ТЕКСТУРЫ · ТЕНИ · РАКЕТЫ</p>
     <p class="story">
-      Ночной город, бой 5×5. Теперь с текстурами, честными тенями, баллистическими ракетами
-      и прицелом, который показывает, куда реально уйдёт очередь. Выберите режим —
-      на компьютере графика лучше, на телефоне проще и с кнопками.
+      Ночной город, бой 5×5. Дома и самолёты теперь твёрдые — столкновение заканчивается взрывом.
+      Вид можно переключить на кабину с приборами. Цель — сбить 8 врагов.
     </p>
 
     <div class="modes">
@@ -147,15 +149,15 @@
       <div><b>ЛКМ / Пробел</b> — пушка</div>
       <div><b>ПКМ / R</b> — ракета</div>
       <div><b>A / D</b> — крен, <b>Q / E</b> — руль</div>
-      <div><b>Shift</b> — форсаж</div>
+      <div><b>Shift</b> — форсаж, <b>C</b> — кабина</div>
     </div>
     <div class="controls" id="ctrlMobile" style="display:none">
       <div><b>▲ / ▼</b> — подъём и спуск</div>
       <div><b>◀ / ▶</b> — поворот</div>
       <div><b>🔥</b> — пушка</div>
       <div><b>🚀</b> — ракета</div>
+      <div><b>👁</b> — вид из кабины</div>
       <div><b>тяга</b> — автоматически</div>
-      <div><b>цель</b> — сбить 8 врагов</div>
     </div>
 
     <button class="big" id="startBtn">В БОЙ</button>
@@ -239,7 +241,7 @@ function applyQuality(mode) {
 
 // ===================== ТЕКСТУРЫ =====================
 const TEX = {};
-const TEX_LIST = ['ground', 'metal', 'concrete', 'facade', 'cloud'];
+const TEX_LIST = ['ground', 'metal', 'concrete', 'facade', 'cloud', 'explosion'];
 
 function loadTextures(cb) {
   let left = TEX_LIST.length;
@@ -339,7 +341,7 @@ function buildWorld() {
       if (rr() < 0.42) continue;
       const w = step * (0.45 + rr() * 0.35);
       const d = step * (0.45 + rr() * 0.35);
-      const h = 40 + rr() * 260;
+      const h = 34 + rr() * 196;
       world.buildings.push({
         x: x + (rr() - 0.5) * 20,
         z: z + (rr() - 0.5) * 20,
@@ -349,6 +351,46 @@ function buildWorld() {
       });
     }
   }
+  buildGrid();
+}
+
+// ===================== КОЛЛИЗИИ =====================
+// сетка 200 м, чтобы не перебирать все дома каждый кадр
+const CELL = 200;
+
+function cellKey(cx, cz) { return cx + ',' + cz; }
+
+function buildGrid() {
+  world.grid = new Map();
+  for (const b of world.buildings) {
+    const x0 = Math.floor((b.x - b.w / 2) / CELL), x1 = Math.floor((b.x + b.w / 2) / CELL);
+    const z0 = Math.floor((b.z - b.d / 2) / CELL), z1 = Math.floor((b.z + b.d / 2) / CELL);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cz = z0; cz <= z1; cz++) {
+        const k = cellKey(cx, cz);
+        let arr = world.grid.get(k);
+        if (!arr) { arr = []; world.grid.set(k, arr); }
+        arr.push(b);
+      }
+    }
+  }
+}
+
+// возвращает дом, в который попала точка (с учётом радиуса)
+function solidAt(x, y, z, r) {
+  if (!world.grid) return null;
+  const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+  for (let i = -1; i <= 1; i++) {
+    for (let j = -1; j <= 1; j++) {
+      const arr = world.grid.get(cellKey(cx + i, cz + j));
+      if (!arr) continue;
+      for (const b of arr) {
+        if (y > b.h + r) continue;
+        if (Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r) return b;
+      }
+    }
+  }
+  return null;
 }
 
 // ===================== ОБЛАКА =====================
@@ -381,43 +423,75 @@ function drawClouds() {
 
 // ===================== МОДЕЛИ =====================
 // Локальные вершины самолёта: нос +Z, верх +Y, право +X.
-// mul — грубая освещённость грани, чтобы силуэт читался без сложного света.
+// Фюзеляж собран из колец, поэтому силуэт получается обтекаемый,
+// а освещённость каждой грани считается по её нормали.
+const MODEL_LIGHT = vnorm(v(0.35, 0.85, -0.3));
+
 function buildPlane(col, accent, dark) {
   const faces = [];
-  const add = (pts, c, mul) => faces.push({ pts, c, mul });
 
-  const R = 0.66, Hh = 0.52;
-  const zNose = 3.5, zFront = 2.0, zRear = -3.2;
+  const add = (pts, c, base) => {
+    let nx = 0, ny = 1, nz = 0;
+    if (pts.length >= 3) {
+      const ax = pts[1][0] - pts[0][0], ay = pts[1][1] - pts[0][1], az = pts[1][2] - pts[0][2];
+      const bx = pts[2][0] - pts[0][0], by = pts[2][1] - pts[0][1], bz = pts[2][2] - pts[0][2];
+      nx = ay * bz - az * by;
+      ny = az * bx - ax * bz;
+      nz = ax * by - ay * bx;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nx /= l; ny /= l; nz /= l;
+    }
+    const lit = Math.abs(nx * MODEL_LIGHT.x + ny * MODEL_LIGHT.y + nz * MODEL_LIGHT.z);
+    faces.push({ pts, c, mul: base * (0.48 + 0.62 * lit) });
+  };
 
-  // нос
-  add([[0, 0, zNose], [R, 0, zFront], [0, Hh, zFront]], col, 1.1);
-  add([[0, 0, zNose], [0, Hh, zFront], [-R, 0, zFront]], col, 1.0);
-  add([[0, 0, zNose], [-R, 0, zFront], [0, -Hh, zFront]], col, 0.72);
-  add([[0, 0, zNose], [0, -Hh, zFront], [R, 0, zFront]], col, 0.78);
+  // кольца фюзеляжа: нос сужается, к хвосту снова сходится
+  const rings = [
+    { z: 2.55, r: 0.26 }, { z: 1.65, r: 0.47 }, { z: 0.55, r: 0.62 },
+    { z: -0.85, r: 0.62 }, { z: -2.15, r: 0.48 }, { z: -3.2, r: 0.31 }
+  ];
 
-  // фюзеляж
-  const f = [[R, Hh, zFront], [-R, Hh, zFront], [-R, -Hh, zFront], [R, -Hh, zFront]];
-  const b = [[0.55, 0.42, zRear], [-0.55, 0.42, zRear], [-0.55, -0.42, zRear], [0.55, -0.42, zRear]];
+  const RS = rings.map((rg) => {
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+      pts.push([Math.cos(a) * rg.r, Math.sin(a) * rg.r * 0.82, rg.z]);
+    }
+    return pts;
+  });
 
-  add([f[0], f[1], b[1], b[0]], col, 1.05);
-  add([f[3], f[2], b[2], b[3]], col, 0.6);
-  add([f[0], f[3], b[3], b[0]], col, 0.88);
-  add([f[1], f[2], b[2], b[1]], col, 0.74);
-  add([b[0], b[1], b[2], b[3]], dark, 0.55);
+  // носовой конус
+  const tip = [0, 0, 3.75];
+  for (let i = 0; i < 6; i++) add([tip, RS[0][i], RS[0][(i + 1) % 6]], col, 1.08);
 
-  // крылья
-  add([[R, 0.05, 0.7], [6.6, 0.3, -1.1], [6.6, 0.3, -2.7], [R, 0.05, -1.5]], accent, 1.0);
-  add([[-R, 0.05, 0.7], [-6.6, 0.3, -1.1], [-6.6, 0.3, -2.7], [-R, 0.05, -1.5]], accent, 0.88);
+  // обшивка фюзеляжа
+  for (let s = 0; s < RS.length - 1; s++) {
+    for (let i = 0; i < 6; i++) {
+      const j = (i + 1) % 6;
+      add([RS[s][i], RS[s][j], RS[s + 1][j], RS[s + 1][i]], col, 1.0);
+    }
+  }
+
+  // срез хвоста
+  const last = RS[RS.length - 1];
+  add([last[0], last[1], last[2], last[3], last[4], last[5]], dark, 0.62);
+
+  // крыло: корневая часть и сужающаяся законцовка
+  for (const s of [1, -1]) {
+    add([[0.5 * s, 0.02, 0.95], [3.5 * s, 0.16, -0.3], [3.5 * s, 0.16, -1.05], [0.5 * s, 0.02, -1.55]], accent, 1.02);
+    add([[3.5 * s, 0.16, -0.3], [6.6 * s, 0.33, -1.35], [6.6 * s, 0.33, -1.8], [3.5 * s, 0.16, -1.05]], accent, 0.92);
+  }
 
   // стабилизатор
-  add([[0.4, 0.12, -2.4], [2.9, 0.2, -3.0], [2.9, 0.2, -3.5], [0.4, 0.12, -3.0]], accent, 0.88);
-  add([[-0.4, 0.12, -2.4], [-2.9, 0.2, -3.0], [-2.9, 0.2, -3.5], [-0.4, 0.12, -3.0]], accent, 0.8);
+  for (const s of [1, -1]) {
+    add([[0.3 * s, 0.1, -2.35], [2.2 * s, 0.2, -2.95], [2.2 * s, 0.2, -3.35], [0.3 * s, 0.1, -3.1]], accent, 0.9);
+  }
 
   // киль
-  add([[0, 0.45, -2.2], [0, 1.85, -3.1], [0, 1.8, -3.7], [0, 0.45, -3.2]], accent, 1.0);
+  add([[0, 0.42, -2.15], [0, 1.9, -3.05], [0, 1.86, -3.6], [0, 0.42, -3.25]], accent, 1.0);
 
   // фонарь кабины
-  add([[-0.34, Hh, 1.1], [0.34, Hh, 1.1], [0.34, 0.86, 0.1], [-0.34, 0.86, 0.1]], [110, 190, 230], 1.0);
+  add([[-0.32, 0.5, 1.25], [0.32, 0.5, 1.25], [0.3, 0.88, 0.15], [-0.3, 0.88, 0.15]], [110, 190, 230], 1.05);
 
   return faces;
 }
@@ -438,6 +512,7 @@ const G = {
   missiles: [],
   particles: [],
   clouds: [],
+  blasts: [],
   kills: 0,
   score: 0,
   killGoal: 8,
@@ -447,7 +522,8 @@ const G = {
   touch: { up: 0, down: 0, left: 0, right: 0, fire: false, missile: false },
   aimPoint: null,
   aimTarget: null,
-  hitFlash: 0
+  hitFlash: 0,
+  view: 'chase'
 };
 
 const PLANE_CFG = {
@@ -500,7 +576,10 @@ function basisOf(p) {
 }
 
 // ===================== ВВОД =====================
-document.addEventListener('keydown', (e) => { G.keys[e.code] = true; });
+document.addEventListener('keydown', (e) => {
+  G.keys[e.code] = true;
+  if (e.code === 'KeyC' && G.running) toggleView();
+});
 document.addEventListener('keyup', (e) => { G.keys[e.code] = false; });
 
 canvas.addEventListener('mousemove', (e) => {
@@ -538,6 +617,7 @@ bindTouch('tLeft', () => G.touch.left = 1, () => G.touch.left = 0);
 bindTouch('tRight', () => G.touch.right = 1, () => G.touch.right = 0);
 bindTouch('tFire', () => G.touch.fire = true, () => G.touch.fire = false);
 bindTouch('tMissile', () => G.touch.missile = true, () => G.touch.missile = false);
+bindTouch('tView', () => toggleView(), () => {});
 
 // свайп-обзор на телефоне
 let swipe = { active: false, x: 0, y: 0 };
@@ -647,8 +727,7 @@ function updatePlane(p, dt) {
   const b = basisOf(p);
   p.pos = vadd(p.pos, vmul(b.fwd, p.speed * dt));
 
-  // земля и потолок
-  if (p.pos.y < 14) { p.pos.y = 14; p.pitch = Math.max(p.pitch, 0.06); p.hp -= 0.4; }
+  // потолок (земля и дома обрабатываются в checkCollisions как авария)
   if (p.pos.y > 900) { p.pos.y = 900; p.pitch = Math.min(p.pitch, -0.02); }
 
   // границы карты
@@ -667,7 +746,7 @@ function killPlane(p) {
   p.alive = false;
   spawnExplosion(p.pos, p.team === 'enemy' ? 1.2 : 1.0);
 
-  if (p.team === 'enemy') {
+  if (p.team === 'enemy' && !p.crashed) {
     G.kills++;
     G.score += 100;
     if (G.kills >= G.killGoal && !G.over) {
@@ -748,6 +827,13 @@ function aiControls(p, dt) {
   // у земли всегда тянет вверх
   if (p.pos.y < 90) out.pitchRate += MAX_PITCH_RATE * 0.8;
 
+  // и не врезается в дом прямо по курсу
+  const nb = basisOf(p);
+  const ahead = vadd(p.pos, vmul(nb.fwd, 90));
+  if (ahead.y < 55 || solidAt(ahead.x, ahead.y, ahead.z, 8)) {
+    out.pitchRate = Math.max(out.pitchRate, MAX_PITCH_RATE * 0.9);
+  }
+
   // уклонение
   ai.evadeT -= dt;
   if (ai.evadeT <= 0) { ai.evadeT = rnd(3, 7); ai.evade = rnd(-1, 1); }
@@ -824,6 +910,7 @@ function updateBullets(dt) {
         break;
       }
     }
+    if (solidAt(b.pos.x, b.pos.y, b.pos.z, 1)) { spawnHit(b.pos, b.team); hit = true; }
     if (b.pos.y < 6 || b.life <= 0) hit = true;
     if (hit) G.bullets.splice(i, 1);
   }
@@ -854,6 +941,7 @@ function updateMissiles(dt) {
         break;
       }
     }
+    if (solidAt(m.pos.x, m.pos.y, m.pos.z, 3)) { spawnExplosion(m.pos, 1.0); hit = true; }
     if (m.pos.y < 8 || m.life <= 0) { spawnExplosion(m.pos, 0.9); hit = true; }
     if (hit) G.missiles.splice(i, 1);
   }
@@ -872,6 +960,17 @@ function spawnHit(pos, team) {
 
 function spawnExplosion(pos, scale) {
   cam.shake = Math.max(cam.shake, 8 * scale);
+
+  // большое огненное облако с текстурой
+  G.blasts.push({
+    pos: v(pos.x, pos.y, pos.z),
+    t: 0,
+    life: 0.85,
+    size: 11 * scale,
+    grow: 34 * scale,
+    spin: rnd(0, 6.283)
+  });
+
   if (!Q.particles) return;
   for (let i = 0; i < 18 * scale; i++) {
     G.particles.push({
@@ -882,6 +981,35 @@ function spawnExplosion(pos, scale) {
       color: i % 3 === 0 ? '#fff2c0' : (i % 3 === 1 ? '#ffae4a' : '#ff5a2a'),
       grow: 2.2
     });
+  }
+}
+
+function updateBlasts(dt) {
+  for (let i = G.blasts.length - 1; i >= 0; i--) {
+    const b = G.blasts[i];
+    b.t += dt;
+    b.size += b.grow * dt;
+    if (b.t >= b.life) G.blasts.splice(i, 1);
+  }
+}
+
+function drawBlasts() {
+  if (!TEX.explosion) return;
+  for (const b of G.blasts) {
+    const sp = project(b.pos);
+    if (!sp) continue;
+    const k = clamp(b.t / b.life, 0, 1);
+    const w = clamp(b.size * cam.fov / sp.z, 6, Math.max(W, H) * 0.55);
+    const h = w;
+    if (sp.x + w < 0 || sp.x - w > W || sp.y + h < 0 || sp.y - h > H) continue;
+
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+    ctx.rotate(b.spin + k * 0.9);
+    ctx.globalAlpha = (1 - k * k) * 0.95;
+    ctx.drawImage(TEX.explosion, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -935,13 +1063,22 @@ function update(dt) {
   const p = G.player;
   if (p && p.alive) {
     const b = basisOf(p);
-    // жёсткая привязка по дистанции: раньше камера отставала на скорости и самолёт «уменьшался»
-    cam.pos = vadd(vadd(p.pos, vmul(b.fwd, -32)), vmul(b.up, 7));
-    cam.fwd = vlerp(cam.fwd, b.fwd, clamp(dt * 14, 0, 1));
-    cam.fwd = vnorm(cam.fwd);
-    // горизонт держим ровным, крен камеру не заваливает
-    cam.right = vnorm(vcross(v(0, 1, 0), cam.fwd));
-    cam.up = vcross(cam.fwd, cam.right);
+
+    if (G.view === 'cockpit') {
+      // вид из кабины: смотрим строго по носу, крен передаётся на горизонт
+      cam.pos = vadd(vadd(p.pos, vmul(b.fwd, 2.2)), vmul(b.up, 0.62));
+      cam.fwd = b.fwd;
+      cam.right = b.right;
+      cam.up = b.up;
+    } else {
+      // жёсткая привязка по дистанции: раньше камера отставала на скорости и самолёт «уменьшался»
+      cam.pos = vadd(vadd(p.pos, vmul(b.fwd, -32)), vmul(b.up, 7));
+      cam.fwd = vlerp(cam.fwd, b.fwd, clamp(dt * 14, 0, 1));
+      cam.fwd = vnorm(cam.fwd);
+      // горизонт держим ровным, крен камеру не заваливает
+      cam.right = vnorm(vcross(v(0, 1, 0), cam.fwd));
+      cam.up = vcross(cam.fwd, cam.right);
+    }
 
     if (Q.touch) {
       if (G.touch.fire) fireCannon(p);
@@ -957,6 +1094,8 @@ function update(dt) {
   updateBullets(dt);
   updateMissiles(dt);
   updateParticles(dt);
+  updateBlasts(dt);
+  checkCollisions();
   computeAim();
 
   // респавн врагов и союзников
@@ -975,6 +1114,38 @@ function spawnBot(team) {
   const pos = v(G.player.pos.x + Math.cos(ang) * dist, rnd(160, 420), G.player.pos.z + Math.sin(ang) * dist);
   const kind = team === 'enemy' ? 'enemy' : 'ally';
   G.planes.push(makePlane(kind, team, pos, Math.atan2(G.player.pos.x - pos.x, G.player.pos.z - pos.z), false));
+}
+
+// ===================== СТОЛКНОВЕНИЯ =====================
+function crashPlane(p) {
+  if (!p.alive) return;
+  p.crashed = true;
+  p.hp = 0;
+  killPlane(p);
+}
+
+function checkCollisions() {
+  // самолёты против домов и земли
+  for (const pl of G.planes) {
+    if (!pl.alive) continue;
+    if (pl.pos.y <= 15) { crashPlane(pl); continue; }
+    if (solidAt(pl.pos.x, pl.pos.y, pl.pos.z, 5)) crashPlane(pl);
+  }
+
+  // самолёты друг о друга
+  for (let i = 0; i < G.planes.length; i++) {
+    const a = G.planes[i];
+    if (!a.alive) continue;
+    for (let j = i + 1; j < G.planes.length; j++) {
+      const b = G.planes[j];
+      if (!b.alive) continue;
+      const dx = a.pos.x - b.pos.x, dy = a.pos.y - b.pos.y, dz = a.pos.z - b.pos.z;
+      if (dx * dx + dy * dy + dz * dz < 196) {
+        crashPlane(a);
+        crashPlane(b);
+      }
+    }
+  }
 }
 
 // ===================== ОТРИСОВКА =====================
@@ -1046,20 +1217,20 @@ function drawGround() {
   ctx.fillStyle = g;
   ctx.fillRect(0, horizon, W, Math.max(0, H - horizon));
 
-  // текстура земли: плоский блок перед камерой
-  if (Q.textures && TEX.ground) {
-    const right = vnorm(vcross(v(0, 1, 0), dirHor));
-    const base = vadd(cam.pos, vmul(dirHor, 500));
-    const q = [
-      project(vsub(base, vmul(right, 800))),
-      project(vadd(base, vmul(right, 800))),
-      project(vadd(vadd(base, vmul(right, 800)), vmul(dirHor, 1400))),
-      project(vadd(vsub(base, vmul(right, 800)), vmul(dirHor, 1400)))
-    ];
-    if (q.every((c) => c)) {
-      ctx.globalAlpha = 0.7;
-      drawImageQuad(ctx, TEX.ground, q);
-      ctx.globalAlpha = 1;
+  // текстура земли бесшовным слоем: узор привязан к мировым координатам,
+  // поэтому нет видимых краёв «плиты»
+  if (Q.textures && TEX.ground && H - horizon > 2) {
+    if (!groundPattern) groundPattern = ctx.createPattern(TEX.ground, 'repeat');
+    if (groundPattern) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, horizon, W, H - horizon);
+      ctx.clip();
+      ctx.globalAlpha = 0.5;
+      ctx.translate(-(cam.pos.x * 0.5) % 256, -(cam.pos.z * 0.5) % 256);
+      ctx.fillStyle = groundPattern;
+      ctx.fillRect(0, horizon, W, H - horizon);
+      ctx.restore();
     }
   }
 
@@ -1080,6 +1251,9 @@ function drawGround() {
     if (c && d) { ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke(); }
   }
 }
+
+// кэш узора земли
+let groundPattern = null;
 
 // направление света (ночная луна) — от него считаются освещённость граней и тени
 const LIGHT_DIR = vnorm(v(-0.45, 0.78, -0.42));
@@ -1183,8 +1357,40 @@ function drawBuildings() {
   }
 }
 
+// далёкий самолёт рисуем простым силуэтом — модель из 45 граней там не нужна
+function drawPlaneFar(pl, b, dist) {
+  const nose = project(vadd(pl.pos, vmul(b.fwd, 6)));
+  const tail = project(vadd(pl.pos, vmul(b.fwd, -6)));
+  const rt = project(vadd(pl.pos, vmul(b.right, 6.4)));
+  if (!nose || !tail || !rt) return;
+
+  const rightX = rt.x - tail.x, rightY = rt.y - tail.y;
+  const lx = tail.x - rightX, ly = tail.y - rightY;
+
+  const col = pl.isPlayer ? 'rgb(196,62,50)' : (pl.team === 'ally' ? 'rgb(58,118,196)' : 'rgb(150,46,44)');
+  const a = clamp(1 - dist / Q.drawDist, 0.4, 1);
+
+  ctx.globalAlpha = a;
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(nose.x, nose.y);
+  ctx.lineTo(rt.x, rt.y);
+  ctx.lineTo(tail.x, tail.y);
+  ctx.lineTo(lx, ly);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
 function drawPlaneModel(pl) {
   const b = basisOf(pl);
+  const dist = vlen(vsub(pl.pos, cam.pos));
+
+  if (dist > 480) { drawPlaneFar(pl, b, dist); return; }
+
   const model = pl.isPlayer ? PLANE_MODELS.player : (pl.team === 'ally' ? PLANE_MODELS.ally : PLANE_MODELS.enemy);
   const faces = [];
 
@@ -1345,6 +1551,281 @@ function drawAim() {
   }
 }
 
+// ===================== КАБИНА / ПРИБОРЫ =====================
+function dial(cx, cy, r, frac, label, value) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, 6.2832);
+  ctx.fillStyle = 'rgba(6,12,18,0.92)';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(120,200,255,0.5)';
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(150,210,240,0.45)';
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i <= 8; i++) {
+    const a = Math.PI * 0.75 + Math.PI * 1.5 * (i / 8);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8);
+    ctx.lineTo(cx + Math.cos(a) * r * 0.93, cy + Math.sin(a) * r * 0.93);
+    ctx.stroke();
+  }
+
+  const ang = Math.PI * 0.75 + Math.PI * 1.5 * clamp(frac, 0, 1);
+  ctx.strokeStyle = '#ffd479';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(ang) * r * 0.74, cy + Math.sin(ang) * r * 0.74);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffd479';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 2.6, 0, 6.2832);
+  ctx.fill();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#9fd8ff';
+  ctx.font = 'bold ' + Math.round(clamp(r * 0.4, 11, 18)) + 'px Consolas, monospace';
+  ctx.fillText(value, cx, cy + r * 0.66);
+  ctx.fillStyle = '#6f93ad';
+  ctx.font = Math.round(clamp(r * 0.26, 8, 12)) + 'px Consolas, monospace';
+  ctx.fillText(label, cx, cy - r * 0.5);
+  ctx.restore();
+}
+
+function horizonDial(cx, cy, r, pitch, roll) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, 6.2832);
+  ctx.clip();
+
+  ctx.translate(cx, cy);
+  ctx.rotate(-roll);
+
+  const off = clamp(pitch, -1.2, 1.2) * r * 1.4;
+
+  ctx.fillStyle = '#22354d';
+  ctx.fillRect(-r * 2, -r * 3 + off, r * 4, r * 3);
+  ctx.fillStyle = '#2b1f15';
+  ctx.fillRect(-r * 2, off, r * 4, r * 3);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-r * 1.5, off);
+  ctx.lineTo(r * 1.5, off);
+  ctx.stroke();
+
+  // шкала тангажа
+  ctx.strokeStyle = 'rgba(200,230,255,0.4)';
+  ctx.lineWidth = 1.2;
+  for (let d = -40; d <= 40; d += 10) {
+    if (d === 0) continue;
+    const y = off - d * r * 0.028;
+    const w = (Math.abs(d) % 20 === 0) ? r * 0.45 : r * 0.26;
+    ctx.beginPath();
+    ctx.moveTo(-w, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // рамка и символ самолёта
+  ctx.save();
+  ctx.strokeStyle = 'rgba(120,200,255,0.6)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, 6.2832);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ffd479';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.55, cy);
+  ctx.lineTo(cx - r * 0.18, cy);
+  ctx.moveTo(cx + r * 0.18, cy);
+  ctx.lineTo(cx + r * 0.55, cy);
+  ctx.moveTo(cx, cy - r * 0.05);
+  ctx.lineTo(cx, cy + r * 0.05);
+  ctx.stroke();
+
+  ctx.fillStyle = '#6f93ad';
+  ctx.font = Math.round(clamp(r * 0.2, 8, 12)) + 'px Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('ГОРИЗОНТ', cx, cy + r * 0.82);
+  ctx.restore();
+}
+
+function headingTape(cx, y, width, yaw, roll) {
+  const deg = ((yaw * 180 / Math.PI) % 360 + 360) % 360;
+  const pxPerDeg = width / 60;
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(6,12,18,0.7)';
+  ctx.fillRect(cx - width / 2, y - 16, width, 32);
+  ctx.strokeStyle = 'rgba(120,200,255,0.35)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(cx - width / 2, y - 16, width, 32);
+
+  ctx.font = '12px Consolas, monospace';
+  for (let d = -30; d <= 30; d += 5) {
+    const a = ((deg + d) % 360 + 360) % 360;
+    const x = cx + d * pxPerDeg;
+    ctx.strokeStyle = d === 0 ? 'rgba(255,212,121,0.9)' : 'rgba(150,210,240,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(x, y + (d % 10 === 0 ? 12 : 6));
+    ctx.lineTo(x, y + 16);
+    ctx.stroke();
+    if (d % 15 === 0) {
+      ctx.fillStyle = d === 0 ? '#ffd479' : '#9fd8ff';
+      ctx.fillText(Math.round(a / 10), x, y - 4);
+    }
+  }
+
+  ctx.fillStyle = '#ffd479';
+  ctx.beginPath();
+  ctx.moveTo(cx, y + 17);
+  ctx.lineTo(cx - 6, y + 25);
+  ctx.lineTo(cx + 6, y + 25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// компактный горизонт для телефона — полоса вместо круглого прибора
+function horizonStrip(cx, cy, w, pitch, roll) {
+  const h = Math.max(26, w * 0.13);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cx - w / 2, cy - h / 2, w, h);
+  ctx.clip();
+
+  ctx.fillStyle = '#22354d';
+  ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+  ctx.fillStyle = '#2b1f15';
+  ctx.fillRect(cx - w / 2, cy + clamp(pitch, -1, 1) * h * 0.4, w, h);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2, cy + clamp(pitch, -1, 1) * h * 0.4);
+  ctx.lineTo(cx + w / 2, cy + clamp(pitch, -1, 1) * h * 0.4);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(120,200,255,0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(cx - w / 2, cy - h / 2, w, h);
+
+  // метка крена
+  ctx.strokeStyle = '#ffd479';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const rl = roll * 34;
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.sin(rl) * h * 0.55, cy - Math.cos(rl) * h * 0.55);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCockpit() {
+  if (G.view !== 'cockpit') return;
+  const p = G.player;
+  if (!p) return;
+
+  const s = clamp(W / 1100, 0.72, 1.25);
+  const baseY = H - 18 * s;
+  const narrow = Q.touch || W < 700;
+
+  // нос самолёта впереди
+  ctx.save();
+  ctx.fillStyle = 'rgba(122,46,38,0.95)';
+  ctx.beginPath();
+  const noseW = narrow ? 46 : 78;
+  ctx.moveTo(W / 2 - noseW, H + 4);
+  ctx.lineTo(W / 2 - noseW * 0.4, H - (narrow ? 34 : 54) * s);
+  ctx.lineTo(W / 2 + noseW * 0.4, H - (narrow ? 34 : 54) * s);
+  ctx.lineTo(W / 2 + noseW, H + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,150,120,0.35)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  if (Q.touch) {
+    // на телефоне приборную доску некуда ставить — показываем только горизонт
+    horizonStrip(W / 2, 150, Math.min(W - 40, 250), p.pitch, p.roll);
+  } else {
+    // приборная доска
+    const panelW = 560 * s, panelH = 140 * s;
+    const panelX = W / 2 - panelW / 2, panelY = baseY - panelH;
+    ctx.save();
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(panelX, panelY, panelW, panelH, 14 * s);
+    else ctx.rect(panelX, panelY, panelW, panelH);
+    ctx.fillStyle = 'rgba(8,14,20,0.82)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(120,200,255,0.28)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    const cy = panelY + panelH * 0.5;
+    const rBig = 46 * s;
+    const rSmall = 38 * s;
+
+    horizonDial(W / 2, cy, rBig, p.pitch, p.roll);
+    dial(W / 2 - 162 * s, cy, rSmall, clamp(p.speed / 340, 0, 1), 'СКОРОСТЬ', Math.round(p.speed * 1.2));
+    dial(W / 2 + 162 * s, cy, rSmall, clamp(p.pos.y / 900, 0, 1), 'ВЫСОТА', Math.round(p.pos.y));
+
+    headingTape(W / 2, 96 * s, 320 * s, p.yaw, p.roll);
+  }
+
+  // каркас фонаря
+  ctx.save();
+  ctx.strokeStyle = 'rgba(8,14,20,0.85)';
+  ctx.lineWidth = 10 * s;
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.06);
+  ctx.quadraticCurveTo(W * 0.5, H * 0.16, W, H * 0.06);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, H - 4);
+  ctx.lineTo(0, H * 0.45);
+  ctx.moveTo(W, H - 4);
+  ctx.lineTo(W, H * 0.45);
+  ctx.stroke();
+  ctx.restore();
+
+  // прицельная марка кабины
+  ctx.save();
+  ctx.strokeStyle = 'rgba(160,230,255,0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(W / 2, H / 2, 26, 0, 6.2832);
+  ctx.moveTo(W / 2 - 40, H / 2);
+  ctx.lineTo(W / 2 - 30, H / 2);
+  ctx.moveTo(W / 2 + 30, H / 2);
+  ctx.lineTo(W / 2 + 40, H / 2);
+  ctx.moveTo(W / 2, H / 2 - 40);
+  ctx.lineTo(W / 2, H / 2 - 30);
+  ctx.moveTo(W / 2, H / 2 + 30);
+  ctx.lineTo(W / 2, H / 2 + 40);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function toggleView() {
+  G.view = (G.view === 'cockpit') ? 'chase' : 'cockpit';
+  const el = document.getElementById('viewLabel');
+  if (el) el.textContent = G.view === 'cockpit' ? 'кабина (C)' : 'снаружи (C)';
+}
+
 function render() {
   updateShake();
 
@@ -1356,10 +1837,16 @@ function render() {
   const sorted = G.planes.filter((p) => p.alive).sort((a, b) => {
     return vlen(vsub(b.pos, cam.pos)) - vlen(vsub(a.pos, cam.pos));
   });
-  for (const pl of sorted) drawPlaneModel(pl);
+  for (const pl of sorted) {
+    // из кабины собственный самолёт не рисуем — иначе он закроет весь обзор
+    if (pl.isPlayer && G.view === 'cockpit') continue;
+    drawPlaneModel(pl);
+  }
 
+  drawBlasts();
   drawProjectiles();
   drawAim();
+  drawCockpit();
 
   if (G.hitFlash > 0) {
     ctx.fillStyle = 'rgba(255,60,40,' + (G.hitFlash * 0.25) + ')';
@@ -1387,6 +1874,7 @@ function updateHUD(dt) {
   document.getElementById('hudRight').innerHTML =
     '<div>Высота: ' + Math.round(p.pos.y) + ' м</div>' +
     '<div>Скорость: ' + Math.round(p.speed) + ' км/ч</div>' +
+    '<div>Курс: ' + Math.round(((p.yaw * 180 / Math.PI) % 360 + 360) % 360) + '°</div>' +
     '<div>Сбито: ' + G.kills + '</div>';
 
   const enemies = G.planes.filter((x) => x.alive && x.team === 'enemy').length;
@@ -1428,6 +1916,7 @@ function startGame(mode) {
     G.bullets.length = 0;
     G.missiles.length = 0;
     G.particles.length = 0;
+    G.blasts.length = 0;
     G.kills = 0;
     G.score = 0;
     G.over = false;
@@ -1437,12 +1926,15 @@ function startGame(mode) {
     G.aimTarget = null;
     hudTimer = 0;
     cam.shake = 0;
+    G.view = 'chase';
+    const vl = document.getElementById('viewLabel');
+    if (vl) vl.textContent = 'снаружи (C)';
     firing = false;
     missileFire = false;
     G.mouse.x = W / 2;
     G.mouse.y = H / 2;
 
-    G.player = makePlane('player', 'ally', v(0, 260, 0), 0, true);
+    G.player = makePlane('player', 'ally', v(0, 360, 0), 0, true);
     G.planes.push(G.player);
 
     cam.pos = vadd(G.player.pos, v(0, 10, -30));
