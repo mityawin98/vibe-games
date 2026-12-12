@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Слово-Катастрофа — Vibe Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #05070d; }
+  body { font-family: 'Consolas', 'Segoe UI', Tahoma, sans-serif; color: #e6f2ff; }
+
+  #game { display: block; width: 100vw; height: 100vh; touch-action: none; }
+
+  .back {
+    position: fixed; top: 10px; left: 10px; z-index: 60;
+    background: rgba(6, 14, 24, 0.82);
+    border: 1px solid rgba(90, 200, 255, 0.45);
+    color: #7fd4ff; text-decoration: none;
+    padding: 6px 12px; border-radius: 7px;
+    font-size: 13px; font-weight: 700;
+  }
+  .back:hover { background: rgba(90, 200, 255, 0.2); }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 40;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+    background: radial-gradient(circle at 50% 15%, rgba(30,80,140,0.45), transparent 60%), rgba(3,6,12,0.92);
+    backdrop-filter: blur(6px);
+  }
+  .overlay.show { display: flex; }
+
+  .card {
+    width: 100%; max-width: 720px; max-height: 94vh; overflow-y: auto;
+    background: linear-gradient(180deg, rgba(12,22,36,0.99), rgba(5,9,16,0.99));
+    border: 1px solid rgba(90,200,255,0.35);
+    border-radius: 14px; padding: 22px 24px;
+    box-shadow: 0 0 60px rgba(30,120,200,0.25);
+  }
+  h1 { font-size: 28px; letter-spacing: 2px; color: #8fd8ff; text-shadow: 0 0 18px rgba(60,160,255,.45); margin-bottom: 6px; }
+  .sub { color: #4fa8e0; font-size: 11px; letter-spacing: 2px; margin-bottom: 14px; }
+  .story { color: #b9d6ec; font-size: 13px; line-height: 1.65; margin-bottom: 14px; }
+  .story b { color: #fff; }
+
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .mode {
+    text-align: left; padding: 14px 16px; border-radius: 10px; cursor: pointer;
+    background: linear-gradient(180deg, rgba(20,50,80,.9), rgba(8,20,34,.95));
+    border: 1px solid rgba(90,200,255,.35); color: #dff2ff; font-family: inherit;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .mode:hover { border-color: #5ac8ff; box-shadow: 0 0 22px rgba(60,160,255,.35); }
+  .mode b { display: block; font-size: 15px; margin-bottom: 4px; color: #9fe0ff; }
+  .mode span { font-size: 11px; color: #8fb6d4; line-height: 1.45; display: block; }
+
+  button.big {
+    width: 100%; padding: 13px; border-radius: 10px; border: none; cursor: pointer;
+    font-family: inherit; font-size: 16px; font-weight: 800; letter-spacing: 1px;
+    background: linear-gradient(90deg, #1d6fd0, #49b6ff); color: #04121f;
+  }
+  button.big:hover { filter: brightness(1.12); }
+  button.big:disabled { filter: grayscale(.7) brightness(.7); cursor: default; }
+  button.ghost {
+    padding: 10px 14px; border-radius: 9px; cursor: pointer; font-family: inherit; font-size: 13px;
+    background: rgba(12,28,46,.9); color: #bfe0ff; border: 1px solid rgba(90,200,255,.35);
+  }
+  button.ghost:hover { border-color: #5ac8ff; }
+
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .hint { margin-top: 10px; font-size: 11px; color: #6f93ad; line-height: 1.55; }
+  .err { color: #ff8a7a; font-size: 12px; margin-top: 8px; min-height: 14px; }
+
+  input[type=text] {
+    width: 100%; padding: 11px 14px; border-radius: 9px; font-family: inherit; font-size: 14px;
+    background: rgba(4,10,18,.95); color: #e6f2ff; border: 1px solid rgba(90,200,255,.35);
+  }
+  input[type=text]:focus { outline: none; border-color: #5ac8ff; }
+  textarea {
+    width: 100%; height: 96px; resize: vertical; padding: 10px 12px; border-radius: 9px;
+    font-family: 'Consolas', monospace; font-size: 11px; line-height: 1.4;
+    background: rgba(4,10,18,.95); color: #9fd8ff; border: 1px solid rgba(90,200,255,.3);
+  }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; display: none; }
+  #hud.show { display: block; }
+  .hud-corner { position: absolute; font-size: 12px; line-height: 1.5; text-shadow: 0 0 8px rgba(0,20,40,.95); }
+  #hudLeft { left: 14px; bottom: 14px; }
+  #hudRight { right: 14px; bottom: 14px; text-align: right; }
+  #hudTop { left: 50%; transform: translateX(-50%); top: 12px; text-align: center; }
+  .bar { width: 170px; height: 8px; background: rgba(0,20,40,.75); border: 1px solid rgba(90,200,255,.4); border-radius: 4px; overflow: hidden; margin-top: 3px; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg,#37d67a,#9be15d); transition: width .12s; }
+  .bar.low > i { background: linear-gradient(90deg,#ff6b35,#ffa07a); }
+
+  /* плашка катастрофы */
+  #banner {
+    position: fixed; left: 50%; top: 74px; transform: translateX(-50%);
+    z-index: 15; text-align: center; pointer-events: none; display: none;
+    padding: 10px 22px; border-radius: 12px;
+    background: rgba(6,12,22,.78); border: 1px solid rgba(255,120,90,.4);
+    text-shadow: 0 0 10px rgba(0,0,0,.9);
+  }
+  #banner.show { display: block; }
+  #banner .bTitle { font-size: 22px; font-weight: 800; letter-spacing: 2px; color: #ffd479; }
+  #banner .bHint { font-size: 12px; color: #ffb3a0; margin-top: 4px; }
+
+  /* ввод слова */
+  #wordBox {
+    position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%);
+    z-index: 20; width: min(560px, 92vw); display: none;
+    background: rgba(6,12,22,.92); border: 1px solid rgba(255,215,120,.45);
+    border-radius: 12px; padding: 14px 16px; text-align: center;
+  }
+  #wordBox.show { display: block; }
+  #wordBox .wt { font-size: 11px; color: #ffd479; letter-spacing: 2px; margin-bottom: 8px; }
+  #wordBox .wrow { display: flex; gap: 8px; }
+  #wordBox button { white-space: nowrap; }
+
+  #eventLog {
+    position: fixed; left: 14px; top: 52px; z-index: 12; width: 300px;
+    font-size: 11px; line-height: 1.5; color: #9fd8ff; pointer-events: none;
+    text-shadow: 0 0 6px rgba(0,0,0,.9);
+  }
+  #eventLog div { margin-bottom: 3px; opacity: .9; }
+
+  .lobbyList { list-style: none; margin: 12px 0; display: grid; gap: 6px; }
+  .lobbyList li {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px;
+    background: rgba(10,22,36,.9); border: 1px solid rgba(90,200,255,.18); font-size: 13px;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+  .tag { margin-left: auto; font-size: 10px; color: #8fb6d4; letter-spacing: 1px; }
+
+  @media (max-width: 620px) {
+    h1 { font-size: 21px; }
+    .modes { grid-template-columns: 1fr; }
+    .card { padding: 16px; }
+    #eventLog { display: none; }
+    #banner .bTitle { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+<a class="back" href="../index.html">← Vibe Games</a>
+
+<div id="hud">
+  <div class="hud-corner" id="hudLeft"></div>
+  <div class="hud-corner" id="hudRight"></div>
+  <div class="hud-corner" id="hudTop"></div>
+</div>
+
+<div id="eventLog"></div>
+
+<div id="banner">
+  <div class="bTitle" id="bannerTitle"></div>
+  <div class="bHint" id="bannerHint"></div>
+</div>
+
+<div id="wordBox">
+  <div class="wt">ТЫ ПИШЕШЬ СЛОВО · ИИ ПРЕВРАТИТ ЕГО В КАТАСТРОФУ</div>
+  <div class="wrow">
+    <input type="text" id="wordInput" maxlength="24" placeholder="торнадо, ядерный взрыв, метеорит…">
+    <button class="ghost" id="wordSend">ПОГНАЛИ</button>
+  </div>
+</div>
+
+<div id="menu" class="overlay show">
+  <div class="card">
+    <h1>СЛОВО-КАТАСТРОФА</h1>
+    <p class="sub">ЛОББИ · РАУНДЫ · ИИ ВОПЛОЩАЕТ СЛОВО</p>
+    <p class="story">
+      Каждый раунд случайный игрок пишет слово — любое: <b>торнадо</b>, <b>ядерный взрыв</b>,
+      <b>метеорит</b>, <b>наводнение</b>. ИИ разбирает слово и <b>действительно устраивает
+      эту катастрофу</b> на арене. Остальные должны выжить: спрятаться в бункер, убежать, залезть на крышу.
+    </p>
+
+    <div class="modes">
+      <div class="mode" id="modeSolo">
+        <b>🎮 Одному</b>
+        <span>Ты и три ИИ-игрока в лобби. Слово выпадает случайно — тебе или боту.</span>
+      </div>
+      <div class="mode" id="modeOnline">
+        <b>🌐 С другом</b>
+        <span>Онлайн по коду приглашения: создаёшь код, друг вводит его у себя.</span>
+      </div>
+    </div>
+
+    <input type="text" id="nickInput" maxlength="14" placeholder="твой ник" value="Игрок">
+
+    <div class="row">
+      <button class="ghost" id="helpBtn">❓ как это работает</button>
+    </div>
+  </div>
+</div>
+
+<div id="lobby" class="overlay">
+  <div class="card">
+    <h1 id="lobbyTitle">ЛОББИ</h1>
+    <p class="sub" id="lobbySub">ЖДЁМ ИГРОКОВ</p>
+    <ul class="lobbyList" id="lobbyList"></ul>
+    <div class="row" id="lobbyActions">
+      <button class="big" id="startBtn" style="max-width:240px">НАЧАТЬ БОЙ</button>
+      <button class="ghost" id="leaveBtn">выйти</button>
+    </div>
+    <div class="err" id="lobbyErr"></div>
+    <p class="hint" id="lobbyHint"></p>
+  </div>
+</div>
+
+<div id="netPanel" class="overlay">
+  <div class="card">
+    <h1>ОНЛАЙН</h1>
+    <p class="sub">СОЕДИНЕНИЕ БЕЗ СЕРВЕРА, НАПРЯМУЮ</p>
+
+    <div id="netStep1">
+      <p class="story">Создай игру и отправь другу <b>код приглашения</b>. Он пришлёт ответный код — вставь его сюда.</p>
+      <div class="row">
+        <button class="ghost" id="createRoomBtn">➕ Создать игру</button>
+        <button class="ghost" id="joinRoomBtn">🔗 Присоединиться</button>
+      </div>
+    </div>
+
+    <div id="hostFlow" style="display:none">
+      <p class="story" style="margin-bottom:8px"><b>Шаг 1.</b> Отправь этот код другу:</p>
+      <textarea id="offerOut" readonly></textarea>
+      <div class="row"><button class="ghost" id="copyOffer">📋 Скопировать код</button></div>
+      <p class="story" style="margin-top:14px;margin-bottom:8px"><b>Шаг 2.</b> Вставь ответный код друга:</p>
+      <textarea id="answerIn" placeholder="сюда код-ответ"></textarea>
+      <div class="row"><button class="ghost" id="applyAnswer">✅ Подключить</button></div>
+    </div>
+
+    <div id="joinFlow" style="display:none">
+      <p class="story" style="margin-bottom:8px"><b>Шаг 1.</b> Вставь код приглашения друга:</p>
+      <textarea id="offerIn" placeholder="сюда код приглашения"></textarea>
+      <div class="row"><button class="ghost" id="makeAnswer">➡ Получить ответный код</button></div>
+      <p class="story" style="margin-top:14px;margin-bottom:8px"><b>Шаг 2.</b> Отправь другу этот ответный код:</p>
+      <textarea id="answerOut" readonly></textarea>
+      <div class="row"><button class="ghost" id="copyAnswer">📋 Скопировать ответ</button></div>
+    </div>
+
+    <div class="err" id="netErr"></div>
+    <div class="row"><button class="ghost" id="netBack">← назад</button></div>
+  </div>
+</div>
+
+<div id="help" class="overlay">
+  <div class="card">
+    <h1>КАК ИГРАТЬ</h1>
+    <p class="story">
+      <b>Раунд.</b> Случайный игрок получает право написать слово. Пока он пишет — остальные ждут.
+      Дальше ИИ «анализирует» слово и запускает катастрофу. Живёшь, пока не кончится раунд или здоровье.
+    </p>
+    <p class="story">
+      <b>Управление.</b> WASD / стрелки — бег. На телефоне — джойстик пальцем по экрану.
+      <b>Пробел</b> — рывок (короткий бросок, помогает уйти от вихря и ударной волны).
+    </p>
+    <p class="story">
+      <b>Как спасаться.</b> У каждой катастрофы свой контрприём:
+    </p>
+    <ul class="story" style="padding-left:20px">
+      <li><b>Торнадо</b> — беги в сторону от центра вихря, не по кругу.</li>
+      <li><b>Ядерный взрыв</b> — успей в бункер (щит на арене) до вспышки.</li>
+      <li><b>Метеорит</b> — смотри на тени падающих камней и уходи с них.</li>
+      <li><b>Наводнение</b> — залезай на крышу: вода затопляет низ.</li>
+      <li><b>Землетрясение</b> — держись подальше от домов, падают обломки.</li>
+      <li><b>Пожар</b> — огонь расходится кругом, убегай к краю арены.</li>
+      <li><b>Метель</b> — не отходи от горящей бочки, иначе замерзаешь.</li>
+      <li><b>Чёрная дыра</b> — беги от центра, иначе затянет.</li>
+    </ul>
+    <p class="story">
+      Слово можно писать любое. Понимает: торнадо/смерч, атом/ядерный/реактор, метеорит/астероид,
+      потоп/наводнение, землетрясение, пожар/лава, цунами, метель/снег, кислота, чёрная дыра.
+      Неизвестное слово — ИИ выберет катастрофу сам.
+    </p>
+    <div style="text-align:right;margin-top:12px"><button class="ghost" id="helpClose">Понятно</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ===================== БАЗА =====================
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = 1280, H = 720;
+
+function resize() {
+  W = Math.max(320, window.innerWidth);
+  H = Math.max(240, window.innerHeight);
+  canvas.width = W;
+  canvas.height = H;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rndInt = (a, b) => Math.floor(rnd(a, b + 1));
+const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+const COLORS = ['#49b6ff', '#7ee787', '#ffb86b', '#ff7ab6', '#b48cff'];
+
+// ===================== МИР =====================
+const ARENA = { w: 2000, h: 1600 };
+
+const world = {
+  buildings: [],   // { x, y, w, h }
+  roofs: [],       // { x, y, w, h } приподнятые площадки (спасение от потопа)
+  cracks: [],      // трещины от землетрясения
+  debris: [],      // падающие обломки
+  bunker: { x: 0, y: 0, r: 74 },
+  barrel: { x: 0, y: 0 },
+  water: 0         // уровень воды 0..1
+};
+
+function buildWorld() {
+  world.buildings.length = 0;
+  world.roofs.length = 0;
+  world.cracks.length = 0;
+  world.debris.length = 0;
+
+  const cx = ARENA.w / 2, cy = ARENA.h / 2;
+
+  // дома по кольцу, центр свободен
+  const spots = [
+    [-560, -420, 220, 150], [-300, -520, 180, 130], [180, -500, 240, 140],
+    [520, -380, 200, 170], [-640, 60, 170, 230], [610, 40, 200, 240],
+    [-500, 430, 250, 150], [40, 520, 280, 140], [430, 420, 200, 160],
+    [-120, -240, 150, 110], [260, 180, 170, 120]
+  ];
+  for (const [dx, dy, w, h] of spots) {
+    world.buildings.push({ x: cx + dx - w / 2, y: cy + dy - h / 2, w, h });
+  }
+
+  // приподнятые крыши-платформы
+  world.roofs.push({ x: cx - 210, y: cy - 90, w: 190, h: 150 });
+  world.roofs.push({ x: cx + 90, y: cy + 60, w: 210, h: 130 });
+
+  world.bunker.x = cx + 0;
+  world.bunker.y = cy - 420;
+  world.bunker.r = 74;
+
+  world.barrel.x = cx - 430;
+  world.barrel.y = cy + 320;
+
+  world.water = 0;
+}
+
+function inRect(x, y, r) {
+  return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+}
+
+// выталкивание круга из прямоугольников
+function resolveCollisions(p) {
+  for (const b of world.buildings) {
+    const nx = clamp(p.x, b.x, b.x + b.w);
+    const ny = clamp(p.y, b.y, b.y + b.h);
+    let dx = p.x - nx, dy = p.y - ny;
+    let d = Math.hypot(dx, dy);
+    if (d < p.r) {
+      if (d < 0.0001) {
+        // центр внутри дома — выталкиваем по ближайшей стороне
+        const left = p.x - b.x, right = b.x + b.w - p.x;
+        const top = p.y - b.y, bottom = b.y + b.h - p.y;
+        const m = Math.min(left, right, top, bottom);
+        if (m === left) p.x = b.x - p.r;
+        else if (m === right) p.x = b.x + b.w + p.r;
+        else if (m === top) p.y = b.y - p.r;
+        else p.y = b.y + b.h + p.r;
+      } else {
+        p.x = nx + dx / d * p.r;
+        p.y = ny + dy / d * p.r;
+      }
+    }
+  }
+  p.x = clamp(p.x, 24, ARENA.w - 24);
+  p.y = clamp(p.y, 24, ARENA.h - 24);
+}
+
+// ===================== СОСТОЯНИЕ =====================
+const S = {
+  phase: 'menu',          // menu | lobby | write | analyze | event | result
+  mode: 'solo',           // solo | host | client
+  round: 0,
+  maxRounds: 5,
+  players: [],
+  localId: 'me',
+  writerId: null,
+  word: '',
+  wordSource: '',
+  disaster: null,
+  timer: 0,
+  phaseLen: 0,
+  log: [],
+  netHook: null           // функция отправки (онлайн)
+};
+
+const BOT_WORDS = [
+  'торнадо', 'ядерный взрыв', 'метеорит', 'наводнение', 'землетрясение',
+  'пожар', 'цунами', 'метель', 'кислотный дождь', 'чёрная дыра',
+  'смерч', 'астероид', 'лава', 'потоп', 'атомная бомба'
+];
+
+// ===================== ИГРОКИ =====================
+function makePlayer(id, name, isBot, isLocal, colorIndex) {
+  const cx = ARENA.w / 2, cy = ARENA.h / 2;
+  return {
+    id, name, isBot: !!isBot, isLocal: !!isLocal,
+    color: COLORS[colorIndex % COLORS.length],
+    x: cx + rnd(-260, 260), y: cy + rnd(-200, 200),
+    r: 15,
+    vx: 0, vy: 0, ax: 0, ay: 0,
+    speed: 236,
+    hp: 100, maxHp: 100,
+    alive: true,
+    score: 0,
+    dashCd: 0,
+    slowT: 0,
+    frozen: 0,
+    safeT: 0,
+    input: { x: 0, y: 0, dash: false }
+  };
+}
+
+function localPlayer() {
+  return S.players.find((p) => p.isLocal) || S.players[0];
+}
+
+function playerById(id) {
+  return S.players.find((p) => p.id === id);
+}
+
+// ===================== ВВОД =====================
+const keys = {};
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'Space') e.preventDefault();
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+let touchStick = null;
+function onTouchStart(e) {
+  const t = e.touches[0];
+  if (!t) return;
+  touchStick = { id: t.identifier, sx: t.clientX, sy: t.clientY, dx: 0, dy: 0 };
+}
+function onTouchMove(e) {
+  if (!touchStick) return;
+  for (const t of e.touches) {
+    if (t.identifier === touchStick.id) {
+      touchStick.dx = t.clientX - touchStick.sx;
+      touchStick.dy = t.clientY - touchStick.sy;
+    }
+  }
+}
+function onTouchEnd() { touchStick = null; }
+canvas.addEventListener('touchstart', onTouchStart, { passive: true });
+canvas.addEventListener('touchmove', onTouchMove, { passive: true });
+canvas.addEventListener('touchend', onTouchEnd, { passive: true });
+canvas.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+function readInput() {
+  let x = 0, y = 0;
+  if (keys['KeyA'] || keys['ArrowLeft']) x -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) x += 1;
+  if (keys['KeyW'] || keys['ArrowUp']) y -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) y += 1;
+  if (touchStick) {
+    const len = Math.hypot(touchStick.dx, touchStick.dy);
+    if (len > 12) {
+      x += touchStick.dx / Math.max(len, 60);
+      y += touchStick.dy / Math.max(len, 60);
+    }
+  }
+  const l = Math.hypot(x, y);
+  if (l > 1) { x /= l; y /= l; }
+  return { x, y, dash: !!keys['Space'] };
+}
+
+// ===================== КАМЕРА =====================
+const cam = { x: ARENA.w / 2, y: ARENA.h / 2, zoom: 1, shake: 0 };
+
+function updateCamera(dt) {
+  const p = localPlayer();
+  const tx = p ? p.x : ARENA.w / 2;
+  const ty = p ? p.y : ARENA.h / 2;
+  cam.x = lerp(cam.x, tx, clamp(dt * 6, 0, 1));
+  cam.y = lerp(cam.y, ty, clamp(dt * 6, 0, 1));
+  cam.zoom = clamp(Math.min(W / 1150, H / 820), 0.42, 1.35);
+  cam.shake = Math.max(0, cam.shake - dt * 2.2);
+}
+
+function toScreen(x, y) {
+  const shakeX = (Math.random() - 0.5) * cam.shake * 18;
+  const shakeY = (Math.random() - 0.5) * cam.shake * 18;
+  return {
+    x: (x - cam.x) * cam.zoom + W / 2 + shakeX,
+    y: (y - cam.y) * cam.zoom + H / 2 + shakeY
+  };
+}
+
+// ===================== РЕНДЕР =====================
+function drawGround() {
+  ctx.fillStyle = '#0a0f16';
+  ctx.fillRect(0, 0, W, H);
+
+  const step = 120;
+  ctx.strokeStyle = 'rgba(70,120,170,0.10)';
+  ctx.lineWidth = 1;
+  const x0 = Math.floor((cam.x - W / cam.zoom / 2) / step) * step;
+  const x1 = cam.x + W / cam.zoom / 2;
+  const y0 = Math.floor((cam.y - H / cam.zoom / 2) / step) * step;
+  const y1 = cam.y + H / cam.zoom / 2;
+
+  for (let x = x0; x <= x1; x += step) {
+    const a = toScreen(x, y0), b = toScreen(x, y1);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  for (let y = y0; y <= y1; y += step) {
+    const a = toScreen(x0, y), b = toScreen(x1, y);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+
+  // границы арены
+  const tl = toScreen(0, 0), br = toScreen(ARENA.w, ARENA.h);
+  ctx.strokeStyle = 'rgba(90,200,255,0.35)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+}
+
+function drawWater() {
+  if (world.water <= 0.001) return;
+  const top = ARENA.h * (1 - world.water);
+  const a = toScreen(0, top), b = toScreen(ARENA.w, ARENA.h + 40);
+  ctx.fillStyle = 'rgba(40,110,170,0.55)';
+  ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+  ctx.strokeStyle = 'rgba(150,220,255,0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x <= ARENA.w; x += 40) {
+    const p = toScreen(x, top + Math.sin(x * 0.03 + performance.now() * 0.002) * 5);
+    if (x === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+  }
+  ctx.stroke();
+}
+
+function drawRoofs() {
+  for (const r of world.roofs) {
+    const a = toScreen(r.x, r.y), b = toScreen(r.x + r.w, r.y + r.h);
+    ctx.fillStyle = 'rgba(60,86,110,0.95)';
+    ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    ctx.strokeStyle = 'rgba(140,210,255,0.5)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    // насечки «лестница»
+    ctx.strokeStyle = 'rgba(180,230,255,0.28)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 5; i++) {
+      const yy = a.y + (b.y - a.y) * i / 5;
+      ctx.beginPath(); ctx.moveTo(a.x + 6, yy); ctx.lineTo(b.x - 6, yy); ctx.stroke();
+    }
+  }
+}
+
+function drawBuildings() {
+  for (const b of world.buildings) {
+    const a = toScreen(b.x, b.y), c = toScreen(b.x + b.w, b.y + b.h);
+    // тень
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(a.x + 10, a.y + 14, c.x - a.x, c.y - a.y);
+    // корпус
+    ctx.fillStyle = '#16222f';
+    ctx.fillRect(a.x, a.y, c.x - a.x, c.y - a.y);
+    // крыша
+    ctx.fillStyle = '#1f3145';
+    ctx.fillRect(a.x + 4, a.y + 4, c.x - a.x - 8, c.y - a.y - 8);
+    ctx.strokeStyle = 'rgba(120,190,240,0.30)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(a.x + 4, a.y + 4, c.x - a.x - 8, c.y - a.y - 8);
+    // окна
+    ctx.fillStyle = 'rgba(255,220,140,0.55)';
+    const cols = Math.max(2, Math.floor((c.x - a.x) / 34));
+    const rows = Math.max(2, Math.floor((c.y - a.y) / 30));
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        if ((i * 7 + j * 13) % 5 === 0) continue;
+        const wx = a.x + 8 + (c.x - a.x - 16) * (i / cols) + 4;
+        const wy = a.y + 8 + (c.y - a.y - 16) * (j / rows) + 4;
+        ctx.fillRect(wx, wy, 5, 4);
+      }
+    }
+  }
+}
+
+function drawBunker() {
+  const b = world.bunker;
+  const p = toScreen(b.x, b.y);
+  const r = b.r * cam.zoom;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832);
+  ctx.fillStyle = 'rgba(60,220,140,0.16)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90,255,170,0.85)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  // штриховка
+  ctx.save();
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.clip();
+  ctx.strokeStyle = 'rgba(90,255,170,0.18)';
+  ctx.lineWidth = 6;
+  for (let i = -r; i < r; i += 18) {
+    ctx.beginPath(); ctx.moveTo(p.x + i, p.y - r); ctx.lineTo(p.x + i + r * 2, p.y + r); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = 'rgba(190,255,220,0.9)';
+  ctx.font = 'bold ' + Math.round(22 * cam.zoom) + 'px Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('БУНКЕР', p.x, p.y + 6);
+  ctx.restore();
+}
+
+function drawBarrel() {
+  const b = world.barrel;
+  const p = toScreen(b.x, b.y);
+  const r = 16 * cam.zoom;
+  const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 4);
+  g.addColorStop(0, 'rgba(255,170,60,0.55)');
+  g.addColorStop(1, 'rgba(255,120,30,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(p.x, p.y, r * 4, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#3a2a1a';
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#ffb347';
+  ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.6 + Math.sin(performance.now() * 0.01) * 2, 0, 6.2832); ctx.fill();
+}
+
+function drawPlayer(p) {
+  if (!p.alive) return;
+  const s = toScreen(p.x, p.y);
+  const r = p.r * cam.zoom;
+
+  // тень
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(s.x + 5, s.y + 8, r * 0.95, r * 0.55, 0, 0, 6.2832);
+  ctx.fill();
+
+  // защищённость (в бункере)
+  if (p.safeT > 0) {
+    ctx.strokeStyle = 'rgba(120,255,190,0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(s.x, s.y, r + 7, 0, 6.2832); ctx.stroke();
+  }
+
+  ctx.fillStyle = p.alive ? p.color : '#4a5560';
+  ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // направление
+  const l = Math.hypot(p.vx, p.vy) || 1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(s.x, s.y);
+  ctx.lineTo(s.x + p.vx / l * r * 1.6, s.y + p.vy / l * r * 1.6);
+  ctx.stroke();
+
+  // имя
+  ctx.fillStyle = 'rgba(230,242,255,0.92)';
+  ctx.font = Math.round(12 * clamp(cam.zoom, 0.7, 1.2)) + 'px Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(p.name + (p.isBot ? ' · ИИ' : ''), s.x, s.y - r - 8);
+
+  // полоска здоровья
+  const bw = 34 * cam.zoom;
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(s.x - bw / 2, s.y - r - 6, bw, 4);
+  ctx.fillStyle = p.hp > 40 ? '#7ee787' : '#ff8a5c';
+  ctx.fillRect(s.x - bw / 2, s.y - r - 6, bw * clamp(p.hp / p.maxHp, 0, 1), 4);
+}
+
+// ===================== УРОН =====================
+function addLog(text) {
+  S.log.unshift(text);
+  if (S.log.length > 6) S.log.pop();
+  renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('eventLog');
+  el.innerHTML = S.log.map((t) => '<div>' + t + '</div>').join('');
+}
+
+function hurt(p, amount) {
+  if (!p.alive) return;
+  p.hp -= amount;
+  if (p.hp <= 0) {
+    p.hp = 0;
+    p.alive = false;
+    addLog('💀 ' + p.name + ' выбыл');
+  }
+}
+
+function inBunker(p) {
+  return dist2(p.x, p.y, world.bunker.x, world.bunker.y) < world.bunker.r * world.bunker.r;
+}
+
+function onRoof(p) {
+  return world.roofs.some((r) => inRect(p.x, p.y, r));
+}
+
+function nearBarrel(p) {
+  return dist2(p.x, p.y, world.barrel.x, world.barrel.y) < 160 * 160;
+}
+
+// ===================== ИИ-РАЗБОР СЛОВА =====================
+const WORD_MAP = [
+  { key: 'tornado', re: /торнадо|смерч|вихр|ураган|tornado|twister/i },
+  { key: 'blackhole', re: /дыр[ауы]|ч[её]рн[ао]я\s*дыр|black\s*hole|сингулярн/i },
+  { key: 'nuke', re: /ядер|атом|бомб|реактор|взрыв|радиац|nuke|atomic|bomb|reactor|meltdown/i },
+  { key: 'meteor', re: /метеор|астероид|комет|паден|meteor|asteroid|comet/i },
+  { key: 'tsunami', re: /цунами|волн|tsunami/i },
+  { key: 'flood', re: /наводн|потоп|затоп|вод[аы]|дожд|flood|water|rain/i },
+  { key: 'quake', re: /землетряс|тряск|сейсм|quake|earthquake/i },
+  { key: 'fire', re: /пожар|огн|лав[аы]|пламя|гори|fire|lava|flame/i },
+  { key: 'blizzard', re: /метел|вьюг|снег|мороз|л[её]д|зим|blizzard|snow|ice/i },
+  { key: 'acid', re: /кислот|яд|токс|хим|acid|toxic/i }
+];
+
+const DIS = {
+  tornado: {
+    name: 'ТОРНАДО', icon: '🌪', dur: 14, color: '#9fd8ff',
+    hint: 'Уходи в сторону от вихря — не беги навстречу',
+    build(d) {
+      d.data.cx = ARENA.w / 2 + rnd(-200, 200);
+      d.data.cy = ARENA.h / 2 + rnd(-150, 150);
+      d.data.r = 130 + d.strength * 8;
+      const a = rnd(0, 6.2832);
+      d.data.vx = Math.cos(a) * (140 + d.strength * 12);
+      d.data.vy = Math.sin(a) * (140 + d.strength * 12);
+    },
+    update(d, dt) {
+      d.data.cx += d.data.vx * dt;
+      d.data.cy += d.data.vy * dt;
+      if (d.data.cx < 160 || d.data.cx > ARENA.w - 160) d.data.vx *= -1;
+      if (d.data.cy < 160 || d.data.cy > ARENA.h - 160) d.data.vy *= -1;
+      d.data.cx = clamp(d.data.cx, 160, ARENA.w - 160);
+      d.data.cy = clamp(d.data.cy, 160, ARENA.h - 160);
+    },
+    damage(d, p, dt) {
+      if (inBunker(p)) return;
+      const dd = Math.sqrt(dist2(p.x, p.y, d.data.cx, d.data.cy));
+      if (dd < 520) {
+        const k = 1 - dd / 520;
+        p.x -= (p.x - d.data.cx) / Math.max(dd, 1) * k * 190 * dt;
+        p.y -= (p.y - d.data.cy) / Math.max(dd, 1) * k * 190 * dt;
+      }
+      if (dd < d.data.r * 0.85) hurt(p, 46 * dt);
+    },
+    draw(d) {
+      const c = toScreen(d.data.cx, d.data.cy);
+      const R = d.data.r * cam.zoom;
+      const g = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, R * 1.6);
+      g.addColorStop(0, 'rgba(220,245,255,0.85)');
+      g.addColorStop(0.35, 'rgba(120,200,255,0.35)');
+      g.addColorStop(1, 'rgba(60,120,200,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(c.x, c.y, R * 1.6, 0, 6.2832); ctx.fill();
+
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      const t = performance.now() * 0.004;
+      for (let i = 0; i < 7; i++) {
+        const rr = R * (0.25 + i * 0.12);
+        ctx.strokeStyle = 'rgba(200,240,255,' + (0.55 - i * 0.06) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, rr, t * (1 + i * 0.2), t * (1 + i * 0.2) + 4.4);
+        ctx.stroke();
+      }
+      // мусор
+      for (let i = 0; i < 16; i++) {
+        const a = t * 2 + i * 0.9;
+        const rr = R * (0.4 + (i % 5) * 0.16);
+        ctx.fillStyle = 'rgba(190,225,250,0.55)';
+        ctx.fillRect(Math.cos(a) * rr, Math.sin(a) * rr, 4, 4);
+      }
+      ctx.restore();
+    }
+  },
+
+  nuke: {
+    name: 'ЯДЕРНЫЙ ВЗРЫВ', icon: '☢️', dur: 11, color: '#ffae4a',
+    hint: 'Успей в бункер до вспышки — стены домов тоже спасают',
+    build(d) {
+      d.data.cx = ARENA.w / 2 + rnd(-150, 150);
+      d.data.cy = ARENA.h / 2 + rnd(-120, 120);
+      d.data.boomAt = 6.0;
+      d.data.boomed = false;
+      d.data.flash = 0;
+      d.data.ring = 0;
+    },
+    update(d, dt) {
+      if (!d.data.boomed && d.t >= d.data.boomAt) {
+        d.data.boomed = true;
+        d.data.flash = 1;
+        d.data.ring = 0;
+        cam.shake = 1.6;
+        addLog('☢️ Вспышка! Ударная волна по всей арене');
+        for (const p of S.players) {
+          if (!p.alive) continue;
+          const inHouse = world.buildings.some((b) => inRect(p.x, p.y, b));
+          if (inBunker(p) || inHouse) { p.safeT = 1.6; continue; }
+          hurt(p, 130);
+        }
+      }
+      if (d.data.boomed) {
+        d.data.flash = Math.max(0, d.data.flash - dt * 1.6);
+        d.data.ring += dt * 900;
+      }
+    },
+    damage() {},
+    draw(d) {
+      if (!d.data.boomed) {
+        const c = toScreen(d.data.cx, d.data.cy);
+        const k = 1 - d.t / d.data.boomAt;
+        ctx.strokeStyle = 'rgba(255,150,70,' + (0.5 + 0.4 * Math.sin(performance.now() * 0.02)) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 40 + (1 - k) * 60, 0, 6.2832);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,170,90,0.9)';
+        ctx.font = 'bold 20px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('☢ ' + Math.ceil(d.data.boomAt - d.t), c.x, c.y - 70);
+      }
+      if (d.data.boomed) {
+        const c = toScreen(d.data.cx, d.data.cy);
+        if (d.data.flash > 0) {
+          ctx.fillStyle = 'rgba(255,255,240,' + (d.data.flash * 0.85) + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+        ctx.strokeStyle = 'rgba(255,190,120,' + Math.max(0, 0.8 - d.data.ring / 2600) + ')';
+        ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(c.x, c.y, d.data.ring * cam.zoom, 0, 6.2832); ctx.stroke();
+        const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, 200 * cam.zoom);
+        g.addColorStop(0, 'rgba(255,240,200,0.75)');
+        g.addColorStop(1, 'rgba(255,120,40,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(c.x, c.y, 200 * cam.zoom, 0, 6.2832); ctx.fill();
+      }
+    }
+  },
+
+  meteor: {
+    name: 'МЕТЕОРИТНЫЙ ДОЖДЬ', icon: '☄️', dur: 13, color: '#ffb86b',
+    hint: 'Смотри на тени: из круга падения надо выйти заранее',
+    build(d) {
+      d.data.list = [];
+      d.data.next = 0.5;
+    },
+    update(d, dt) {
+      d.data.next -= dt;
+      if (d.data.next <= 0) {
+        d.data.next = 0.42 - d.strength * 0.02;
+        const target = pick(S.players.filter((p) => p.alive)) || { x: ARENA.w / 2, y: ARENA.h / 2 };
+        d.data.list.push({
+          x: clamp(target.x + rnd(-110, 110), 80, ARENA.w - 80),
+          y: clamp(target.y + rnd(-110, 110), 80, ARENA.h - 80),
+          t: 0, warn: 1.25, hit: false
+        });
+      }
+      for (const m of d.data.list) {
+        m.t += dt;
+        if (!m.hit && m.t >= m.warn) {
+          m.hit = true;
+          for (const p of S.players) {
+            if (!p.alive) continue;
+            if (inBunker(p)) continue;
+            if (dist2(p.x, p.y, m.x, m.y) < 74 * 74) hurt(p, 58);
+          }
+        }
+      }
+      d.data.list = d.data.list.filter((m) => m.t < m.warn + 2);
+    },
+    damage() {},
+    draw(d) {
+      for (const m of d.data.list) {
+        const c = toScreen(m.x, m.y);
+        if (!m.hit) {
+          const k = m.t / m.warn;
+          ctx.strokeStyle = 'rgba(255,140,90,' + (0.4 + k * 0.5) + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(c.x, c.y, 74 * cam.zoom, 0, 6.2832); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,120,60,' + (0.12 + k * 0.25) + ')';
+          ctx.beginPath(); ctx.arc(c.x, c.y, 74 * cam.zoom, 0, 6.2832); ctx.fill();
+          // сам камень в воздухе
+          ctx.fillStyle = '#ffcf8a';
+          ctx.beginPath(); ctx.arc(c.x - 40 * (1 - k), c.y - 260 * (1 - k), 9, 0, 6.2832); ctx.fill();
+        } else {
+          const k = (m.t - m.warn) / 2;
+          if (k > 1) continue;
+          ctx.fillStyle = 'rgba(255,190,120,' + (0.7 * (1 - k)) + ')';
+          ctx.beginPath(); ctx.arc(c.x, c.y, 60 * cam.zoom * (0.6 + k), 0, 6.2832); ctx.fill();
+        }
+      }
+    }
+  },
+
+  flood: {
+    name: 'НАВОДНЕНИЕ', icon: '🌊', dur: 15, color: '#6ec6ff',
+    hint: 'Залезай на крышу — вода затапливает низ арены',
+    build(d) { d.data.peak = 0.34 + d.strength * 0.02; },
+    update(d, dt) {
+      const half = d.dur / 2;
+      world.water = d.t < half ? lerp(0, d.data.peak, d.t / half) : lerp(d.data.peak, 0, (d.t - half) / half);
+    },
+    damage(d, p, dt) {
+      if (inBunker(p) || onRoof(p)) return;
+      const waterLine = ARENA.h * (1 - world.water);
+      if (p.y > waterLine - 10) hurt(p, 34 * dt);
+    },
+    draw() { drawWater(); }
+  },
+
+  tsunami: {
+    name: 'ЦУНАМИ', icon: '🌊', dur: 13, color: '#7fd6ff',
+    hint: 'Волна идёт с юга — спасайся на крыше или в бункере',
+    build(d) { d.data.h = 0; d.data.speed = 260 + d.strength * 14; },
+    update(d, dt) {
+      d.data.h += d.data.speed * dt;
+      for (const p of S.players) {
+        if (!p.alive || inBunker(p) || onRoof(p)) continue;
+        if (p.y < d.data.h && p.y > d.data.h - 260) hurt(p, 60 * dt);
+      }
+    },
+    damage() {},
+    draw(d) {
+      const a = toScreen(0, d.data.h);
+      const b = toScreen(ARENA.w, d.data.h + 260);
+      const g = ctx.createLinearGradient(a.x, a.y, a.x, b.y);
+      g.addColorStop(0, 'rgba(150,230,255,0.85)');
+      g.addColorStop(1, 'rgba(40,110,180,0.35)');
+      ctx.fillStyle = g;
+      ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    }
+  },
+
+  quake: {
+    name: 'ЗЕМЛЕТРЯСЕНИЕ', icon: '🏚️', dur: 13, color: '#ffd479',
+    hint: 'Держись подальше от домов: падают обломки',
+    build(d) { d.data.next = 0.3; d.data.holes = []; },
+    update(d, dt) {
+      cam.shake = Math.max(cam.shake, 0.55);
+      d.data.next -= dt;
+      if (d.data.next <= 0) {
+        d.data.next = rnd(0.3, 0.65);
+        const b = pick(world.buildings);
+        if (!b) return;
+        const x = b.x + rnd(0, b.w), y = b.y + rnd(0, b.h);
+        d.data.holes.push({ x, y, t: 0 });
+        for (const p of S.players) {
+          if (!p.alive || inBunker(p)) continue;
+          if (dist2(p.x, p.y, x, y) < 88 * 88) hurt(p, 34);
+        }
+      }
+      for (const h of d.data.holes) h.t += dt;
+      d.data.holes = d.data.holes.filter((h) => h.t < 1.6);
+    },
+    damage() {},
+    draw(d) {
+      for (const h of d.data.holes) {
+        const c = toScreen(h.x, h.y);
+        const k = clamp(h.t / 1.6, 0, 1);
+        ctx.strokeStyle = 'rgba(255,214,120,' + (0.8 * (1 - k)) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(c.x, c.y, 20 + k * 70 * cam.zoom, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = 'rgba(90,70,50,' + (0.5 * (1 - k)) + ')';
+        ctx.beginPath(); ctx.arc(c.x, c.y, 18 * cam.zoom, 0, 6.2832); ctx.fill();
+      }
+    }
+  },
+
+  fire: {
+    name: 'ПОЖАР', icon: '🔥', dur: 14, color: '#ff8a5c',
+    hint: 'Огонь расходится кругом от центра — беги к краю арены',
+    build(d) { d.data.r = 60; d.data.max = 620 + d.strength * 26; },
+    update(d, dt) {
+      d.data.r = Math.min(d.data.max, d.data.r + dt * 62);
+    },
+    damage(d, p, dt) {
+      if (inBunker(p)) return;
+      if (dist2(p.x, p.y, ARENA.w / 2, ARENA.h / 2) < d.data.r * d.data.r) hurt(p, 40 * dt);
+    },
+    draw(d) {
+      const c = toScreen(ARENA.w / 2, ARENA.h / 2);
+      const R = d.data.r * cam.zoom;
+      const g = ctx.createRadialGradient(c.x, c.y, R * 0.1, c.x, c.y, R);
+      g.addColorStop(0, 'rgba(255,120,40,0.30)');
+      g.addColorStop(0.75, 'rgba(255,90,30,0.35)');
+      g.addColorStop(1, 'rgba(255,190,90,0.55)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,210,120,0.9)';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, 6.2832); ctx.stroke();
+    }
+  },
+
+  blizzard: {
+    name: 'МЕТЕЛЬ', icon: '❄️', dur: 15, color: '#cfe8ff',
+    hint: 'Держись у горящей бочки — вне тепла замерзаешь',
+    build(d) { d.data.flakes = []; for (let i = 0; i < 140; i++) d.data.flakes.push({ x: rnd(0, W), y: rnd(0, H), s: rnd(1, 3), v: rnd(80, 220) }); },
+    update(d, dt) {
+      for (const f of d.data.flakes) {
+        f.y += f.v * dt;
+        f.x += Math.sin((f.y + f.s) * 0.02) * 40 * dt;
+        if (f.y > H) { f.y = -10; f.x = rnd(0, W); }
+      }
+      for (const p of S.players) {
+        if (!p.alive) continue;
+        p.slowT = Math.max(p.slowT, 0.2);
+        if (!nearBarrel(p) && !inBunker(p)) hurt(p, 17 * dt);
+      }
+    },
+    damage() {},
+    draw(d) {
+      ctx.fillStyle = 'rgba(190,220,255,0.10)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(235,248,255,0.75)';
+      for (const f of d.data.flakes) ctx.fillRect(f.x, f.y, f.s, f.s * 2);
+    }
+  },
+
+  blackhole: {
+    name: 'ЧЁРНАЯ ДЫРА', icon: '🕳️', dur: 13, color: '#b48cff',
+    hint: 'Беги от центра изо всех сил — дыра затягивает',
+    build(d) {
+      d.data.cx = ARENA.w / 2;
+      d.data.cy = ARENA.h / 2;
+      d.data.r = 70;
+      d.data.pull = 250 + d.strength * 20;
+    },
+    update(d, dt) {
+      for (const p of S.players) {
+        if (!p.alive || inBunker(p)) continue;
+        const dd = Math.sqrt(dist2(p.x, p.y, d.data.cx, d.data.cy)) || 1;
+        const k = clamp(1 - dd / 900, 0, 1);
+        p.x -= (d.data.cx - p.x) / dd * d.data.pull * k * dt;
+        p.y -= (d.data.cy - p.y) / dd * d.data.pull * k * dt;
+        if (dd < 150) hurt(p, 46 * dt);
+      }
+    },
+    damage() {},
+    draw(d) {
+      const c = toScreen(d.data.cx, d.data.cy);
+      const R = d.data.r * cam.zoom;
+      const g = ctx.createRadialGradient(c.x, c.y, R * 0.2, c.x, c.y, R * 3.2);
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(0.35, 'rgba(60,20,110,0.85)');
+      g.addColorStop(1, 'rgba(120,80,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(c.x, c.y, R * 3.2, 0, 6.2832); ctx.fill();
+      const t = performance.now() * 0.003;
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = 'rgba(190,150,255,' + (0.45 - i * 0.08) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, R * (1.4 + i * 0.55), t * (1 + i * 0.3), t * (1 + i * 0.3) + 3.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  },
+
+  acid: {
+    name: 'КИСЛОТНЫЙ ДОЖДЬ', icon: '🧪', dur: 14, color: '#9be15d',
+    hint: 'Прячься под крышу или в бункер — под открытым небом кислота',
+    build(d) { d.data.drops = []; for (let i = 0; i < 90; i++) d.data.drops.push({ x: rnd(0, W), y: rnd(0, H), v: rnd(420, 720) }); },
+    update(d, dt) {
+      for (const f of d.data.drops) {
+        f.y += f.v * dt;
+        if (f.y > H) { f.y = -10; f.x = rnd(0, W); }
+      }
+      for (const p of S.players) {
+        if (!p.alive) continue;
+        if (inBunker(p) || onRoof(p) || world.buildings.some((b) => inRect(p.x, p.y, b))) continue;
+        hurt(p, 26 * dt);
+      }
+    },
+    damage() {},
+    draw(d) {
+      ctx.strokeStyle = 'rgba(160,240,110,0.55)';
+      ctx.lineWidth = 2;
+      for (const f of d.data.drops) {
+        ctx.beginPath();
+        ctx.moveTo(f.x, f.y);
+        ctx.lineTo(f.x, f.y + 14);
+        ctx.stroke();
+      }
+    }
+  }
+};
+
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+// «ИИ» разбирает слово: тип + сила + радиус + описание
+function analyzeWord(text) {
+  const t = String(text || '').toLowerCase().trim();
+  let key = null;
+  for (const m of WORD_MAP) {
+    if (m.re.test(t)) { key = m.key; break; }
+  }
+  const guessed = !key;
+  if (!key) {
+    const known = Object.keys(DIS);
+    key = known[hashStr(t || 'x') % known.length];
+  }
+  const h = hashStr(t || key);
+  const strength = 4 + (h % 7);
+  return {
+    key,
+    strength,
+    guessed,
+    word: text || '',
+    radius: 120 + strength * 18
+  };
+}
+
+function disasterSummary(a) {
+  const d = DIS[a.key];
+  return 'ИИ: «' + (a.word || d.name.toLowerCase()) + '» → ' + d.name.toLowerCase() +
+    ' · сила ' + a.strength + '/10 · радиус ~' + a.radius + ' м' +
+    (a.guessed ? ' (слово незнакомо, подобрал сам)' : '');
+}
+
+// ===================== РАУНДЫ =====================
+const PHASE_TIME = { write: 9, analyze: 3.4, result: 4.5 };
+
+function setPhase(name, len) {
+  S.phase = name;
+  S.phaseLen = len;
+  S.timer = len;
+  updateHud();
+}
+
+function banner(title, hint) {
+  const b = document.getElementById('banner');
+  document.getElementById('bannerTitle').textContent = title || '';
+  document.getElementById('bannerHint').textContent = hint || '';
+  b.classList.toggle('show', !!(title || hint));
+}
+
+function showWordBox(on) {
+  document.getElementById('wordBox').classList.toggle('show', !!on);
+  if (on) {
+    const inp = document.getElementById('wordInput');
+    inp.value = '';
+    setTimeout(() => inp.focus(), 50);
+  }
+}
+
+function resetPlayers() {
+  const cx = ARENA.w / 2, cy = ARENA.h / 2;
+  const n = S.players.length;
+  S.players.forEach((p, i) => {
+    const a = (i / Math.max(1, n)) * 6.2832;
+    p.x = cx + Math.cos(a) * 220;
+    p.y = cy + Math.sin(a) * 160;
+    p.vx = 0; p.vy = 0;
+    p.hp = p.maxHp;
+    p.alive = true;
+    p.safeT = 0;
+    p.slowT = 0;
+    p.dashCd = 0;
+    p.input = { x: 0, y: 0, dash: false };
+  });
+}
+
+function startMatch(mode) {
+  S.mode = mode;
+  S.round = 0;
+  S.players.length = 0;
+  S.disaster = null;
+  S.word = '';
+  S.log = [];
+  renderLog();
+
+  const nick = (document.getElementById('nickInput').value || 'Игрок').trim().slice(0, 14) || 'Игрок';
+  S.localId = 'me';
+  S.players.push(makePlayer('me', nick, false, true, 0));
+
+  if (mode === 'solo') {
+    ['Кубик', 'Заря', 'Пиксель'].forEach((n, i) => {
+      S.players.push(makePlayer('bot' + (i + 1), n, true, false, i + 1));
+    });
+  }
+
+  buildWorld();
+  cam.x = ARENA.w / 2;
+  cam.y = ARENA.h / 2;
+  document.getElementById('menu').classList.remove('show');
+  document.getElementById('lobby').classList.remove('show');
+  document.getElementById('hud').classList.add('show');
+  showLobby(true);
+}
+
+function showLobby(on) {
+  const lb = document.getElementById('lobby');
+  lb.classList.toggle('show', !!on);
+  if (on) renderLobby();
+}
+
+function renderLobby() {
+  const list = document.getElementById('lobbyList');
+  list.innerHTML = S.players.map((p, i) =>
+    '<li><span class="dot" style="background:' + p.color + '"></span>' +
+    '<span>' + p.name + (p.isLocal ? ' (ты)' : '') + '</span>' +
+    '<span class="tag">' + (p.isBot ? 'ИИ' : (p.isLocal ? 'ты' : 'онлайн')) + '</span></li>'
+  ).join('');
+
+  const btn = document.getElementById('startBtn');
+  const isHost = S.mode !== 'client';
+  btn.disabled = !isHost;
+  btn.textContent = isHost ? 'НАЧАТЬ БОЙ' : 'ЖДЁМ ХОЗЯИНА…';
+  document.getElementById('lobbyTitle').textContent = S.mode === 'client' ? 'ЛОББИ' : 'ЛОББИ';
+  document.getElementById('lobbySub').textContent =
+    S.mode === 'solo' ? 'ТЫ И ТРИ ИИ-ИГРОКА' : (isHost ? 'ТЫ ХОЗЯИН ИГРЫ' : 'ТЫ ПОДКЛЮЧИЛСЯ');
+  document.getElementById('lobbyHint').textContent =
+    'Каждый раунд слово пишет случайный игрок. Всего раундов: ' + S.maxRounds + '.';
+}
+
+function nextRound() {
+  if (!S.players.length) {
+    // защита от нажатия «начать» без игроков (например, после перезагрузки страницы)
+    document.getElementById('menu').classList.add('show');
+    S.phase = 'menu';
+    return;
+  }
+  S.round++;
+  if (S.round > S.maxRounds) { finishMatch(); return; }
+
+  resetPlayers();
+  world.water = 0;
+  S.disaster = null;
+  S.word = '';
+  S.wordSource = '';
+  S.analysis = null;
+
+  const writer = pick(S.players.filter((p) => p.alive));
+  S.writerId = writer ? writer.id : S.players[0].id;
+
+  if (S.mode === 'host' && net.send) net.send({ t: 'round', round: S.round, writerId: S.writerId });
+  if (S.mode === 'client') return; // клиент ждёт команду хоста
+
+  setPhase('write', PHASE_TIME.write);
+  showWordBox(writer && writer.isLocal);
+  banner('РАУНД ' + S.round + ' · СЛОВО ПИШЕТ ' + (writer ? writer.name.toUpperCase() : '—'),
+    writer && writer.isLocal ? 'Напиши любое слово — ИИ устроит катастрофу' : 'Ждём слово…');
+
+  if (writer && writer.isBot) {
+    setTimeout(() => {
+      if (S.phase !== 'write') return;
+      submitWord(pick(BOT_WORDS), writer.id);
+    }, rnd(1200, 2600));
+  }
+}
+
+function submitWord(text, fromId) {
+  if (S.phase !== 'write') return;
+  const w = playerById(fromId || S.writerId);
+  S.word = String(text || '').trim().slice(0, 24) || 'торнадо';
+  S.wordSource = w ? w.name : 'Игрок';
+  S.analysis = analyzeWord(S.word);
+
+  showWordBox(false);
+  setPhase('analyze', PHASE_TIME.analyze);
+  banner('ИИ АНАЛИЗИРУЕТ СЛОВО', '«' + S.word + '» от ' + S.wordSource);
+  addLog('✍️ ' + S.wordSource + ' написал «' + S.word + '»');
+  addLog(disasterSummary(S.analysis));
+
+  if (S.mode === 'host' && net.send) net.send({ t: 'word', word: S.word, from: fromId });
+}
+
+function startEvent() {
+  const a = S.analysis || analyzeWord(S.word || 'торнадо');
+  const d = DIS[a.key];
+  S.disaster = {
+    key: a.key,
+    strength: a.strength,
+    t: 0,
+    dur: d.dur,
+    data: {}
+  };
+  if (d.build) d.build(S.disaster);
+  setPhase('event', d.dur);
+  banner(d.icon + ' ' + d.name, d.hint);
+  if (d.name === 'ЗЕМЛЕТРЯСЕНИЕ' || d.name === 'ЯДЕРНЫЙ ВЗРЫВ') cam.shake = 1;
+}
+
+function endRound() {
+  S.disaster = null;
+  world.water = 0;
+  showWordBox(false);
+  for (const p of S.players) {
+    if (p.alive) {
+      p.score += 100 + Math.round(p.hp);
+    }
+  }
+  setPhase('result', PHASE_TIME.result);
+  const alive = S.players.filter((p) => p.alive);
+  banner('РАУНД ' + S.round + ' ЗАВЕРШЁН',
+    alive.length ? 'Выжили: ' + alive.map((p) => p.name).join(', ') : 'Никто не выжил');
+}
+
+function finishMatch() {
+  S.phase = 'menu';
+  showWordBox(false);
+  banner('', '');
+  document.getElementById('hud').classList.remove('show');
+  showLobby(false);
+
+  const sorted = S.players.slice().sort((a, b) => b.score - a.score);
+  const ov = document.createElement('div');
+  ov.className = 'overlay show';
+  ov.innerHTML = '<div class="card" style="max-width:520px">' +
+    '<h1>ИТОГИ</h1><p class="sub">' + S.maxRounds + ' РАУНДОВ ПОЗАДИ</p>' +
+    '<ul class="lobbyList">' + sorted.map((p, i) =>
+      '<li><span class="dot" style="background:' + p.color + '"></span>' +
+      '<span>' + (i + 1) + '. ' + p.name + '</span>' +
+      '<span class="tag">' + p.score + ' очк.</span></li>').join('') +
+    '</ul><button class="big" id="againBtn">ЕЩЁ РАЗ</button></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#againBtn').addEventListener('click', () => {
+    ov.remove();
+    document.getElementById('menu').classList.add('show');
+    if (net.close) net.close();
+  });
+}
+
+// ===================== БОТЫ =====================
+function botThink(p, dt) {
+  let tx = p.x, ty = p.y;
+  const d = S.disaster;
+
+  if (d) {
+    const data = d.data;
+    if (d.key === 'nuke') {
+      if (!data.boomed) { tx = world.bunker.x; ty = world.bunker.y; }
+    } else if (d.key === 'flood' || d.key === 'tsunami') {
+      const roof = world.roofs.reduce((best, r) => {
+        const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+        const dd = dist2(p.x, p.y, cx, cy);
+        return (!best || dd < best.d) ? { r, cx, cy, d: dd } : best;
+      }, null);
+      if (roof) { tx = roof.cx; ty = roof.cy; }
+    } else if (d.key === 'blizzard') {
+      tx = world.barrel.x; ty = world.barrel.y;
+    } else if (d.key === 'tornado') {
+      const dx = p.x - data.cx, dy = p.y - data.cy;
+      const l = Math.hypot(dx, dy) || 1;
+      tx = p.x + dx / l * 300;
+      ty = p.y + dy / l * 300;
+    } else if (d.key === 'blackhole' || d.key === 'fire') {
+      const cx = d.key === 'fire' ? ARENA.w / 2 : data.cx;
+      const cy = d.key === 'fire' ? ARENA.h / 2 : data.cy;
+      const dx = p.x - cx, dy = p.y - cy;
+      const l = Math.hypot(dx, dy) || 1;
+      tx = p.x + dx / l * 400;
+      ty = p.y + dy / l * 400;
+    } else if (d.key === 'meteor') {
+      const near = data.list && data.list.filter((m) => !m.hit)
+        .sort((a, b) => dist2(p.x, p.y, a.x, a.y) - dist2(p.x, p.y, b.x, b.y))[0];
+      if (near) {
+        const dx = p.x - near.x, dy = p.y - near.y;
+        const l = Math.hypot(dx, dy) || 1;
+        tx = p.x + dx / l * 260;
+        ty = p.y + dy / l * 260;
+      }
+    } else if (d.key === 'acid' || d.key === 'quake') {
+      const roof = world.roofs[0];
+      tx = roof.x + roof.w / 2 + rnd(-40, 40);
+      ty = roof.y + roof.h / 2 + rnd(-40, 40);
+    }
+  } else {
+    p.botWander = (p.botWander || 0) - dt;
+    if (p.botWander <= 0) {
+      p.botWander = rnd(1.2, 3);
+      p.botTarget = {
+        x: clamp(p.x + rnd(-420, 420), 80, ARENA.w - 80),
+        y: clamp(p.y + rnd(-420, 420), 80, ARENA.h - 80)
+      };
+    }
+    if (p.botTarget) { tx = p.botTarget.x; ty = p.botTarget.y; }
+  }
+
+  const dx = tx - p.x, dy = ty - p.y;
+  const l = Math.hypot(dx, dy);
+  if (l < 12) return { x: 0, y: 0, dash: false };
+  return { x: dx / l, y: dy / l, dash: false };
+}
+
+// ===================== ОБНОВЛЕНИЕ =====================
+function updatePlayer(p, dt, input) {
+  if (!p.alive) return;
+
+  const slow = p.slowT > 0 ? 0.62 : 1;
+  p.slowT = Math.max(0, p.slowT - dt);
+
+  const sp = p.speed * slow;
+  p.vx = lerp(p.vx, input.x * sp, clamp(dt * 12, 0, 1));
+  p.vy = lerp(p.vy, input.y * sp, clamp(dt * 12, 0, 1));
+
+  p.dashCd = Math.max(0, p.dashCd - dt);
+  if (input.dash && p.dashCd <= 0 && (Math.abs(input.x) + Math.abs(input.y)) > 0.1) {
+    p.dashCd = 2.2;
+    p.x += input.x * 90;
+    p.y += input.y * 90;
+    p.safeT = Math.max(p.safeT, 0.35);
+  }
+
+  p.x += p.vx * dt;
+  p.y += p.vy * dt;
+  resolveCollisions(p);
+
+  p.safeT = Math.max(0, p.safeT - dt);
+}
+
+function update(dt) {
+  if (S.phase === 'menu' || S.phase === 'lobby') return;
+
+  // ввод локального игрока
+  const lp = localPlayer();
+  if (lp) {
+    const inp = readInput();
+    if (S.mode === 'client') {
+      lp.input = inp;
+      if (net.send && net.lastSent !== JSON.stringify(inp)) {
+        net.send({ t: 'in', x: +inp.x.toFixed(2), y: +inp.y.toFixed(2), dash: inp.dash });
+        net.lastSent = JSON.stringify(inp);
+      }
+    } else {
+      lp.input = inp;
+    }
+  }
+
+  if (S.phase === 'event' && S.disaster) {
+    const d = S.disaster;
+    const def = DIS[d.key];
+    d.t += dt;
+    if (def.update) def.update(d, dt);
+    if (def.damage) {
+      for (const p of S.players) {
+        if (p.alive) def.damage(d, p, dt);
+      }
+    }
+  }
+
+  if (S.mode !== 'client') {
+    for (const p of S.players) {
+      if (p.isBot) p.input = botThink(p, dt);
+      if (p.alive) updatePlayer(p, dt, p.input);
+    }
+  } else {
+    // клиент: сглаживаем позиции из снапшотов
+    for (const p of S.players) {
+      if (p.targetX !== undefined) {
+        p.x = lerp(p.x, p.targetX, clamp(dt * 12, 0, 1));
+        p.y = lerp(p.y, p.targetY, clamp(dt * 12, 0, 1));
+      }
+    }
+  }
+
+  updateCamera(dt);
+
+  // таймеры фаз
+  if (S.phase === 'write' || S.phase === 'analyze' || S.phase === 'event' || S.phase === 'result') {
+    if (S.mode !== 'client') {
+      S.timer -= dt;
+      if (S.timer <= 0) {
+        if (S.phase === 'write') {
+          submitWord(S.word || 'торнадо', S.writerId);
+        } else if (S.phase === 'analyze') {
+          startEvent();
+        } else if (S.phase === 'event') {
+          endRound();
+        } else if (S.phase === 'result') {
+          nextRound();
+        }
+      }
+    }
+  }
+
+  // ранний конец события, если все выбыли
+  if (S.phase === 'event' && S.mode !== 'client') {
+    if (S.players.every((p) => !p.alive)) endRound();
+  }
+
+  if (S.mode === 'host') sendState(dt);
+}
+
+// ===================== ОТРИСОВКА КАДРА =====================
+function render() {
+  drawGround();
+  const d = S.disaster;
+  const def = d ? DIS[d.key] : null;
+
+  // наземные эффекты рисуем под домами
+  if (def && (d.key === 'flood' || d.key === 'fire' || d.key === 'tornado' || d.key === 'blackhole')) {
+    def.draw(d);
+  }
+
+  drawRoofs();
+  drawBuildings();
+  drawBunker();
+  drawBarrel();
+
+  // эффекты поверх домов
+  if (def && (d.key === 'meteor' || d.key === 'quake' || d.key === 'nuke')) {
+    def.draw(d);
+  }
+
+  for (const p of S.players) drawPlayer(p);
+
+  // погодные оверлеи — поверх всех
+  if (def && (d.key === 'blizzard' || d.key === 'acid')) def.draw(d);
+
+  // виньетка
+  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ===================== HUD =====================
+let hudTimer = 0;
+function updateHud(dt) {
+  if (dt) {
+    hudTimer -= dt;
+    if (hudTimer > 0) return;
+    hudTimer = 0.1;
+  }
+
+  const lp = localPlayer();
+  if (!lp) return;
+
+  const hp = clamp(lp.hp / lp.maxHp, 0, 1);
+  document.getElementById('hudLeft').innerHTML =
+    '<div>' + lp.name + (lp.alive ? '' : ' · выбыл') + '</div>' +
+    '<div class="bar' + (hp < 0.35 ? ' low' : '') + '"><i style="width:' + (hp * 100) + '%"></i></div>' +
+    '<div>Очки: ' + lp.score + '</div>';
+
+  const phaseName = {
+    write: 'ПИШУТ СЛОВО', analyze: 'ИИ ДУМАЕТ', event: 'КАТАСТРОФА', result: 'ИТОГ РАУНДА'
+  }[S.phase] || '';
+  document.getElementById('hudRight').innerHTML =
+    '<div>Раунд ' + Math.min(S.round, S.maxRounds) + ' / ' + S.maxRounds + '</div>' +
+    '<div>' + phaseName + ' · ' + Math.max(0, Math.ceil(S.timer)) + ' с</div>';
+
+  document.getElementById('hudTop').innerHTML =
+    '<div style="font-size:12px;color:#9fd8ff">' +
+    S.players.map((p) => {
+      const mark = p.id === S.writerId ? '✍️ ' : '';
+      return mark + p.name + (p.alive ? '' : '✝');
+    }).join(' · ') + '</div>';
+}
+
+// ===================== ОНЛАЙН (WebRTC без сервера) =====================
+const net = {
+  pc: null,
+  dc: null,
+  role: null,
+  send: null,
+  close: null,
+  lastSent: '',
+
+  init(role) {
+    this.role = role;
+    const pc = new RTCPeerConnection({
+      iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]
+    });
+    this.pc = pc;
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+        netErr('соединение потеряно');
+      }
+    };
+    return pc;
+  },
+
+  attachChannel(dc) {
+    this.dc = dc;
+    dc.onopen = () => {
+      netErr('');
+      onNetOpen();
+    };
+    dc.onclose = () => { addLog('🔌 Связь с другом потеряна'); };
+    dc.onmessage = (e) => {
+      let msg = null;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+      onNetMessage(msg);
+    };
+    this.send = (obj) => {
+      if (dc.readyState === 'open') dc.send(JSON.stringify(obj));
+    };
+    this.close = () => {
+      try { pc.close(); } catch (err) {}
+      this.dc = null;
+    };
+  }
+};
+
+function netErr(text) {
+  const el = document.getElementById('netErr');
+  if (el) el.textContent = text || '';
+  if (text) console.warn('net:', text);
+}
+
+async function pack(obj) {
+  const json = JSON.stringify(obj);
+  if (typeof CompressionStream !== 'undefined') {
+    try {
+      const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      const buf = new Uint8Array(await new Response(stream).arrayBuffer());
+      let s = '';
+      for (let i = 0; i < buf.length; i++) s += String.fromCharCode(buf[i]);
+      return 'z' + btoa(s);
+    } catch (e) {}
+  }
+  return 'j' + btoa(unescape(encodeURIComponent(json)));
+}
+
+async function unpack(code) {
+  const tag = code.trim()[0];
+  const body = code.trim().slice(1);
+  const raw = atob(body);
+  if (tag === 'z') {
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return JSON.parse(await new Response(stream).text());
+  }
+  return JSON.parse(decodeURIComponent(escape(raw)));
+}
+
+function waitIce(pc) {
+  return new Promise((resolve) => {
+    if (pc.iceGatheringState === 'complete') { resolve(); return; }
+    const done = () => {
+      pc.removeEventListener('icegatheringstatechange', check);
+      resolve();
+    };
+    const check = () => { if (pc.iceGatheringState === 'complete') done(); };
+    pc.addEventListener('icegatheringstatechange', check);
+    setTimeout(done, 3500);
+  });
+}
+
+async function createRoom() {
+  netErr('');
+  const pc = net.init('host');
+  const dc = pc.createDataChannel('worddisaster', { ordered: true });
+  net.attachChannel(dc);
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await waitIce(pc);
+  const code = await pack({ t: 'offer', sdp: pc.localDescription.sdp });
+  document.getElementById('offerOut').value = code;
+  document.getElementById('hostFlow').style.display = 'block';
+  addLog('🔗 Код приглашения готов — отправь другу');
+}
+
+async function applyAnswer() {
+  const code = document.getElementById('answerIn').value.trim();
+  if (!code) { netErr('вставь ответный код'); return; }
+  try {
+    const obj = await unpack(code);
+    await net.pc.setRemoteDescription({ type: 'answer', sdp: obj.sdp });
+    netErr('ждём соединения…');
+  } catch (e) {
+    netErr('не получилось прочитать код: ' + e.message);
+  }
+}
+
+async function makeAnswer() {
+  netErr('');
+  const code = document.getElementById('offerIn').value.trim();
+  if (!code) { netErr('вставь код приглашения'); return; }
+  try {
+    const obj = await unpack(code);
+    const pc = net.init('client');
+    pc.ondatachannel = (e) => net.attachChannel(e.channel);
+    await pc.setRemoteDescription({ type: 'offer', sdp: obj.sdp });
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await waitIce(pc);
+    document.getElementById('answerOut').value = await pack({ t: 'answer', sdp: pc.localDescription.sdp });
+    netErr('отправь ответный код другу');
+  } catch (e) {
+    netErr('не получилось: ' + e.message);
+  }
+}
+
+function onNetOpen() {
+  document.getElementById('netPanel').classList.remove('show');
+  if (net.role === 'host') {
+    S.mode = 'host';
+    enterLobbyFromNet();
+  } else {
+    S.mode = 'client';
+    enterLobbyFromNet();
+  }
+  netErr('');
+}
+
+function enterLobbyFromNet() {
+  S.players.length = 0;
+  if (net.role === 'host') {
+    const nick = (document.getElementById('nickInput').value || 'Хозяин').slice(0, 14);
+    S.players.push(makePlayer('me', nick, false, true, 0));
+    S.players.push(makePlayer('guest', 'Друг', false, false, 1));
+    buildWorld();
+    document.getElementById('menu').classList.remove('show');
+    showLobby(true);
+    renderLobby();
+    net.send({ t: 'lobby', players: S.players.map((p) => ({ id: p.id, name: p.name, color: p.color })) });
+    document.getElementById('startBtn').disabled = false;
+  } else {
+    S.players.push(makePlayer('guest', 'Друг', false, true, 1));
+    document.getElementById('menu').classList.remove('show');
+    showLobby(true);
+    renderLobby();
+  }
+}
+
+function onNetMessage(msg) {
+  if (msg.t === 'lobby' && net.role === 'client') {
+    S.players.length = 0;
+    msg.players.forEach((p, i) => {
+      const pl = makePlayer(p.id, p.name, false, p.id === 'guest', i);
+      pl.color = p.color;
+      S.players.push(pl);
+    });
+    renderLobby();
+  } else if (msg.t === 'start' && net.role === 'client') {
+    S.maxRounds = msg.maxRounds || 5;
+    buildWorld();
+    document.getElementById('lobby').classList.remove('show');
+    document.getElementById('hud').classList.add('show');
+    S.round = msg.round || 1;
+    S.phase = 'write';
+    updateHud();
+  } else if (msg.t === 'round' && net.role === 'client') {
+    S.round = msg.round;
+    S.writerId = msg.writerId;
+    S.disaster = null;
+    S.word = '';
+    world.water = 0;
+    resetPlayers();
+    setPhase('write', PHASE_TIME.write);
+    showWordBox(msg.writerId === 'guest');
+    const w = playerById(msg.writerId);
+    banner('РАУНД ' + S.round + ' · СЛОВО ПИШЕТ ' + (w ? w.name.toUpperCase() : '—'),
+      msg.writerId === 'guest' ? 'Напиши любое слово' : 'Ждём слово…');
+  } else if (msg.t === 'word' && net.role === 'client') {
+    S.word = msg.word;
+    S.analysis = analyzeWord(msg.word);
+    showWordBox(false);
+    setPhase('analyze', PHASE_TIME.analyze);
+    banner('ИИ АНАЛИЗИРУЕТ СЛОВО', '«' + S.word + '»');
+    addLog('✍️ «' + S.word + '»');
+  } else if (msg.t === 'word' && net.role === 'host') {
+    submitWord(msg.word, 'guest');
+  } else if (msg.t === 'state' && net.role === 'client') {
+    S.phase = msg.phase;
+    S.timer = msg.timer;
+    S.round = msg.round;
+    S.writerId = msg.writerId;
+    S.word = msg.word || '';
+    if (msg.disaster) {
+      if (!S.disaster || S.disaster.key !== msg.disaster.key) {
+        S.disaster = { key: msg.disaster.key, strength: msg.disaster.strength, t: 0, dur: msg.disaster.dur, data: {} };
+      }
+      S.disaster.t = msg.disaster.t;
+      S.disaster.data = msg.disaster.data;
+      const def = DIS[S.disaster.key];
+      if (def && def.hint) {
+        banner(def.icon + ' ' + def.name, def.hint);
+      }
+    } else {
+      S.disaster = null;
+      if (S.phase === 'result') banner('РАУНД ЗАВЕРШЁН', '');
+    }
+    world.water = msg.water || 0;
+    for (const rp of msg.players) {
+      const p = playerById(rp.id);
+      if (!p) continue;
+      p.targetX = rp.x; p.targetY = rp.y;
+      p.hp = rp.hp; p.alive = rp.alive; p.score = rp.score;
+      if (p.targetX !== undefined && Math.abs(p.x - p.targetX) > 400) { p.x = p.targetX; p.y = p.targetY; }
+    }
+    updateHud();
+  } else if (msg.t === 'in' && net.role === 'host') {
+    const p = playerById('guest');
+    if (p) p.input = { x: msg.x, y: msg.y, dash: !!msg.dash };
+  }
+}
+
+let netTimer = 0;
+function sendState(dt) {
+  netTimer -= dt;
+  if (netTimer > 0) return;
+  netTimer = 0.07;
+  if (!net.send) return;
+  net.send({
+    t: 'state',
+    phase: S.phase,
+    timer: S.timer,
+    round: S.round,
+    writerId: S.writerId,
+    word: S.word,
+    water: world.water,
+    players: S.players.map((p) => ({
+      id: p.id, x: Math.round(p.x), y: Math.round(p.y),
+      hp: Math.round(p.hp), alive: p.alive, score: p.score
+    })),
+    disaster: S.disaster ? {
+      key: S.disaster.key,
+      strength: S.disaster.strength,
+      dur: S.disaster.dur,
+      t: +S.disaster.t.toFixed(2),
+      data: S.disaster.data
+    } : null
+  });
+}
+
+// ===================== UI =====================
+document.getElementById('modeSolo').addEventListener('click', () => {
+  startMatch('solo');
+});
+document.getElementById('modeOnline').addEventListener('click', () => {
+  document.getElementById('menu').classList.remove('show');
+  document.getElementById('netPanel').classList.add('show');
+  document.getElementById('netStep1').style.display = 'block';
+  document.getElementById('hostFlow').style.display = 'none';
+  document.getElementById('joinFlow').style.display = 'none';
+});
+document.getElementById('netBack').addEventListener('click', () => {
+  document.getElementById('netPanel').classList.remove('show');
+  document.getElementById('menu').classList.add('show');
+});
+document.getElementById('createRoomBtn').addEventListener('click', createRoom);
+document.getElementById('joinRoomBtn').addEventListener('click', () => {
+  document.getElementById('netStep1').style.display = 'none';
+  document.getElementById('joinFlow').style.display = 'block';
+});
+document.getElementById('applyAnswer').addEventListener('click', applyAnswer);
+document.getElementById('makeAnswer').addEventListener('click', makeAnswer);
+document.getElementById('copyOffer').addEventListener('click', () => {
+  const t = document.getElementById('offerOut');
+  t.select(); document.execCommand('copy'); netErr('код скопирован');
+});
+document.getElementById('copyAnswer').addEventListener('click', () => {
+  const t = document.getElementById('answerOut');
+  t.select(); document.execCommand('copy'); netErr('ответный код скопирован');
+});
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  showLobby(false);
+  document.getElementById('hud').classList.add('show');
+  if (S.mode === 'host' && net.send) net.send({ t: 'start', round: 1, maxRounds: S.maxRounds });
+  nextRound();
+});
+document.getElementById('leaveBtn').addEventListener('click', () => {
+  showLobby(false);
+  document.getElementById('hud').classList.remove('show');
+  document.getElementById('menu').classList.add('show');
+  if (net.close) net.close();
+  S.phase = 'menu';
+});
+document.getElementById('helpBtn').addEventListener('click', () => {
+  document.getElementById('help').classList.add('show');
+});
+document.getElementById('helpClose').addEventListener('click', () => {
+  document.getElementById('help').classList.remove('show');
+});
+
+function sendWord() {
+  const inp = document.getElementById('wordInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  if (S.mode === 'client') {
+    net.send({ t: 'word', word: text });
+    showWordBox(false);
+  } else {
+    submitWord(text, S.writerId);
+  }
+}
+document.getElementById('wordSend').addEventListener('click', sendWord);
+document.getElementById('wordInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendWord();
+});
+
+// ===================== ЦИКЛ =====================
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+
+  update(dt);
+  if (S.phase !== 'menu') render();
+  updateHud(dt);
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+
+
+
+</body>
+</html>
