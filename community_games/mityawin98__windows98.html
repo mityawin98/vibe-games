@@ -161,6 +161,7 @@
   <button id="btnPause" disabled>❚❚ ПАУЗА</button>
   <button id="btnHdd">⬆ Загрузить образ (файл)</button>
   <button id="btnCd">💿 Добавить CD</button>
+  <button id="btnSave">💾 Сохранить диск</button>
   <button id="btnUrl">⛓ По ссылке</button>
   <button id="btnDefault">💾 Образ по умолчанию</button>
   <button id="btnKoli">🐦 KolibriOS (свободная)</button>
@@ -242,7 +243,7 @@ function ensureCursorHint() {
   if (cursorHint) return;
   cursorHint = document.createElement('div');
   cursorHint.id = 'cursorHint';
-  cursorHint.textContent = 'нажми на экран, чтобы захватить мышь · Esc — отпустить';
+  cursorHint.textContent = 'нажми на экран — заработают мышь и клавиатура · Esc — отпустить';
   cursorHint.style.cssText = 'position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:15;background:rgba(0,30,70,0.78);color:#dce8ff;font-family:Consolas,monospace;font-size:12px;padding:5px 12px;border-radius:6px;border:1px solid #8ab4ff;pointer-events:none;';
   screenEl.appendChild(cursorHint);
 }
@@ -273,6 +274,7 @@ document.addEventListener('pointerlockchange', () => {
 document.addEventListener('pointerlockerror', () => showCursorHint());
 
 screenEl.addEventListener('mousedown', () => {
+  focusEmulator();
   if (emulator && emulator.is_running()) {
     if (!document.pointerLockElement) lockMouse();
   }
@@ -316,6 +318,7 @@ function makeEmulator(opts, onFatal) {
 
   ensureCursorHint();
   showCursorHint();
+  setTimeout(focusEmulator, 300);
 
   if (onFatal) {
     emulator.add_listener('emulator-occluded', () => {});
@@ -478,6 +481,33 @@ el('hddFile').addEventListener('change', (e) => {
 
 el('btnHdd').addEventListener('click', () => el('hddFile').click());
 el('btnCd').addEventListener('click', () => el('cdFile').click());
+
+// сохранить текущий диск (все изменения в памяти) в файл
+el('btnSave').addEventListener('click', () => {
+  if (!hddBuffer) {
+    setStatus('нет загруженного диска для сохранения');
+    return;
+  }
+  setStatus('сохраняю образ (' + Math.round(hddBuffer.byteLength / 1048576) + ' МБ)…');
+  const blob = new Blob([hddBuffer], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'win98_saved.img';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+  setStatus('образ выгружен: win98_saved.img');
+});
+
+// клавиатура: фокус на экране, чтобы ввод доходил до эмулятора
+function focusEmulator() {
+  try {
+    screenEl.setAttribute('tabindex', '0');
+    screenEl.focus({ preventScroll: true });
+    window.focus();
+  } catch (e) {}
+}
 el('cdFile').addEventListener('change', (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
