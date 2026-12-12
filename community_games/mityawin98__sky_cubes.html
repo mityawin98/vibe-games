@@ -400,9 +400,9 @@ function buildClouds() {
     const a = rnd(0, Math.PI * 2);
     const r = rnd(200, 2100);
     G.clouds.push({
-      pos: v(Math.cos(a) * r, rnd(280, 640), Math.sin(a) * r),
-      size: rnd(220, 520),
-      a: rnd(0.10, 0.26)
+      pos: v(Math.cos(a) * r, rnd(380, 780), Math.sin(a) * r),
+      size: rnd(150, 300),
+      a: rnd(0.07, 0.16)
     });
   }
 }
@@ -412,7 +412,7 @@ function drawClouds() {
   for (const c of G.clouds) {
     const sp = project(c.pos);
     if (!sp) continue;
-    const w = clamp(c.size * cam.fov / sp.z, 10, 1400);
+    const w = clamp(c.size * cam.fov / sp.z, 10, 620);
     const h = w * 0.55;
     if (sp.x + w < 0 || sp.x - w > W || sp.y + h < 0 || sp.y - h > H) continue;
     ctx.globalAlpha = c.a * clamp(1 - sp.z / (Q.drawDist * 1.1), 0, 1);
@@ -529,7 +529,7 @@ const G = {
 const PLANE_CFG = {
   player: { hp: 120, speed: 210, maxSpeed: 320, turn: 1.0, dmg: 6, ammo: 400, missiles: 4 },
   ally: { hp: 90, speed: 200, maxSpeed: 300, turn: 0.85, dmg: 5, ammo: 600, missiles: 3 },
-  enemy: { hp: 80, speed: 205, maxSpeed: 310, turn: 0.82, dmg: 4, ammo: 600, missiles: 3 }
+  enemy: { hp: 70, speed: 205, maxSpeed: 310, turn: 0.82, dmg: 5, ammo: 600, missiles: 3 }
 };
 
 function makePlane(kind, team, pos, yaw, isPlayer) {
@@ -553,8 +553,11 @@ function makePlane(kind, team, pos, yaw, isPlayer) {
       retarget: 0,
       wantYaw: 0,
       wantPitch: 0,
+      aimAt: null,
       dist: 900,
       gunBurst: 0,
+      burstT: 0,
+      pauseT: 0,
       aimErr: 0.05,
       evade: 0,
       evadeT: 0,
@@ -746,7 +749,7 @@ function killPlane(p) {
   p.alive = false;
   spawnExplosion(p.pos, p.team === 'enemy' ? 1.2 : 1.0);
 
-  if (p.team === 'enemy' && !p.crashed) {
+  if (p.team === 'enemy' && !p.crashed && !p.collided) {
     G.kills++;
     G.score += 100;
     if (G.kills >= G.killGoal && !G.over) {
@@ -796,23 +799,25 @@ function aiControls(p, dt) {
     return out;
   }
 
-  // «размышление» с задержкой: пока таймер не истёк, бот летит по старому решению
+  // «размышление» с задержкой: раз в reaction секунд бот переоценивает обстановку
   if (ai.think <= 0) {
     ai.think = ai.reaction;
-    ai.aimErr = rnd(0.02, 0.06) + (1 - ai.skill) * 0.06;
-
-    const to = vsub(tgt.pos, p.pos);
-    const dist = vlen(to) || 1;
-    const tb = basisOf(tgt);
-    // упреждение: целимся туда, где цель будет через время подлёта
-    const flight = clamp(dist / 850, 0, 1.4);
-    const lead = vadd(tgt.pos, vmul(tb.fwd, tgt.speed * flight * (0.5 + ai.skill * 0.4)));
-    const lr = vsub(lead, p.pos);
-
-    ai.wantYaw = Math.atan2(lr.x, lr.z) + rnd(-1, 1) * ai.aimErr;
-    ai.wantPitch = Math.atan2(lr.y, Math.hypot(lr.x, lr.z)) + rnd(-1, 1) * ai.aimErr * 0.6;
-    ai.dist = dist;
+    ai.aimErr = rnd(0.006, 0.02) + (1 - ai.skill) * 0.02;
   }
+
+  // а вот прицел ведёт постоянно, как живой пилот: иначе снаряды летят туда,
+  // где цель была полсекунды назад
+  const toNow = vsub(tgt.pos, p.pos);
+  const dist = vlen(toNow) || 1;
+  const tb = basisOf(tgt);
+  const flight = clamp(dist / 850, 0, 1.4);
+  const lead = vadd(tgt.pos, vmul(tb.fwd, tgt.speed * flight * (0.5 + ai.skill * 0.4)));
+  const lr = vsub(lead, p.pos);
+
+  ai.wantYaw = Math.atan2(lr.x, lr.z) + Math.sin(G.time * 1.7 + p.pos.x * 0.01) * ai.aimErr;
+  ai.wantPitch = Math.atan2(lr.y, Math.hypot(lr.x, lr.z)) + Math.cos(G.time * 1.3 + p.pos.z * 0.01) * ai.aimErr * 0.6;
+  ai.dist = dist;
+  ai.aimAt = lead;
 
   const dYaw = wrapAngle(ai.wantYaw - p.yaw);
   const dPitch = clamp(ai.wantPitch - p.pitch, -0.9, 0.9);
@@ -827,28 +832,47 @@ function aiControls(p, dt) {
   // у земли всегда тянет вверх
   if (p.pos.y < 90) out.pitchRate += MAX_PITCH_RATE * 0.8;
 
-  // и не врезается в дом прямо по курсу
+  // и не врезается в дом прямо по курсу: смотрим дальше и заранее
   const nb = basisOf(p);
-  const ahead = vadd(p.pos, vmul(nb.fwd, 90));
-  if (ahead.y < 55 || solidAt(ahead.x, ahead.y, ahead.z, 8)) {
-    out.pitchRate = Math.max(out.pitchRate, MAX_PITCH_RATE * 0.9);
+  for (const probe of [150, 260]) {
+    const ahead = vadd(p.pos, vmul(nb.fwd, probe));
+    if (ahead.y < 90 || solidAt(ahead.x, ahead.y, ahead.z, 25)) {
+      out.pitchRate = Math.max(out.pitchRate, MAX_PITCH_RATE * 0.95);
+      break;
+    }
   }
 
-  // уклонение
+  // на малой дистанции расходятся, чтобы не таранить друг друга
+  if (ai.dist < 110) {
+    out.pitchRate += MAX_PITCH_RATE * 0.8;
+    out.rollTarget += 0.7;
+  }
+
+  // насколько нос реально смотрит в точку упреждения
+  const nose = basisOf(p).fwd;
+  const aimAt = ai.aimAt || tgt.pos;
+  const cone = vdot(nose, vnorm(vsub(aimAt, p.pos)));
+
+  // уклонение, но не когда прицел уже на цели — иначе болтанка сбивает наводку
   ai.evadeT -= dt;
   if (ai.evadeT <= 0) { ai.evadeT = rnd(3, 7); ai.evade = rnd(-1, 1); }
-  out.rollTarget += ai.evade * 0.35;
+  if (cone < 0.99) out.rollTarget += ai.evade * 0.35;
 
-  // стрельба только по реальному направлению носа, не по «идеальному» прицелу
-  ai.gunBurst = Math.max(0, ai.gunBurst - dt);
-  const nose = basisOf(p).fwd;
-  const toNow = vnorm(vsub(tgt.pos, p.pos));
-  const cone = vdot(nose, toNow);
-  if (ai.dist < 520 && cone > 0.985 && ai.gunBurst <= 0 && Math.random() < 0.75 * ai.skill) {
-    fireCannon(p);
-    ai.gunBurst = rnd(0.18, 0.38);
+  // короткие очереди: пока нос на цели, бот жмёт гашетку
+  ai.burstT = Math.max(0, ai.burstT - dt);
+  ai.pauseT = Math.max(0, ai.pauseT - dt);
+
+  if (ai.dist < 480 && cone > 0.9975) {
+    if (ai.burstT > 0) {
+      fireCannon(p);
+    } else if (ai.pauseT <= 0) {
+      ai.burstT = rnd(0.35, 0.65);
+      ai.pauseT = rnd(0.8, 1.6);
+      fireCannon(p);
+    }
   }
-  if (ai.dist < 650 && cone > 0.995 && p.missileCd <= 0 && Math.random() < 0.15) {
+
+  if (ai.dist < 650 && cone > 0.9985 && p.missileCd <= 0 && Math.random() < 0.2) {
     fireMissile(p);
   }
 
@@ -856,6 +880,15 @@ function aiControls(p, dt) {
 }
 
 // ===================== ОРУЖИЕ =====================
+// расстояние от точки до отрезка — нужно, чтобы быстрые снаряды не «проскакивали» самолёт
+function distToSegment(p, a, b) {
+  const ab = vsub(b, a);
+  const den = vdot(ab, ab) || 1;
+  const t = clamp(vdot(vsub(p, a), ab) / den, 0, 1);
+  const c = vadd(a, vmul(ab, t));
+  return vlen(vsub(p, c));
+}
+
 function fireCannon(p) {
   if (!p.alive || p.fireCd > 0 || p.ammo <= 0) return;
   p.fireCd = p.isPlayer ? 0.09 : 0.16;
@@ -898,12 +931,13 @@ function updateBullets(dt) {
     const b = G.bullets[i];
     b.life -= dt;
     b.vel.y -= 26 * dt;           // баллистика
+    const prev = b.pos;
     b.pos = vadd(b.pos, vmul(b.vel, dt));
 
     let hit = false;
     for (const o of G.planes) {
       if (!o.alive || o.team === b.team) continue;
-      if (vlen(vsub(o.pos, b.pos)) < 9) {
+      if (distToSegment(o.pos, prev, b.pos) < 9) {
         o.hp -= b.dmg;
         spawnHit(o.pos, b.team);
         hit = true;
@@ -921,6 +955,7 @@ function updateMissiles(dt) {
     const m = G.missiles[i];
     m.life -= dt;
     m.vel.y -= 22 * dt;
+    const prev = m.pos;
     m.pos = vadd(m.pos, vmul(m.vel, dt));
 
     if (Q.particles) {
@@ -934,7 +969,7 @@ function updateMissiles(dt) {
     let hit = false;
     for (const o of G.planes) {
       if (!o.alive || o.team === m.team) continue;
-      if (vlen(vsub(o.pos, m.pos)) < 16) {
+      if (distToSegment(o.pos, prev, m.pos) < 16) {
         o.hp -= m.dmg;
         spawnExplosion(m.pos, 1.1);
         hit = true;
@@ -1109,10 +1144,21 @@ function update(dt) {
 }
 
 function spawnBot(team) {
-  const ang = rnd(0, Math.PI * 2);
-  const dist = rnd(700, 1100);
-  const pos = v(G.player.pos.x + Math.cos(ang) * dist, rnd(160, 420), G.player.pos.z + Math.sin(ang) * dist);
   const kind = team === 'enemy' ? 'enemy' : 'ally';
+  let pos = null;
+
+  // ищем точку в воздухе, свободную от домов и не прямо перед носом игрока
+  for (let i = 0; i < 12; i++) {
+    const ang = rnd(0, Math.PI * 2);
+    const dist = rnd(750, 1150);
+    const cand = v(G.player.pos.x + Math.cos(ang) * dist, rnd(240, 460), G.player.pos.z + Math.sin(ang) * dist);
+    if (solidAt(cand.x, cand.y, cand.z, 20)) continue;
+    if (cand.y < 80) continue;
+    pos = cand;
+    break;
+  }
+  if (!pos) pos = v(G.player.pos.x + rnd(-900, 900), 420, G.player.pos.z + rnd(-900, 900));
+
   G.planes.push(makePlane(kind, team, pos, Math.atan2(G.player.pos.x - pos.x, G.player.pos.z - pos.z), false));
 }
 
@@ -1132,7 +1178,7 @@ function checkCollisions() {
     if (solidAt(pl.pos.x, pl.pos.y, pl.pos.z, 5)) crashPlane(pl);
   }
 
-  // самолёты друг о друга
+  // самолёты друг о друга: не мгновенная смерть, а удар с повреждениями
   for (let i = 0; i < G.planes.length; i++) {
     const a = G.planes[i];
     if (!a.alive) continue;
@@ -1140,10 +1186,25 @@ function checkCollisions() {
       const b = G.planes[j];
       if (!b.alive) continue;
       const dx = a.pos.x - b.pos.x, dy = a.pos.y - b.pos.y, dz = a.pos.z - b.pos.z;
-      if (dx * dx + dy * dy + dz * dz < 196) {
-        crashPlane(a);
-        crashPlane(b);
-      }
+      if (dx * dx + dy * dy + dz * dz > 144) continue;
+
+      let dir = v(dx, dy + 2, dz);
+      if (vlen(dir) < 0.001) dir = v(1, 0, 0);
+      dir = vnorm(dir);
+
+      a.pos = vadd(a.pos, vmul(dir, 16));
+      b.pos = vadd(b.pos, vmul(dir, -16));
+      a.speed *= 0.7;
+      b.speed *= 0.7;
+      a.roll += 0.6;
+      b.roll -= 0.6;
+
+      a.collided = true;
+      b.collided = true;
+      a.hp -= 25;
+      b.hp -= 25;
+      spawnHit(a.pos, a.team);
+      spawnExplosion(a.pos, 0.5);
     }
   }
 }
