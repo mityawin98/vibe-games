@@ -161,6 +161,7 @@
   <button id="btnRestart" disabled>⟲ ПЕРЕЗАПУСК</button>
   <button id="btnPause" disabled>❚❚ ПАУЗА</button>
   <button id="btnHdd">⬆ Загрузить образ (файл)</button>
+  <button id="btnCd">💿 Добавить CD</button>
   <button id="btnUrl">⛓ По ссылке</button>
   <button id="btnDefault">💾 Образ по умолчанию</button>
   <button id="btnKoli">🐦 KolibriOS (свободная)</button>
@@ -169,6 +170,7 @@
   <label><input type="checkbox" id="soundChk" checked> звук</label>
   <label><input type="checkbox" id="netChk"> сеть</label>
   <input type="file" id="hddFile" accept=".img,.iso,.raw,.bin,.qcow2,.vhd,.vdi">
+  <input type="file" id="cdFile" accept=".iso">
   <input type="text" id="urlInput" placeholder="прямая ссылка на .img/.iso" style="display:none; font-family:inherit; font-size:12px; padding:4px 8px; border:1px solid #808080;">
   <button id="urlGo" style="display:none">OK</button>
 </div>
@@ -229,6 +231,8 @@ const DEFAULT_HDD = ROM_BASE + 'freedos722.img';
 
 let emulator = null;
 let currentBuffer = null;   // текущий загруженный образ (ArrayBuffer или null)
+let hddBuffer = null;       // образ жёсткого диска (ArrayBuffer)
+let cdBuffer = null;        // образ CD (ArrayBuffer)
 let usingDefault = true;
 
 const screenEl = document.getElementById('scr');
@@ -339,6 +343,8 @@ function startWithUrl(url) {
   destroyEmulator();
   usingDefault = false;
   currentBuffer = null;
+  hddBuffer = null;
+  cdBuffer = null;
   bootEl.classList.add('hidden');
   setStatus('загрузка ' + url + ' …');
 
@@ -365,23 +371,51 @@ function startWithBuffer(buffer, name) {
   currentBuffer = buffer;
   bootEl.classList.add('hidden');
 
-  const cfg = {};
   if (isIsoName(name)) {
-    cfg.cdrom = { buffer: buffer };
-    cfg.hda = { buffer: getBlankDisk() };
-    setStatus('CD-образ: ' + (name || 'unknown.iso') + ' · диск готов к установке');
+    // ISO: монтируем как CD + пустой диск, если HDD ещё не загружен
+    cdBuffer = buffer;
+    if (!hddBuffer) hddBuffer = getBlankDisk();
+    setStatus('CD: ' + (name || 'unknown.iso') + (hddBuffer === getBlankDisk() ? ' · пустой диск готов' : ' · диск + CD'));
   } else {
-    cfg.hda = { buffer: buffer };
-    setStatus('загружен образ: ' + (name || buffer.byteLength + ' байт'));
+    hddBuffer = buffer;
+    setStatus('диск: ' + (name || buffer.byteLength + ' байт') + (cdBuffer ? ' · CD подключён' : ''));
+  }
+
+  bootCurrent();
+}
+
+// запуск с текущими образами (HDD и CD, если заданы)
+function bootCurrent() {
+  destroyEmulator();
+  bootEl.classList.add('hidden');
+
+  const cfg = {};
+  if (hddBuffer) cfg.hda = { buffer: hddBuffer };
+  if (cdBuffer) cfg.cdrom = { buffer: cdBuffer };
+
+  if (!hddBuffer && !cdBuffer) {
+    setStatus('нет образа');
+    return;
   }
 
   makeEmulator(cfg);
+}
+
+// подключить CD к уже загруженному диску (без потери данных)
+function attachCd(buffer, name) {
+  cdBuffer = buffer;
+  bootEl.classList.add('hidden');
+  if (!hddBuffer) hddBuffer = getBlankDisk();
+  bootCurrent();
+  setStatus('CD подключён: ' + (name || 'CD') + ' — теперь Windows найдёт установочный диск');
 }
 
 function startDefault() {
   destroyEmulator();
   usingDefault = true;
   currentBuffer = null;
+  hddBuffer = null;
+  cdBuffer = null;
   bootEl.classList.add('hidden');
   setStatus('запуск FreeDOS (обзор)…');
   makeEmulator({ hda: { url: DEFAULT_HDD } });
@@ -391,6 +425,8 @@ function startKoli() {
   destroyEmulator();
   usingDefault = false;
   currentBuffer = null;
+  hddBuffer = null;
+  cdBuffer = null;
   bootEl.classList.add('hidden');
   setStatus('загрузка KolibriOS…');
   makeEmulator({ fda: { url: ROM_BASE + 'kolibri.img' }, boot_seq: 1 });
@@ -442,6 +478,17 @@ el('hddFile').addEventListener('change', (e) => {
 });
 
 el('btnHdd').addEventListener('click', () => el('hddFile').click());
+el('btnCd').addEventListener('click', () => el('cdFile').click());
+el('cdFile').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  showLoading(true);
+  reader.onload = () => { showLoading(false); attachCd(reader.result, file.name); };
+  reader.onerror = () => { showLoading(false); bootError('Не прочитать CD-файл'); };
+  reader.readAsArrayBuffer(file);
+  e.target.value = '';
+});
 el('bootUpload').addEventListener('click', () => el('hddFile').click());
 
 el('btnUrl').addEventListener('click', () => {
