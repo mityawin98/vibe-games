@@ -178,7 +178,7 @@
     <div class="modes">
       <div class="mode" id="modeSolo">
         <b>🎮 Одному</b>
-        <span>Ты и три ИИ-игрока в лобби. Слово выпадает случайно — тебе или боту.</span>
+        <span>Только ты. Каждый раунд пишешь слово сам — ИИ устраивает то, что ты назвал.</span>
       </div>
       <div class="mode" id="modeOnline">
         <b>🌐 С другом</b>
@@ -187,6 +187,24 @@
     </div>
 
     <input type="text" id="nickInput" maxlength="14" placeholder="твой ник" value="Игрок">
+
+    <details id="aiBox" style="margin-top:12px">
+      <summary style="cursor:pointer;color:#8fd8ff;font-size:13px;padding:6px 0">⚙️ чем анализировать слово</summary>
+      <div class="row" style="gap:16px;margin-top:8px">
+        <label style="font-size:13px;color:#bfe0ff"><input type="radio" name="aiMode" value="local" checked> встроенный ИИ (без интернета)</label>
+        <label style="font-size:13px;color:#bfe0ff"><input type="radio" name="aiMode" value="remote"> своя нейросеть</label>
+      </div>
+      <div style="display:grid;gap:8px;margin-top:10px">
+        <input type="text" id="aiUrl" placeholder="URL: https://…/v1/chat/completions">
+        <input type="text" id="aiKey" placeholder="ключ API (хранится только в твоём браузере)">
+        <input type="text" id="aiModel" placeholder="модель, например gpt-4o-mini">
+      </div>
+      <p class="hint">
+        Публичные бесплатные модели из браузера не отвечают: нужен ключ и разрешение CORS.
+        Встроенный разбор понимает любые слова офлайн — существа и катастрофы собираются из корней слов
+        (терминатор, зомби, дракон, огненный паук, наводнение…). Если своя модель не ответит, включится он.
+      </p>
+    </details>
 
     <div class="row">
       <button class="ghost" id="helpBtn">❓ как это работает</button>
@@ -269,9 +287,19 @@
       <li><b>Чёрная дыра</b> — беги от центра, иначе затянет.</li>
     </ul>
     <p class="story">
-      Слово можно писать любое. Понимает: торнадо/смерч, атом/ядерный/реактор, метеорит/астероид,
-      потоп/наводнение, землетрясение, пожар/лава, цунами, метель/снег, кислота, чёрная дыра.
-      Неизвестное слово — ИИ выберет катастрофу сам.
+      Слово можно писать любое. <b>Существа</b> — терминатор, робот, зомби, дракон, паук, динозавр,
+      пришелец, скелет, клоун, акула, волк, танк — превращаются в тварь, которая <b>гоняется за тобой</b>.
+      Прилагательные меняют её: «огненный дракон», «гигантский зомби», «быстрый паук».
+    </p>
+    <p class="story">
+      <b>Стихии:</b> торнадо/смерч, атом/ядерный/реактор, метеорит/астероид, потоп/наводнение,
+      землетрясение, пожар/лава, цунами, метель/снег, кислота, чёрная дыра.
+      Любое незнакомое слово ИИ тоже превращает в сущность с этим именем.
+    </p>
+    <p class="story">
+      <b>Чем анализировать.</b> По умолчанию работает встроенный ИИ — офлайн, без ключей.
+      В меню можно включить свою нейросеть (любой OpenAI-совместимый адрес и ключ): тогда слово разбирает она,
+      а при ошибке снова включается встроенный разбор.
     </p>
     <div style="text-align:right;margin-top:12px"><button class="ghost" id="helpClose">Понятно</button></div>
   </div>
@@ -637,16 +665,32 @@ function drawBarrel() {
   ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.6 + Math.sin(performance.now() * 0.01) * 2, 0, 6.2832); ctx.fill();
 }
 
+// мягкая тень под объектом: овальный градиент вместо жёсткого пятна
+function softShadow(wx, wy, rx, ry, alpha) {
+  const s = toScreen(wx, wy);
+  const R = Math.max(8, Math.max(rx, ry) * cam.zoom);
+  const squash = ry / Math.max(rx, 0.001);
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.scale(1, squash);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+  g.addColorStop(0, 'rgba(0,0,0,' + alpha + ')');
+  g.addColorStop(0.55, 'rgba(0,0,0,' + (alpha * 0.55) + ')');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, 6.2832);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawPlayer(p) {
   if (!p.alive) return;
   const s = toScreen(p.x, p.y);
   const r = p.r * cam.zoom;
 
-  // тень
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  ctx.beginPath();
-  ctx.ellipse(s.x + 5, s.y + 8, r * 0.95, r * 0.55, 0, 0, 6.2832);
-  ctx.fill();
+  // мягкая тень
+  softShadow(p.x + 6, p.y + 10, p.r * 1.15, p.r * 0.62, 0.55);
 
   // защищённость (в бункере)
   if (p.safeT > 0) {
@@ -1135,6 +1179,85 @@ const DIS = {
         ctx.stroke();
       }
     }
+  },
+
+  // существо из слова: гонится за игроком
+  chaser: {
+    name: 'СУЩНОСТЬ', icon: '👹', dur: 16, color: '#ff8a5c',
+    hint: 'Оно гонится за тобой — не стой на месте и не зажимайся в углу',
+    build(d) {
+      const look = d.data.look || {};
+      d.data.list = [];
+      const side = Math.floor(Math.random() * 4);
+      let x, y;
+      if (side === 0) { x = rnd(120, ARENA.w - 120); y = 80; }
+      else if (side === 1) { x = rnd(120, ARENA.w - 120); y = ARENA.h - 80; }
+      else if (side === 2) { x = 80; y = rnd(120, ARENA.h - 120); }
+      else { x = ARENA.w - 80; y = rnd(120, ARENA.h - 120); }
+
+      d.data.list.push({
+        x, y, vx: 0, vy: 0,
+        r: 22 * (look.size || 1),
+        speed: 168 * (look.speed || 1),
+        color: look.color || '#ff8a5c',
+        name: look.name || 'СУЩНОСТЬ',
+        emoji: look.emoji || '👹'
+      });
+    },
+    update(d, dt) {
+      for (const e of d.data.list) {
+        const targets = S.players.filter((p) => p.alive);
+        if (!targets.length) continue;
+        let best = targets[0], bd = Infinity;
+        for (const p of targets) {
+          const dd = dist2(e.x, e.y, p.x, p.y);
+          if (dd < bd) { bd = dd; best = p; }
+        }
+        const dx = best.x - e.x, dy = best.y - e.y;
+        const l = Math.hypot(dx, dy) || 1;
+        e.vx = dx / l * e.speed;
+        e.vy = dy / l * e.speed;
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+
+        const box = { x: e.x, y: e.y, r: e.r };
+        resolveCollisions(box);
+        e.x = box.x; e.y = box.y;
+
+        for (const p of S.players) {
+          if (!p.alive) continue;
+          if (dist2(e.x, e.y, p.x, p.y) < (e.r + p.r) * (e.r + p.r)) hurt(p, 30 * dt);
+        }
+      }
+    },
+    damage() {},
+    draw(d) {
+      for (const e of d.data.list) {
+        softShadow(e.x, e.y + 4, e.r * 1.25, e.r * 0.6, 0.55);
+        const s = toScreen(e.x, e.y);
+        const r = e.r * cam.zoom;
+
+        const g = ctx.createRadialGradient(s.x, s.y, r * 0.3, s.x, s.y, r * 2);
+        g.addColorStop(0, e.color + 'cc');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(s.x, s.y, r * 2, 0, 6.2832); ctx.fill();
+
+        ctx.fillStyle = e.color;
+        ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.font = Math.round(r * 1.15) + 'px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(e.emoji, s.x, s.y + r * 0.4);
+
+        ctx.fillStyle = 'rgba(255,225,205,0.95)';
+        ctx.font = 'bold ' + Math.round(12 * clamp(cam.zoom, 0.7, 1.2)) + 'px Consolas, monospace';
+        ctx.fillText(e.name, s.x, s.y - r - 8);
+      }
+    }
   }
 };
 
@@ -1147,34 +1270,208 @@ function hashStr(s) {
   return Math.abs(h);
 }
 
-// «ИИ» разбирает слово: тип + сила + радиус + описание
-function analyzeWord(text) {
-  const t = String(text || '').toLowerCase().trim();
-  let key = null;
-  for (const m of WORD_MAP) {
-    if (m.re.test(t)) { key = m.key; break; }
-  }
-  const guessed = !key;
-  if (!key) {
-    const known = Object.keys(DIS);
-    key = known[hashStr(t || 'x') % known.length];
-  }
-  const h = hashStr(t || key);
+// ===================== РАЗБОР СЛОВА =====================
+// Существа: слово про персонажа/зверя → за игроком будет гнаться эта тварь
+const CREATURES = [
+  { re: /термин|робот|киборг|андроид|дрон|мех\b|машин/i, name: 'ТЕРМИНАТОР', emoji: '🤖', color: '#c9d6e4', size: 1.25, speed: 0.9 },
+  { re: /зомби|мертвец|мутант|ходяч/i, name: 'ЗОМБИ', emoji: '🧟', color: '#7ee787', size: 1.05, speed: 0.72 },
+  { re: /дракон|ящер|рептил|зме[йя]/i, name: 'ДРАКОН', emoji: '🐉', color: '#ff7a4a', size: 1.5, speed: 0.82 },
+  { re: /паук|членист|скорпион/i, name: 'ПАУК', emoji: '🕷️', color: '#b48cff', size: 1.1, speed: 1.12 },
+  { re: /динозавр|тиранозавр|раптор/i, name: 'ДИНОЗАВР', emoji: '🦖', color: '#9be15d', size: 1.45, speed: 0.78 },
+  { re: /пришел|иноплан|чужой|ксеноморф|нло/i, name: 'ПРИШЕЛЕЦ', emoji: '👽', color: '#7fd6ff', size: 1.1, speed: 0.88 },
+  { re: /скелет|костян/i, name: 'СКЕЛЕТ', emoji: '💀', color: '#e6e6e6', size: 1.0, speed: 0.9 },
+  { re: /клоун|цирк|джокер/i, name: 'КЛОУН', emoji: '🤡', color: '#ff7ab6', size: 1.0, speed: 1.05 },
+  { re: /призрак|дух\b|фантом/i, name: 'ПРИЗРАК', emoji: '👻', color: '#cfe8ff', size: 1.0, speed: 1.18 },
+  { re: /акул|кракен|осьминог|щупальц/i, name: 'ХИЩНИК', emoji: '🦈', color: '#6ec6ff', size: 1.2, speed: 0.95 },
+  { re: /волк|п[её]с\b|собак|медвед|зверь|тигр|лев\b/i, name: 'ЗВЕРЬ', emoji: '🐺', color: '#c8a06a', size: 1.1, speed: 1.15 },
+  { re: /пчел|ос[аы]\b|рой|насеком/i, name: 'РОЙ', emoji: '🐝', color: '#ffd479', size: 0.8, speed: 1.25 },
+  { re: /танк|бтр|автомоб|камаз|грузовик/i, name: 'ТАНК', emoji: '🚜', color: '#8b9a7b', size: 1.5, speed: 0.68 },
+  { re: /ведьм|колдун|чародей|маг\b/i, name: 'ВЕДЬМА', emoji: '🧙', color: '#b48cff', size: 1.0, speed: 0.95 },
+  { re: /лазер|пушк|оружи|ракет/i, name: 'ЛАЗЕР', emoji: '🔫', color: '#ff5a7a', size: 0.9, speed: 1.0 },
+  { re: /вирус|бактери|зараз|чума/i, name: 'ВИРУС', emoji: '🦠', color: '#9be15d', size: 0.85, speed: 1.2 },
+  { re: /кубик|блок|куб\b/i, name: 'КУБ', emoji: '🧊', color: '#7fd6ff', size: 1.2, speed: 0.9 },
+  { re: /кукл|игрушк|плюш/i, name: 'КУКЛА', emoji: '🧸', color: '#ffb86b', size: 1.0, speed: 1.0 },
+  { re: /стату|идол|тотем/i, name: 'ИДОЛ', emoji: '🗿', color: '#a3a3a3', size: 1.4, speed: 0.6 },
+  { re: /робокоп|полицей|охран|страж/i, name: 'СТРАЖ', emoji: '🚔', color: '#7fb3ff', size: 1.2, speed: 0.95 }
+];
+
+// Прилагательные меняют облик и скорость сущности
+const MODS = [
+  { re: /огнен|горящ|пламен|пылающ/i, color: '#ff7a3a', tag: 'огненный' },
+  { re: /ледян|мороз|снежн|холодн/i, color: '#9fe8ff', tag: 'ледяной' },
+  { re: /гигант|огромн|исполин|колосс/i, size: 1.5, tag: 'гигантский' },
+  { re: /маленьк|мини|крош/i, size: 0.7, tag: 'крошечный' },
+  { re: /быстр|скорост|шустр|стремит/i, speed: 1.35, tag: 'быстрый' },
+  { re: /медлен|вязк|неповоротл/i, speed: 0.7, tag: 'медленный' },
+  { re: /токсич|яд\b|радиоактив|мутаген/i, color: '#9be15d', tag: 'токсичный' },
+  { re: /золот|богат/i, color: '#ffd479', tag: 'золотой' },
+  { re: /тёмн|черн|мрачн|ночн/i, color: '#6a5acd', tag: 'тёмный' },
+  { re: /светящ|сияющ|неонов/i, color: '#7fd6ff', tag: 'светящийся' },
+  { re: /зл[оы]|безумн|агрессив/i, speed: 1.15, tag: 'злой' }
+];
+
+const CUSTOM_EMOJI = ['👾', '👹', '🦑', '🐙', '🦂', '🕸️', '🔮', '☠️', '🧿', '🌑'];
+
+function localAnalyze(text) {
+  const raw = String(text || '').trim();
+  const t = raw.toLowerCase();
+  const h = hashStr(t || 'x');
   const strength = 4 + (h % 7);
+
+  // 1) существо
+  let creature = null;
+  for (const c of CREATURES) {
+    if (c.re.test(t)) { creature = c; break; }
+  }
+
+  // 2) катастрофа
+  let disKey = null;
+  for (const m of WORD_MAP) {
+    if (m.re.test(t)) { disKey = m.key; break; }
+  }
+
+  // существо важнее: «огненный дракон» — это дракон, а не пожар
+  if (creature) {
+    let color = creature.color;
+    let size = creature.size;
+    let speed = creature.speed;
+    const tags = [];
+    for (const m of MODS) {
+      if (!m.re.test(t)) continue;
+      if (m.color) color = m.color;
+      if (m.size) size *= m.size;
+      if (m.speed) speed *= m.speed;
+      if (m.tag) tags.push(m.tag);
+    }
+    const name = (tags.length ? tags[0].toUpperCase() + ' ' : '') + creature.name;
+    return {
+      kind: 'chaser', key: 'chaser', name,
+      emoji: creature.emoji, color,
+      size: clamp(size, 0.6, 2), speed: clamp(speed, 0.5, 1.6),
+      strength, guessed: false, word: raw, source: 'local'
+    };
+  }
+
+  if (disKey) {
+    return {
+      kind: 'disaster', key: disKey, name: DIS[disKey].name,
+      emoji: DIS[disKey].icon, color: DIS[disKey].color,
+      size: 1, speed: 1, strength, guessed: false, word: raw, source: 'local'
+    };
+  }
+
+  // 3) незнакомое слово — создаём свою сущность с его именем
+  const palette = ['#ff7a5c', '#7fd6ff', '#b48cff', '#9be15d', '#ffd479', '#ff7ab6'];
+  const label = raw.toUpperCase().slice(0, 14) || 'НЕЧТО';
   return {
-    key,
-    strength,
-    guessed,
-    word: text || '',
-    radius: 120 + strength * 18
+    kind: 'chaser', key: 'chaser', name: label,
+    emoji: CUSTOM_EMOJI[h % CUSTOM_EMOJI.length],
+    color: palette[h % palette.length],
+    size: 0.9 + (h >> 3) % 60 / 100,
+    speed: 0.85 + (h >> 5) % 50 / 100,
+    strength, guessed: true, word: raw, source: 'local'
   };
 }
 
 function disasterSummary(a) {
-  const d = DIS[a.key];
-  return 'ИИ: «' + (a.word || d.name.toLowerCase()) + '» → ' + d.name.toLowerCase() +
-    ' · сила ' + a.strength + '/10 · радиус ~' + a.radius + ' м' +
+  if (!a) return '';
+  if (a.kind === 'chaser') {
+    return 'ИИ: «' + a.word + '» → сущность ' + a.emoji + ' ' + a.name +
+      ' · скорость ' + (a.speed > 1.1 ? 'высокая' : a.speed > 0.85 ? 'средняя' : 'низкая') +
+      ' · будет гнаться за тобой';
+  }
+  return 'ИИ: «' + (a.word || '') + '» → ' + (a.name || '').toLowerCase() +
+    ' · сила ' + a.strength + '/10' +
     (a.guessed ? ' (слово незнакомо, подобрал сам)' : '');
+}
+
+// ===================== ВНЕШНЯЯ НЕЙРОСЕТЬ (по желанию) =====================
+const AI_PROMPT = function (word) {
+  return 'Ты — движок игры-катастрофы. Придумай, что произойдёт от слова «' + word + '». ' +
+    'Ответь ТОЛЬКО JSON без markdown: {"type":"creature|disaster","name":"КОРОТКОЕ ИМЯ","emoji":"один эмодзи",' +
+    '"color":"#rrggbb","speed":1-10,"size":1-10}. ' +
+    'creature — если слово про существо, персонажа, животное, машину или монстра: он будет бегать за игроком. ' +
+    'disaster — если слово про стихию, погоду, взрыв, катаклизм.';
+};
+
+const AI = {
+  cfg: { mode: 'local', url: '', key: '', model: '' },
+  lastError: '',
+  load() {
+    try {
+      const raw = localStorage.getItem('wd_ai');
+      if (raw) Object.assign(this.cfg, JSON.parse(raw));
+    } catch (e) {}
+  },
+  save() {
+    try { localStorage.setItem('wd_ai', JSON.stringify(this.cfg)); } catch (e) {}
+  },
+  async analyze(word) {
+    if (this.cfg.mode === 'remote' && this.cfg.url) {
+      try {
+        const r = await this.remote(word);
+        if (r) { this.lastError = ''; return r; }
+      } catch (e) {
+        this.lastError = e.message || 'ошибка сети';
+      }
+    }
+    return localAnalyze(word);
+  },
+  async remote(word) {
+    const res = await fetch(this.cfg.url, {
+      method: 'POST',
+      headers: Object.assign(
+        { 'Content-Type': 'application/json' },
+        this.cfg.key ? { Authorization: 'Bearer ' + this.cfg.key } : {}
+      ),
+      body: JSON.stringify({
+        model: this.cfg.model || 'gpt-4o-mini',
+        temperature: 0.4,
+        messages: [
+          { role: 'system', content: 'Ты — движок игры. Отвечай строго JSON.' },
+          { role: 'user', content: AI_PROMPT(word) }
+        ]
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const text = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+    return parseModelReply(text, word);
+  }
+};
+
+function parseModelReply(text, word) {
+  const m = String(text).match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('модель ответила не JSON');
+  const o = JSON.parse(m[0]);
+  const h = hashStr(String(word));
+  const strength = 4 + (h % 7);
+  const color = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#9fd8ff';
+  const speed = clamp((Number(o.speed) || 6) / 7, 0.5, 1.6);
+  const size = clamp((Number(o.size) || 5) / 5, 0.6, 2);
+
+  if (/disaster|catacl|weather/i.test(o.type || '')) {
+    let key = null;
+    const nm = String(o.name || '').toLowerCase();
+    for (const k of Object.keys(DIS)) {
+      if (k === 'chaser') continue;
+      if (DIS[k].name.toLowerCase() === nm || k === nm) { key = k; break; }
+    }
+    if (!key) key = localAnalyze(word).key;
+    if (key === 'chaser') key = 'fire';
+    return {
+      kind: 'disaster', key, name: DIS[key].name, emoji: DIS[key].icon, color: DIS[key].color,
+      size: 1, speed: 1, strength, guessed: false, word, source: 'model'
+    };
+  }
+
+  return {
+    kind: 'chaser', key: 'chaser',
+    name: String(o.name || word).toUpperCase().slice(0, 16),
+    emoji: String(o.emoji || '👾').slice(0, 4),
+    color, size, speed, strength,
+    guessed: false, word, source: 'model'
+  };
 }
 
 // ===================== РАУНДЫ =====================
@@ -1233,12 +1530,7 @@ function startMatch(mode) {
   S.localId = 'me';
   S.players.push(makePlayer('me', nick, false, true, 0));
 
-  if (mode === 'solo') {
-    ['Кубик', 'Заря', 'Пиксель'].forEach((n, i) => {
-      S.players.push(makePlayer('bot' + (i + 1), n, true, false, i + 1));
-    });
-  }
-
+  // в одиночном режиме — только ты, слово пишешь каждый раунд
   buildWorld();
   cam.x = ARENA.w / 2;
   cam.y = ARENA.h / 2;
@@ -1268,7 +1560,7 @@ function renderLobby() {
   btn.textContent = isHost ? 'НАЧАТЬ БОЙ' : 'ЖДЁМ ХОЗЯИНА…';
   document.getElementById('lobbyTitle').textContent = S.mode === 'client' ? 'ЛОББИ' : 'ЛОББИ';
   document.getElementById('lobbySub').textContent =
-    S.mode === 'solo' ? 'ТЫ И ТРИ ИИ-ИГРОКА' : (isHost ? 'ТЫ ХОЗЯИН ИГРЫ' : 'ТЫ ПОДКЛЮЧИЛСЯ');
+    S.mode === 'solo' ? 'ТЫ ОДИН · ПИШЕШЬ СЛОВО КАЖДЫЙ РАУНД' : (isHost ? 'ТЫ ХОЗЯИН ИГРЫ' : 'ТЫ ПОДКЛЮЧИЛСЯ');
   document.getElementById('lobbyHint').textContent =
     'Каждый раунд слово пишет случайный игрок. Всего раундов: ' + S.maxRounds + '.';
 }
@@ -1309,35 +1601,50 @@ function nextRound() {
   }
 }
 
-function submitWord(text, fromId) {
+async function submitWord(text, fromId) {
   if (S.phase !== 'write') return;
   const w = playerById(fromId || S.writerId);
   S.word = String(text || '').trim().slice(0, 24) || 'торнадо';
   S.wordSource = w ? w.name : 'Игрок';
-  S.analysis = analyzeWord(S.word);
+  S.analysis = null;
+  S.analysisPending = true;
+  S.analysisWait = 0;
 
   showWordBox(false);
   setPhase('analyze', PHASE_TIME.analyze);
   banner('ИИ АНАЛИЗИРУЕТ СЛОВО', '«' + S.word + '» от ' + S.wordSource);
   addLog('✍️ ' + S.wordSource + ' написал «' + S.word + '»');
-  addLog(disasterSummary(S.analysis));
 
-  if (S.mode === 'host' && net.send) net.send({ t: 'word', word: S.word, from: fromId });
+  const a = await AI.analyze(S.word);
+  S.analysis = a;
+  S.analysisPending = false;
+  addLog(disasterSummary(a));
+  banner('ИИ РЕШИЛ: ' + a.emoji + ' ' + a.name, disasterSummary(a));
+  if (AI.lastError && AI.cfg.mode === 'remote') {
+    addLog('⚠️ нейросеть не ответила (' + AI.lastError + '), сработал встроенный разбор');
+  }
+
+  if (S.mode === 'host' && net.send) net.send({ t: 'word', word: S.word, from: fromId, analysis: a });
 }
 
 function startEvent() {
-  const a = S.analysis || analyzeWord(S.word || 'торнадо');
-  const d = DIS[a.key];
+  const a = S.analysis || localAnalyze(S.word || 'торнадо');
+  const isChaser = a.kind === 'chaser';
+  const d = isChaser ? DIS.chaser : DIS[a.key];
   S.disaster = {
-    key: a.key,
+    key: isChaser ? 'chaser' : a.key,
     strength: a.strength,
     t: 0,
     dur: d.dur,
-    data: {}
+    data: isChaser ? { look: a } : {}
   };
   if (d.build) d.build(S.disaster);
   setPhase('event', d.dur);
-  banner(d.icon + ' ' + d.name, d.hint);
+  if (isChaser) {
+    banner(a.emoji + ' ' + a.name, d.hint);
+  } else {
+    banner(d.icon + ' ' + d.name, d.hint);
+  }
   if (d.name === 'ЗЕМЛЕТРЯСЕНИЕ' || d.name === 'ЯДЕРНЫЙ ВЗРЫВ') cam.shake = 1;
 }
 
@@ -1520,11 +1827,19 @@ function update(dt) {
   if (S.phase === 'write' || S.phase === 'analyze' || S.phase === 'event' || S.phase === 'result') {
     if (S.mode !== 'client') {
       S.timer -= dt;
-      if (S.timer <= 0) {
+      if (S.phase === 'analyze' && !S.analysis && S.timer < 0) {
+        // ждём ответ нейросети, но не бесконечно
+        S.timer = 0;
+        S.analysisWait = (S.analysisWait || 0) + dt;
+        if (S.analysisWait > 9) {
+          S.analysis = localAnalyze(S.word);
+          startEvent();
+        }
+      } else if (S.timer <= 0) {
         if (S.phase === 'write') {
           submitWord(S.word || 'торнадо', S.writerId);
         } else if (S.phase === 'analyze') {
-          startEvent();
+          if (S.analysis) startEvent();
         } else if (S.phase === 'event') {
           endRound();
         } else if (S.phase === 'result') {
@@ -1559,7 +1874,7 @@ function render() {
   drawBarrel();
 
   // эффекты поверх домов
-  if (def && (d.key === 'meteor' || d.key === 'quake' || d.key === 'nuke')) {
+  if (def && (d.key === 'meteor' || d.key === 'quake' || d.key === 'nuke' || d.key === 'chaser')) {
     def.draw(d);
   }
 
@@ -1808,7 +2123,7 @@ function onNetMessage(msg) {
       msg.writerId === 'guest' ? 'Напиши любое слово' : 'Ждём слово…');
   } else if (msg.t === 'word' && net.role === 'client') {
     S.word = msg.word;
-    S.analysis = analyzeWord(msg.word);
+    S.analysis = msg.analysis || localAnalyze(msg.word);
     showWordBox(false);
     setPhase('analyze', PHASE_TIME.analyze);
     banner('ИИ АНАЛИЗИРУЕТ СЛОВО', '«' + S.word + '»');
@@ -1879,6 +2194,30 @@ function sendState(dt) {
 }
 
 // ===================== UI =====================
+// настройки нейросети
+(function initAI() {
+  AI.load();
+  const url = document.getElementById('aiUrl');
+  const key = document.getElementById('aiKey');
+  const model = document.getElementById('aiModel');
+  const radios = document.querySelectorAll('input[name=aiMode]');
+
+  url.value = AI.cfg.url || '';
+  key.value = AI.cfg.key || '';
+  model.value = AI.cfg.model || '';
+  radios.forEach((r) => { r.checked = r.value === AI.cfg.mode; });
+
+  const sync = () => {
+    AI.cfg.url = url.value.trim();
+    AI.cfg.key = key.value.trim();
+    AI.cfg.model = model.value.trim();
+    AI.cfg.mode = document.querySelector('input[name=aiMode]:checked').value;
+    AI.save();
+  };
+  [url, key, model].forEach((el) => el.addEventListener('input', sync));
+  radios.forEach((r) => r.addEventListener('change', sync));
+})();
+
 document.getElementById('modeSolo').addEventListener('click', () => {
   startMatch('solo');
 });
